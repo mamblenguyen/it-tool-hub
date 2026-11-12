@@ -1,0 +1,275 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Đăng nhập
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Đăng nhập** của API 365home-cms — 5 endpoint.
+
+    - `POST /minihouse/portal/login/password` — Đổi mật khẩu
+    - `POST /minihouse/portal/logout` — Đăng xuất
+    - `POST /minihouse/portal/otp/request` — Yêu cầu OTP
+    - `POST /minihouse/portal/otp/verify` — Xác minh OTP
+    - `POST /minihouse/portal/select-profile` — Tạo select profile
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Đăng nhập
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/login/password:
+    post:
+      tags:
+      - Minihouse Client · Đăng nhập
+      operationId: postMinihousePortalLoginPassword
+      summary: Đổi mật khẩu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  maxLength: 20
+                password:
+                  type: string
+              required:
+              - phone
+              - password
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Số điện thoại hoặc mật khẩu không đúng.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.login.password
+  /minihouse/portal/logout:
+    post:
+      tags:
+      - Minihouse Client · Đăng nhập
+      operationId: postMinihousePortalLogout
+      summary: Đăng xuất
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã đăng xuất.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.logout
+  /minihouse/portal/otp/request:
+    post:
+      tags:
+      - Minihouse Client · Đăng nhập
+      operationId: postMinihousePortalOtpRequest
+      summary: Yêu cầu OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  maxLength: 20
+              required:
+              - phone
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  channel: {}
+              example:
+                message: Đã gửi mã xác thực.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hồ sơ khách thuê với số điện thoại này.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.otp.request
+  /minihouse/portal/otp/verify:
+    post:
+      tags:
+      - Minihouse Client · Đăng nhập
+      operationId: postMinihousePortalOtpVerify
+      summary: Xác minh OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  maxLength: 20
+                code:
+                  type: string
+                  maxLength: 6
+              required:
+              - phone
+              - code
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requires_selection:
+                    type: boolean
+                  selection_ticket: {}
+                  profiles:
+                    type: integer
+              example:
+                requires_selection: true
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hồ sơ khách thuê không còn tồn tại — vui lòng liên hệ chủ nhà.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.otp.verify
+  /minihouse/portal/select-profile:
+    post:
+      tags:
+      - Minihouse Client · Đăng nhập
+      operationId: postMinihousePortalSelectProfile
+      summary: Tạo select profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                selection_ticket:
+                  type: string
+                tenant_id:
+                  type: integer
+              required:
+              - selection_ticket
+              - tenant_id
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hồ sơ không hợp lệ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Phiên xác thực đã hết hạn — vui lòng đăng nhập lại bằng OTP.
+      x-route-name: api.minihouse.portal.select-profile

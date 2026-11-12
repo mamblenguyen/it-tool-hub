@@ -1,0 +1,376 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Mini game
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Mini game** của API 365home-cms — 6 endpoint.
+
+    - `GET /mini-games/{code}` — Ván hiện tại của khách (các lá đã lật + số lá còn lại)
+    - `POST /mini-games/{code}/mark` — Body
+    - `POST /mini-games/{code}/pick` — Body
+    - `POST /mini-games/{code}/shuffle` — Trộn lại bộ bài
+    - `POST /mini-games/{code}/unmark` — Body
+    - `GET /v1/mini-games` — Danh sách mini game đang bật
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Mini game
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /mini-games/{code}:
+    get:
+      tags:
+      - Homestay Client · Mini game
+      operationId: getMiniGamesByCode
+      summary: Ván hiện tại của khách (các lá đã lật + số lá còn lại)
+      description: |-
+        Ván hiện tại của khách (các lá đã lật + số lá còn lại) — chưa có ván thì tự trộn ván đầu.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.mini-games.show
+  /mini-games/{code}/mark:
+    post:
+      tags:
+      - Homestay Client · Mini game
+      operationId: postMiniGamesByCodeMark
+      summary: Body
+      description: |-
+        Body: card_id — đánh dấu lá đã rút trúng, lá này sẽ không được chia ở các lần trộn sau.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                card_id:
+                  type: integer
+              required:
+              - card_id
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.mini-games.mark
+  /mini-games/{code}/pick:
+    post:
+      tags:
+      - Homestay Client · Mini game
+      operationId: postMiniGamesByCodePick
+      summary: Body
+      description: |-
+        Body: position (vị trí lá khách chọn, 0 .. total_cards - 1)
+
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                position:
+                  type: integer
+                  minimum: 0
+              required:
+              - position
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      position: {}
+                      card: {}
+                      remaining: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                success: false
+                message: Chưa trộn bài. Vui lòng trộn bài trước khi chọn.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.mini-games.pick
+  /mini-games/{code}/shuffle:
+    post:
+      tags:
+      - Homestay Client · Mini game
+      operationId: postMiniGamesByCodeShuffle
+      summary: Trộn lại bộ bài
+      description: |-
+        Trộn lại bộ bài: bỏ ván cũ, tất cả lá úp lại (trừ các lá đã đánh dấu).
+
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.mini-games.shuffle
+  /mini-games/{code}/unmark:
+    post:
+      tags:
+      - Homestay Client · Mini game
+      operationId: postMiniGamesByCodeUnmark
+      summary: Body
+      description: |-
+        Body: card_id (tuỳ chọn) — bỏ đánh dấu 1 lá; không gửi card_id thì bỏ đánh dấu tất cả (reset).
+
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                card_id:
+                  type: integer
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.mini-games.unmark
+  /v1/mini-games:
+    get:
+      tags:
+      - Homestay Client · Mini game
+      operationId: getV1MiniGames
+      summary: Danh sách mini game đang bật
+      description: |-
+        Danh sách mini game đang bật.
+
+        - Giới hạn tần suất theo cấu hình `public-api`.
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.mini-games.index

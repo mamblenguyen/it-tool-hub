@@ -1,0 +1,573 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Giá - Giá theo ngày
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Giá - Giá theo ngày** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/rooms/{id}/date-pricing` — Danh sách giá theo ngày (thuộc phòng)
+    - `POST /admin/rooms/{id}/date-pricing/bulk` — Cập nhật hàng loạt
+    - `PUT /admin/rooms/{id}/date-pricing/{date}` — Cập nhật giá theo ngày (thuộc phòng)
+    - `DELETE /admin/rooms/{id}/date-pricing/{date}` — Xóa giá theo ngày (thuộc phòng)
+    - `GET /admin/rooms/{id}/dates` — Lịch giá phòng theo ngày
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Giá - Giá theo ngày
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+    RoomDate:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-06'
+        price:
+          type: integer
+          description: Giá một đêm bắt đầu ngày này, trước khuyến mãi.
+          example: 400000
+        final_price:
+          type: integer
+          description: Giá sau khuyến mãi và phụ thu của ngày.
+          example: 400000
+        has_override:
+          type: boolean
+          description: true nếu ngày có giá hoặc cấu hình đặc biệt riêng ở lịch phòng.
+          example: false
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token hết hạn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+    RoomNotFound:
+      description: Không tìm thấy phòng (không tồn tại, hoặc phòng chưa thuộc chi nhánh nào).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Không tìm thấy phòng.
+paths:
+  /admin/rooms/{id}/date-pricing:
+    get:
+      tags:
+      - Homestay Admin · Giá - Giá theo ngày
+      operationId: getAdminRoomsByIdDatePricing
+      summary: Danh sách giá theo ngày (thuộc phòng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Định dạng ngày/giờ PHP `Y-m-d`
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Định dạng ngày/giờ PHP `Y-m-d`
+      - name: month
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+        description: Định dạng ngày/giờ PHP `Y-m`
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      slug: {}
+                  from: {}
+                  to: {}
+                  base_price:
+                    type: integer
+                  default_checkin: {}
+                  default_checkout: {}
+                  options: {}
+                  permissions:
+                    type: object
+                    properties:
+                      can_edit_dates: {}
+                      can_edit_base_price:
+                        type: boolean
+                      can_edit_room_settings:
+                        type: boolean
+                  dates: {}
+              example:
+                room: {}
+                permissions:
+                  can_edit_base_price: true
+                  can_edit_room_settings: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng theo ngày.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.rooms.date-pricing.show
+  /admin/rooms/{id}/date-pricing/bulk:
+    post:
+      tags:
+      - Homestay Admin · Giá - Giá theo ngày
+      operationId: postAdminRoomsByIdDatePricingBulk
+      summary: Cập nhật hàng loạt
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                date_from:
+                  type: string
+                  format: date
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                date_to:
+                  type: string
+                  format: date
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                weekdays:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                price:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                checkin:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                checkout:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                promotion_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                custom_promotion:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - percentage
+                      - fixed
+                      - increase_percentage
+                      - increase_fixed
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    value:
+                      type: integer
+                      minimum: 1
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                coupon_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                kind:
+                  type: string
+                  enum:
+                  - discount
+                  - surcharge
+                  nullable: true
+                replace:
+                  type: boolean
+                  nullable: true
+              required:
+              - action
+              - date_from
+              - date_to
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  affected_days: {}
+                  matched_dates: {}
+                  promotion: {}
+                  dates: {}
+              example:
+                message: Đã cập nhật  ngày.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng theo ngày.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.rooms.date-pricing.bulk
+  /admin/rooms/{id}/date-pricing/{date}:
+    put:
+      tags:
+      - Homestay Admin · Giá - Giá theo ngày
+      operationId: putAdminRoomsByIdDatePricingByDate
+      summary: Cập nhật giá theo ngày (thuộc phòng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  format: date
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                price:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                checkin:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                checkout:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                promotion_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                coupon_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+              required:
+              - date
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng theo ngày.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.rooms.date-pricing.update
+    delete:
+      tags:
+      - Homestay Admin · Giá - Giá theo ngày
+      operationId: deleteAdminRoomsByIdDatePricingByDate
+      summary: Xóa giá theo ngày (thuộc phòng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng theo ngày.
+      x-route-name: api.admin.rooms.date-pricing.destroy
+  /admin/rooms/{id}/dates:
+    get:
+      tags:
+      - Homestay Admin · Giá - Giá theo ngày
+      operationId: getRoomDates
+      summary: Lịch giá phòng theo ngày
+      description: |
+        Cấu trúc không đổi. Giá từng ngày (`price`) giờ theo giá theo thứ của bảng đang hiệu lực.
+        Ngày có giá đặc biệt ghi đè vẫn dùng giá đó và `has_override = true` (ngày đặc biệt luôn thắng giá theo thứ).
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id phòng.
+        schema:
+          type: string
+        example: 01m6077eyns605qmd4gzkkyzg3
+      - name: from
+        in: query
+        required: false
+        description: Từ ngày (YYYY-MM-DD).
+        schema:
+          type: string
+          format: date
+        example: '2026-11-02'
+      - name: to
+        in: query
+        required: false
+        description: Đến ngày (YYYY-MM-DD).
+        schema:
+          type: string
+          format: date
+        example: '2026-11-09'
+      responses:
+        '200':
+          description: Giá từng ngày, mỗi thứ một giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                  from:
+                    type: string
+                    format: date
+                  to:
+                    type: string
+                    format: date
+                  base_price:
+                    type: integer
+                  dates:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoomDate'
+              example:
+                room:
+                  id: 01m6077eyns605qmd4gzkkyzg3
+                  name: Phòng Hoa Sen
+                  slug: phong-ngay-xOQQPv
+                from: '2026-11-02'
+                to: '2026-11-09'
+                base_price: 300000
+                dates:
+                - date: '2026-11-02'
+                  price: 300000
+                  final_price: 300000
+                  has_override: false
+                - date: '2026-11-03'
+                  price: 310000
+                  final_price: 310000
+                  has_override: false
+                - date: '2026-11-04'
+                  price: 320000
+                  final_price: 320000
+                  has_override: false
+                - date: '2026-11-05'
+                  price: 330000
+                  final_price: 330000
+                  has_override: false
+                - date: '2026-11-06'
+                  price: 999000
+                  final_price: 999000
+                  has_override: true
+                - date: '2026-11-07'
+                  price: 450000
+                  final_price: 450000
+                  has_override: false
+                - date: '2026-11-08'
+                  price: 420000
+                  final_price: 420000
+                  has_override: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+      security:
+      - bearerAuth: []
+      x-curated: true

@@ -1,0 +1,435 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Tên module - Tên dự án",
+    "version": "1.0.0",
+    "description": "FILE MẪU (bản JSON, không có chú thích). Sao chép, đổi tên module, địa chỉ API và các endpoint rồi import. KHÔNG import nguyên file mẫu này vào dự án thật. Bản YAML MAU-FILE-API.openapi.yaml có chú thích tiếng Việt chi tiết."
+  },
+  "servers": [
+    {
+      "url": "https://api.ten-mien-cua-ban.com/api",
+      "description": "Production"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token nhận được khi đăng nhập. Gửi kèm header  Authorization  Bearer <token>."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Thông báo lỗi cho người dùng."
+          }
+        },
+        "example": {
+          "message": "Không tìm thấy dữ liệu."
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "description": "Lỗi dữ liệu gửi lên không hợp lệ (HTTP 422).",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "example": {
+          "message": "The name field is required.",
+          "errors": {
+            "name": [
+              "The name field is required."
+            ]
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 101
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên hiển thị.",
+            "example": "Phòng Deluxe"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "description": "Trạng thái."
+          },
+          "price": {
+            "type": "number",
+            "example": 350000
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/items": {
+      "get": {
+        "tags": [
+          "Tên module"
+        ],
+        "operationId": "listItems",
+        "summary": "Danh sách mục",
+        "description": "Trả về danh sách có phân trang.\n- Lọc theo `status`.\n- Sắp xếp mới nhất trước.\n",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Số trang, bắt đầu từ 1.",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Lọc theo trạng thái.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 101,
+                      "name": "Phòng Deluxe",
+                      "status": "active",
+                      "price": 350000
+                    }
+                  ],
+                  "total": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc token hết hạn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tên module"
+        ],
+        "operationId": "createItem",
+        "summary": "Tạo mục mới",
+        "description": "Tên phải duy nhất.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "Tên mục."
+                  },
+                  "price": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "example": {
+                "name": "Phòng Deluxe",
+                "price": 350000
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                },
+                "example": {
+                  "id": 102,
+                  "name": "Phòng Deluxe",
+                  "status": "active",
+                  "price": 350000
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/{id}": {
+      "get": {
+        "tags": [
+          "Tên module"
+        ],
+        "operationId": "getItem",
+        "summary": "Chi tiết một mục",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID của mục.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 101
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tên module"
+        ],
+        "operationId": "deleteItem",
+        "summary": "Xóa một mục",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xóa (không có nội dung trả về)."
+          },
+          "404": {
+            "description": "Không tìm thấy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/{id}/attachments": {
+      "post": {
+        "tags": [
+          "Tên module"
+        ],
+        "operationId": "uploadItemAttachment",
+        "summary": "Tải file đính kèm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "jpg, png hoặc pdf, tối đa 5MB."
+                  },
+                  "caption": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tải lên."
+          },
+          "422": {
+            "description": "File sai định dạng hoặc quá lớn.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/public": {
+      "get": {
+        "tags": [
+          "Tên module"
+        ],
+        "operationId": "listPublicItems",
+        "summary": "Danh sách công khai",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Item"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/search": {
+      "get": {
+        "tags": [
+          "Tên module"
+        ],
+        "operationId": "searchItemsLegacy",
+        "summary": "Tìm mục (cũ)",
+        "deprecated": true,
+        "description": "**Sắp ngừng hỗ trợ.** Dùng `GET /items?status=` thay thế.\n",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công."
+          }
+        }
+      }
+    }
+  }
+}

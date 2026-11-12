@@ -1,0 +1,300 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Hợp đồng
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Hợp đồng** của API 365home-cms — 5 endpoint.
+
+    - `GET /minihouse/portal/contracts` — Danh sách hợp đồng
+    - `GET /minihouse/portal/contracts/{contract}` — Chi tiết hợp đồng
+    - `POST /minihouse/portal/contracts/{contract}/checkout-request` — Yêu cầu trả phòng hợp đồng
+    - `GET /minihouse/portal/contracts/{contract}/pdf` — Xuất PDF hợp đồng
+    - `POST /minihouse/portal/contracts/{contract}/renewal-request` — Yêu cầu gia hạn hợp đồng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Hợp đồng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/contracts:
+    get:
+      tags:
+      - Minihouse Client · Hợp đồng
+      operationId: getMinihousePortalContracts
+      summary: Danh sách hợp đồng
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.contracts.index
+  /minihouse/portal/contracts/{contract}:
+    get:
+      tags:
+      - Minihouse Client · Hợp đồng
+      operationId: getMinihousePortalContractsByContract
+      summary: Chi tiết hợp đồng
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: contract
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.contracts.show
+  /minihouse/portal/contracts/{contract}/checkout-request:
+    post:
+      tags:
+      - Minihouse Client · Hợp đồng
+      operationId: postMinihousePortalContractsByContractCheckoutRequest
+      summary: Yêu cầu trả phòng hợp đồng
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: contract
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  maxLength: 1000
+                  nullable: true
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã gửi yêu cầu trả phòng. Nhân viên sẽ liên hệ lại với bạn.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ gửi được yêu cầu cho hợp đồng đang hiệu lực.
+      x-route-name: api.minihouse.portal.contracts.checkout-request
+  /minihouse/portal/contracts/{contract}/pdf:
+    get:
+      tags:
+      - Minihouse Client · Hợp đồng
+      operationId: getMinihousePortalContractsByContractPdf
+      summary: Xuất PDF hợp đồng
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: contract
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.contracts.pdf
+  /minihouse/portal/contracts/{contract}/renewal-request:
+    post:
+      tags:
+      - Minihouse Client · Hợp đồng
+      operationId: postMinihousePortalContractsByContractRenewalRequest
+      summary: Yêu cầu gia hạn hợp đồng
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: contract
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  maxLength: 1000
+                  nullable: true
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã gửi yêu cầu gia hạn. Nhân viên sẽ liên hệ lại với bạn.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ gửi được yêu cầu cho hợp đồng đang hiệu lực.
+      x-route-name: api.minihouse.portal.contracts.renewal-request

@@ -1,0 +1,218 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Chi nhánh
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Chi nhánh** của API 365home-cms — 4 endpoint.
+
+    - `GET /v1/branches` — Danh sách chi nhánh
+    - `GET /v1/branches/{branch}/daily-rooms` — Danh sách phòng THEO NGÀY (styles=2
+    - `GET /v1/branches/{id}` — Chi tiết chi nhánh
+    - `GET /v1/branches/{slug}/time-slots` — Lịch đặt phòng đầy đủ của 1 chi nhánh
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Chi nhánh
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /v1/branches:
+    get:
+      tags:
+      - Homestay Client · Chi nhánh
+      operationId: getV1Branches
+      summary: Danh sách chi nhánh
+      parameters:
+      - name: province_id
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  branches:
+                    type: array
+                    items: {}
+      x-route-name: api.v1.branches.index
+  /v1/branches/{branch}/daily-rooms:
+    get:
+      tags:
+      - Homestay Client · Chi nhánh
+      operationId: getV1BranchesByBranchDailyRooms
+      summary: Danh sách phòng THEO NGÀY (styles=2
+      description: |-
+        Danh sách phòng THEO NGÀY (styles=2 — khách đặt theo đêm/ngày, khác với phòng theo khung
+        giờ ở timeSlots() phía trên) thuộc 1 chi nhánh. {branch} linh hoạt — chấp nhận id, slug,
+        hoặc tên chi nhánh (thử theo thứ tự đó), để client không bắt buộc phải biết trước slug.
+
+        - Giới hạn tần suất theo cấu hình `public-api`.
+      parameters:
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  branch: {}
+                  room_list: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chi nhánh không tồn tại.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.branches.daily-rooms
+  /v1/branches/{id}:
+    get:
+      tags:
+      - Homestay Client · Chi nhánh
+      operationId: getV1BranchesById
+      summary: Chi tiết chi nhánh
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  branch:
+                    type: object
+                    properties:
+                      provinces: {}
+              example:
+                branch: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy chi nhánh.
+      x-route-name: api.v1.branches.show
+  /v1/branches/{slug}/time-slots:
+    get:
+      tags:
+      - Homestay Client · Chi nhánh
+      operationId: getV1BranchesBySlugTimeSlots
+      summary: Lịch đặt phòng đầy đủ của 1 chi nhánh
+      description: |-
+        Lịch đặt phòng đầy đủ của 1 chi nhánh: mọi phòng theo khung giờ (styles=1/null) đang hoạt
+        động, cho $days ngày kể từ hôm nay (mặc định/tối đa giống hệt lịch web —
+        Book::INITIAL_VISIBLE_DAYS/MAX_VISIBLE_DAYS), kèm giá/khuyến mãi/trạng thái đã đặt cho từng
+        ô ngày x khung giờ. Tái dùng Book::calculateSlotPrice()/getDatesForOneMonth() (Livewire
+        component dùng cho lịch web) để không lặp lại logic tính giá/khuyến mãi ở 2 nơi — chỉ gọi
+        như 1 object PHP thuần (không qua vòng đời Livewire), tương tự cách BranchBookConfig dùng
+        chung cho /branch/{slug} và panel tìm kiếm.
+
+        session_id (tuỳ chọn): truyền cùng session_id đã dùng ở
+        POST/DELETE /api/rooms/{id}/time-slot-hold để mỗi ô trả thêm held/held_by_me — client biết
+        ô nào ĐANG bị người khác chọn (held=true, held_by_me=false → is_selectable luôn false) để
+        khoá lại trên giao diện, tránh 2 người cùng chọn trùng 1 ô rồi 1 người bị từ chối lúc thanh
+        toán. Không truyền session_id thì vẫn hoạt động bình thường, chỉ không phân biệt được
+        held_by_me (mọi hold coi như "của người khác").
+
+        Mỗi room còn trả full_booking_discount ({type,value} hoặc null) và bulk_discount_rules
+        ([{slots,discount}]) — cấu hình giảm giá đặt full ngày / đặt nhiều khung giờ (xem
+        SettingBook) để client tự tính preview theo lựa chọn của khách, giống logic
+        checkFullBooking()/discountRate ở book.blade.php (Alpine). Số tiền chính thức vẫn do
+        BookingController/GuestBookingController tính lại lúc tạo đơn.
+
+        - Giới hạn tần suất theo cấu hình `public-api`.
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: session_id
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  branch: {}
+                  dates: {}
+                  room_list: {}
+                  rooms: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chi nhánh không tồn tại.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.branches.time-slots

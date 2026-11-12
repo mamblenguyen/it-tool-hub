@@ -1,0 +1,89 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Webhook thanh toán
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Webhook thanh toán** của API 365home-cms — 3 endpoint.
+
+    - `POST /minihouse/webhook/momo` — Tạo momo
+    - `POST /minihouse/webhook/payos` — Tạo payos
+    - `GET /minihouse/webhook/vnpay` — Danh sách vnpay
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Webhook thanh toán
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+paths:
+  /minihouse/webhook/momo:
+    post:
+      tags:
+      - Minihouse Client · Webhook thanh toán
+      operationId: postMinihouseWebhookMomo
+      summary: Tạo momo
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+      x-route-name: api.minihouse.webhook.momo
+  /minihouse/webhook/payos:
+    post:
+      tags:
+      - Minihouse Client · Webhook thanh toán
+      operationId: postMinihouseWebhookPayos
+      summary: Tạo payos
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: PayOS not configured
+      x-route-name: api.minihouse.webhook.payos
+  /minihouse/webhook/vnpay:
+    get:
+      tags:
+      - Minihouse Client · Webhook thanh toán
+      operationId: getMinihouseWebhookVnpay
+      summary: Danh sách vnpay
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  RspCode:
+                    type: string
+                  Message:
+                    type: string
+              example:
+                RspCode: '01'
+                Message: Order not found
+      x-route-name: api.minihouse.webhook.vnpay

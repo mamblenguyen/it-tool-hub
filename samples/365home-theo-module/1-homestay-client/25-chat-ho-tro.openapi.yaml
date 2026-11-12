@@ -1,0 +1,292 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Chat hỗ trợ
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Chat hỗ trợ** của API 365home-cms — 5 endpoint.
+
+    - `GET /chat` — Lấy hoặc tạo conversation + 20 tin nhắn gần nhất
+    - `GET /chat/messages` — Tải thêm tin nhắn cũ hơn (cuộn lên)
+    - `POST /chat/messages` — Khách gửi tin nhắn
+    - `GET /chat/order/{order_code}` — Lấy conversation theo đơn hàng + 20 tin nhắn gần nhất
+    - `POST /chat/read` — Đánh dấu tất cả tin nhắn từ admin là đã đọc
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Chat hỗ trợ
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /chat:
+    get:
+      tags:
+      - Homestay Client · Chat hỗ trợ
+      operationId: getChat
+      summary: Lấy hoặc tạo conversation + 20 tin nhắn gần nhất
+      description: |-
+        Lấy hoặc tạo conversation + 20 tin nhắn gần nhất. Tự động đánh dấu đã đọc.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status: {}
+                      customer_unread:
+                        type: integer
+                      last_message_at:
+                        type: string
+                  messages:
+                    type: array
+                    items: {}
+                  has_more: {}
+              example:
+                conversation:
+                  customer_unread: 0
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.chat.show
+  /chat/messages:
+    get:
+      tags:
+      - Homestay Client · Chat hỗ trợ
+      operationId: getChatMessages
+      summary: Tải thêm tin nhắn cũ hơn (cuộn lên)
+      description: |-
+        Tải thêm tin nhắn cũ hơn (cuộn lên).
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order_code
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items: {}
+                  has_more:
+                    type: boolean
+              example:
+                messages: []
+                has_more: false
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.chat.messages
+    post:
+      tags:
+      - Homestay Client · Chat hỗ trợ
+      operationId: postChatMessages
+      summary: Khách gửi tin nhắn
+      description: |-
+        Khách gửi tin nhắn.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  maxLength: 2000
+                order_code:
+                  type: string
+                  nullable: true
+              required:
+              - body
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.chat.send
+  /chat/order/{order_code}:
+    get:
+      tags:
+      - Homestay Client · Chat hỗ trợ
+      operationId: getChatOrderByOrderCode
+      summary: Lấy conversation theo đơn hàng + 20 tin nhắn gần nhất
+      description: |-
+        Lấy conversation theo đơn hàng + 20 tin nhắn gần nhất.
+        Tự động gắn order_id vào conversation và đánh dấu đã đọc.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status: {}
+                      customer_unread:
+                        type: integer
+                      last_message_at:
+                        type: string
+                      order_code: {}
+                  messages:
+                    type: array
+                    items: {}
+                  has_more: {}
+              example:
+                conversation:
+                  customer_unread: 0
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+      x-route-name: api.chat.order
+  /chat/read:
+    post:
+      tags:
+      - Homestay Client · Chat hỗ trợ
+      operationId: postChatRead
+      summary: Đánh dấu tất cả tin nhắn từ admin là đã đọc
+      description: |-
+        Đánh dấu tất cả tin nhắn từ admin là đã đọc.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+              example:
+                ok: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.chat.read

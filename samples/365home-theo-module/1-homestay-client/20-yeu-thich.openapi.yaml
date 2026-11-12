@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Yêu thích
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Yêu thích** của API 365home-cms — 2 endpoint.
+
+    - `GET /wishlist` — Danh sách yêu thích
+    - `POST /wishlist/{id}/toggle` — Bật/tắt yêu thích
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Yêu thích
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /wishlist:
+    get:
+      tags:
+      - Homestay Client · Yêu thích
+      operationId: getWishlist
+      summary: Danh sách yêu thích
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.wishlist.index
+  /wishlist/{id}/toggle:
+    post:
+      tags:
+      - Homestay Client · Yêu thích
+      operationId: postWishlistByIdToggle
+      summary: Bật/tắt yêu thích
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customer_id:
+                    type: integer
+                  room_id:
+                    type: integer
+                  wishlist_status: {}
+                  message: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.wishlist.toggle

@@ -1,0 +1,349 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · TTLock - Khóa & bản ghi
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · TTLock - Khóa & bản ghi** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/minihouse/ttlock/locks` — Danh sách khóa cửa
+    - `POST /admin/minihouse/ttlock/locks/lock-data` — Tạo dữ liệu khóa
+    - `POST /admin/minihouse/ttlock/locks/unlock` — Mở khóa khóa cửa
+    - `GET /admin/minihouse/ttlock/locks/{buildingId}/{lockId}` — Chi tiết khóa cửa (thuộc khóa TTLock)
+    - `GET /admin/minihouse/ttlock/records` — Danh sách bản ghi
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · TTLock - Khóa & bản ghi
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/ttlock/locks:
+    get:
+      tags:
+      - Minihouse Admin · TTLock - Khóa & bản ghi
+      operationId: getAdminMinihouseTtlockLocks
+      summary: Danh sách khóa cửa
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: building_id
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.ttlock.locks.index
+  /admin/minihouse/ttlock/locks/lock-data:
+    post:
+      tags:
+      - Minihouse Admin · TTLock - Khóa & bản ghi
+      operationId: postAdminMinihouseTtlockLocksLockData
+      summary: Tạo dữ liệu khóa
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                building_id:
+                  type: integer
+                lock_id:
+                  type: integer
+              required:
+              - building_id
+              - lock_id
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      lock_data: {}
+                      lock_mac: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không lấy được lockData cho khóa này.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.ttlock.locks.lock-data
+  /admin/minihouse/ttlock/locks/unlock:
+    post:
+      tags:
+      - Minihouse Admin · TTLock - Khóa & bản ghi
+      operationId: postAdminMinihouseTtlockLocksUnlock
+      summary: Mở khóa khóa cửa
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                building_id:
+                  type: integer
+                lock_id:
+                  type: integer
+              required:
+              - building_id
+              - lock_id
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+              example:
+                success: true
+                message: Đã gửi lệnh mở khóa.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                success: false
+                message: Không mở được khóa — kiểm tra khóa còn kết nối mạng không, hoặc tính năng "Mở khóa từ xa" đã bật trong app Sciener chưa.
+      x-route-name: api.admin.minihouse.ttlock.locks.unlock
+  /admin/minihouse/ttlock/locks/{buildingId}/{lockId}:
+    get:
+      tags:
+      - Minihouse Admin · TTLock - Khóa & bản ghi
+      operationId: getAdminMinihouseTtlockLocksByBuildingIdByLockId
+      summary: Chi tiết khóa cửa (thuộc khóa TTLock)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: buildingId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lockId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      lock_id: {}
+                      building_id: {}
+                      name: {}
+                      mac: {}
+                      battery_percent: {}
+                      cards: {}
+                      passcodes: {}
+                      fingerprints: {}
+                      members: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khoá trong tài khoản TTLock của Toà nhà này.
+      x-route-name: api.admin.minihouse.ttlock.locks.show
+  /admin/minihouse/ttlock/records:
+    get:
+      tags:
+      - Minihouse Admin · TTLock - Khóa & bản ghi
+      operationId: getAdminMinihouseTtlockRecords
+      summary: Danh sách bản ghi
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: building_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: lock_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: page_no
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          nullable: true
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  meta:
+                    type: object
+                    properties:
+                      page_no:
+                        type: integer
+                      page_size: {}
+                      has_more: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.ttlock.records

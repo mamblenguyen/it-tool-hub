@@ -1,0 +1,977 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Giá - Khung giờ
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Giá - Khung giờ** của API 365home-cms — 12 endpoint.
+
+    - `GET /admin/products/{id}/time-slots` — Danh sách khung giờ đã gán cho phòng
+    - `POST /admin/products/{id}/time-slots` — Thêm/cập nhật khung giờ áp dụng cho phòng
+    - `GET /admin/rooms/time-slots` — Khung giờ (theo kiểu đặt "slot"
+    - `GET /admin/rooms/time-slots/overview` — Giống hệt timeSlots() ở trên (cùng lưới ngày x khung giờ, cùng is_selectable/is_blocked/held,
+    - `GET /admin/rooms/{id}/time-slots` — Khung giờ (theo kiểu đặt "slot"
+    - `GET /admin/rooms/{id}/time-slots/overview` — Giống hệt timeSlots() ở trên (cùng lưới ngày x khung giờ, cùng is_selectable/is_blocked/held,
+    - `GET /admin/time-slots` — dòng đó là mốc ngày cho phòng kiểu "theo ngày", không phải khung giờ thật)
+    - `POST /admin/time-slots` — Tạo 1 khung giờ dùng chung mới
+    - `POST /admin/time-slots/random` — tạo bảng giá
+    - `PUT /admin/time-slots/{id}` — Sửa khung giờ
+    - `PATCH /admin/time-slots/{id}` — Sửa khung giờ
+    - `DELETE /admin/time-slots/{id}` — Chặn xoá nếu còn phòng nào đang gán khung giờ này (room_time_slots.timeslot_id)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Giá - Khung giờ
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/products/{id}/time-slots:
+    get:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: getAdminProductsByIdTimeSlots
+      summary: Danh sách khung giờ đã gán cho phòng
+      description: |-
+        Danh sách khung giờ đã gán cho phòng: room_id, timeslot_id, price, over_night (kèm thông tin
+        khung giờ start_time/end_time/label để FE hiển thị luôn không cần gọi thêm GET /api/admin/time-slots).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+      x-route-name: api.admin.products.time-slots.index
+    post:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: postAdminProductsByIdTimeSlots
+      summary: Thêm/cập nhật khung giờ áp dụng cho phòng
+      description: |-
+        Thêm/cập nhật khung giờ áp dụng cho phòng — nhận mảng slots[], mỗi phần tử ứng với 1 khung
+        giờ trong danh sách chung (GET /api/admin/time-slots). Ghi đè (updateOrCreate) theo cặp
+        (room_id, timeslot_id, date=null) — gọi lại với cùng timeslot_id sẽ CẬP NHẬT giá/over_night
+        thay vì tạo trùng dòng mới.
+
+        Body: { "slots": [ { "timeslot_id": 1, "price": 150000, "over_night": false,
+                              "checkin": "08:00", "checkout": "10:00" }, ... ] }
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slots:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        description: Phải tồn tại trong `time_slots`.
+                      price:
+                        type: integer
+                        minimum: 0
+                        nullable: true
+                      over_night:
+                        type: boolean
+                        nullable: true
+                      checkin:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      checkout:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                    required:
+                    - timeslot_id
+                  minItems: 1
+              required:
+              - slots
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.products.time-slots.store
+  /admin/rooms/time-slots:
+    get:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: getAdminRoomsTimeSlots
+      summary: Khung giờ (theo kiểu đặt "slot"
+      description: |-
+        Khung giờ (theo kiểu đặt "slot" — phòng có styles=1 hoặc null) x ngày của 1 phòng, dùng để
+        admin xem khung nào còn trống trước khi gọi POST /api/admin/orders (type=slot, slots[]).
+        CHỈ áp dụng cho phòng có khung giờ — phòng đặt theo ngày (styles=2, type=daily) trả lỗi 422
+        rõ ràng thay vì mảng rỗng (phòng loại đó không cần chọn khung giờ, chỉ cần checkin/checkout).
+
+        Format mỗi ô khung giờ x ngày khớp HỆT app khách hàng (BranchController::buildSlotStatus())
+        — cùng tái sử dụng Book::calculateSlotPrice() (khuyến mãi) + TimeSlotHoldController::
+        getActiveHolds() (giữ chỗ tạm) để giá/khuyến mãi/trạng thái giữ chỗ hiển thị đúng khớp với
+        những gì khách đang thấy trên app, không phải 1 phiên bản tính riêng lệch nhau.
+
+        Mặc định trả 10 NGÀY kể từ hôm nay — muốn xem thêm, gọi lại với offset_days tăng dần theo
+        đúng số ngày đã xem (không lặp lại ngày cũ), giống phân trang nhưng theo đơn vị ngày:
+          Lần 1: (mặc định)                → ngày 0-9   (hôm nay .. hôm nay+9)
+          Lần 2: ?offset_days=10           → ngày 10-19
+          Lần 3: ?offset_days=20           → ngày 20-29
+
+        offset_days cũng nhận giá trị ÂM để xem các ngày TRƯỚC hôm nay (VD: ?offset_days=-10&days=10
+        → hôm nay-10 .. hôm nay-1). Các ngày quá khứ luôn trả is_selectable=false (không thể đặt),
+        chỉ dùng để xem lại lịch sử khung giờ.
+
+        ── Dạng LƯỚI NHIỀU PHÒNG (tab "Lưới ngày" — nhiều phòng x 1 ngày, thay vì 1 phòng x nhiều
+        ngày như mặc định ở trên): BỎ {id} khỏi URL (gọi .../rooms/time-slots, không có id) và
+        truyền categories/room_ids[] (bắt buộc 1 trong 2 — đây chính là param quyết định chuyển
+        sang dạng lưới) thay vì chọn 1 phòng cụ thể qua {id}, chỉ lấy đúng 1 NGÀY (bỏ qua days/
+        offset_days, dùng ?date= — mặc định hôm nay). Cùng field trạng thái mỗi ô (status/
+        is_selectable/is_blocked/held) với dạng 1-phòng ở trên, dùng chung buildSlotStatus() nên
+        luôn khớp nhau — xem buildGridResponse().
+
+        Query params (dạng 1 phòng — mặc định):
+         - days        : số ngày muốn lấy mỗi lần gọi (mặc định 10, tối đa 60)
+         - offset_days : số ngày lệch so với hôm nay (mặc định 0, có thể âm để xem ngày trước)
+         - order_code  : (tuỳ chọn) đơn đang sửa ở FE — khung giờ nào đơn NÀY đang giữ sẽ có thêm cờ
+           held_by_order=true trong mỗi ô ngày x khung giờ (is_selectable KHÔNG đổi theo cờ này, vẫn
+           false như slot bị đơn khác giữ — FE tự quyết định cho chọn lại dựa vào held_by_order thay
+           vì phải tự đối chiếu checkin_date của item với time_slots[].time).
+
+        Query params (dạng lưới nhiều phòng — không có {id}):
+         - categories  : slug chi nhánh gốc — lấy tất cả phòng theo khung giờ (styles=1) thuộc chi
+                         nhánh đó. Bắt buộc truyền 1 trong 2: categories/room_ids.
+         - room_ids[]  : (tuỳ chọn) lọc thẳng 1 số phòng cụ thể, dùng độc lập nếu không có categories.
+         - date        : ngày xem (Y-m-d) — ưu tiên nếu có.
+         - offset_days : (tuỳ chọn, bỏ qua nếu đã có date) số ngày lệch so với hôm nay, mặc định 0
+                         (hôm nay), có thể âm để xem ngày trước — chỉ dịch ra ĐÚNG 1 ngày (khác
+                         offset_days ở dạng 1-phòng, dịch cả CỤM ngày).
+
+        "held_by_me" tự suy từ chính admin đang gọi API (Admin\TimeSlotHoldController dùng định danh
+        "admin:{user_id}", KHÔNG phải session_id tự khai như phía khách) — không cần client tự truyền
+        gì thêm.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: string
+        description: số ngày muốn lấy mỗi lần gọi (mặc định 10, tối đa 60)
+      - name: offset_days
+        in: query
+        required: false
+        schema:
+          type: string
+        description: số ngày lệch so với hôm nay (mặc định 0, có thể âm để xem ngày trước)
+      - name: order_code
+        in: query
+        required: false
+        schema:
+          type: string
+        description: (tuỳ chọn) đơn đang sửa ở FE — khung giờ nào đơn NÀY đang giữ sẽ có thêm cờ held_by_order=true trong mỗi ô ngày x khung giờ (is_selectable KHÔNG đổi theo cờ này, vẫn false như slot bị đơn khác giữ — FE tự quyết định cho chọn lại dựa vào held_by_order thay vì phải tự đối chiếu checkin_date của item với time_slots[].time).
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'slug chi nhánh gốc — lấy tất cả phòng theo khung giờ (styles=1) thuộc chi nhánh đó. Bắt buộc truyền 1 trong 2: categories/room_ids.'
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+        description: ngày xem (Y-m-d) — ưu tiên nếu có.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.rooms.time-slots.grid
+  /admin/rooms/time-slots/overview:
+    get:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: getAdminRoomsTimeSlotsOverview
+      summary: Giống hệt timeSlots() ở trên (cùng lưới ngày x khung giờ, cùng is_selectable/is_blocked/held,
+      description: |-
+        Giống hệt timeSlots() ở trên (cùng lưới ngày x khung giờ, cùng is_selectable/is_blocked/held,
+        cùng hỗ trợ dạng lưới nhiều phòng qua ?view=grid) nhưng KHÔNG trả price/final_price/
+        has_promotion/is_increase/promotions — dùng cho màn hình chỉ cần xem trạng thái khung giờ
+        (không cần lộ giá/khuyến mãi).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.rooms.time-slots.overview.grid
+  /admin/rooms/{id}/time-slots:
+    get:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: getAdminRoomsByIdTimeSlots
+      summary: Khung giờ (theo kiểu đặt "slot"
+      description: |-
+        Khung giờ (theo kiểu đặt "slot" — phòng có styles=1 hoặc null) x ngày của 1 phòng, dùng để
+        admin xem khung nào còn trống trước khi gọi POST /api/admin/orders (type=slot, slots[]).
+        CHỈ áp dụng cho phòng có khung giờ — phòng đặt theo ngày (styles=2, type=daily) trả lỗi 422
+        rõ ràng thay vì mảng rỗng (phòng loại đó không cần chọn khung giờ, chỉ cần checkin/checkout).
+
+        Format mỗi ô khung giờ x ngày khớp HỆT app khách hàng (BranchController::buildSlotStatus())
+        — cùng tái sử dụng Book::calculateSlotPrice() (khuyến mãi) + TimeSlotHoldController::
+        getActiveHolds() (giữ chỗ tạm) để giá/khuyến mãi/trạng thái giữ chỗ hiển thị đúng khớp với
+        những gì khách đang thấy trên app, không phải 1 phiên bản tính riêng lệch nhau.
+
+        Mặc định trả 10 NGÀY kể từ hôm nay — muốn xem thêm, gọi lại với offset_days tăng dần theo
+        đúng số ngày đã xem (không lặp lại ngày cũ), giống phân trang nhưng theo đơn vị ngày:
+          Lần 1: (mặc định)                → ngày 0-9   (hôm nay .. hôm nay+9)
+          Lần 2: ?offset_days=10           → ngày 10-19
+          Lần 3: ?offset_days=20           → ngày 20-29
+
+        offset_days cũng nhận giá trị ÂM để xem các ngày TRƯỚC hôm nay (VD: ?offset_days=-10&days=10
+        → hôm nay-10 .. hôm nay-1). Các ngày quá khứ luôn trả is_selectable=false (không thể đặt),
+        chỉ dùng để xem lại lịch sử khung giờ.
+
+        ── Dạng LƯỚI NHIỀU PHÒNG (tab "Lưới ngày" — nhiều phòng x 1 ngày, thay vì 1 phòng x nhiều
+        ngày như mặc định ở trên): BỎ {id} khỏi URL (gọi .../rooms/time-slots, không có id) và
+        truyền categories/room_ids[] (bắt buộc 1 trong 2 — đây chính là param quyết định chuyển
+        sang dạng lưới) thay vì chọn 1 phòng cụ thể qua {id}, chỉ lấy đúng 1 NGÀY (bỏ qua days/
+        offset_days, dùng ?date= — mặc định hôm nay). Cùng field trạng thái mỗi ô (status/
+        is_selectable/is_blocked/held) với dạng 1-phòng ở trên, dùng chung buildSlotStatus() nên
+        luôn khớp nhau — xem buildGridResponse().
+
+        Query params (dạng 1 phòng — mặc định):
+         - days        : số ngày muốn lấy mỗi lần gọi (mặc định 10, tối đa 60)
+         - offset_days : số ngày lệch so với hôm nay (mặc định 0, có thể âm để xem ngày trước)
+         - order_code  : (tuỳ chọn) đơn đang sửa ở FE — khung giờ nào đơn NÀY đang giữ sẽ có thêm cờ
+           held_by_order=true trong mỗi ô ngày x khung giờ (is_selectable KHÔNG đổi theo cờ này, vẫn
+           false như slot bị đơn khác giữ — FE tự quyết định cho chọn lại dựa vào held_by_order thay
+           vì phải tự đối chiếu checkin_date của item với time_slots[].time).
+
+        Query params (dạng lưới nhiều phòng — không có {id}):
+         - categories  : slug chi nhánh gốc — lấy tất cả phòng theo khung giờ (styles=1) thuộc chi
+                         nhánh đó. Bắt buộc truyền 1 trong 2: categories/room_ids.
+         - room_ids[]  : (tuỳ chọn) lọc thẳng 1 số phòng cụ thể, dùng độc lập nếu không có categories.
+         - date        : ngày xem (Y-m-d) — ưu tiên nếu có.
+         - offset_days : (tuỳ chọn, bỏ qua nếu đã có date) số ngày lệch so với hôm nay, mặc định 0
+                         (hôm nay), có thể âm để xem ngày trước — chỉ dịch ra ĐÚNG 1 ngày (khác
+                         offset_days ở dạng 1-phòng, dịch cả CỤM ngày).
+
+        "held_by_me" tự suy từ chính admin đang gọi API (Admin\TimeSlotHoldController dùng định danh
+        "admin:{user_id}", KHÔNG phải session_id tự khai như phía khách) — không cần client tự truyền
+        gì thêm.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: string
+        description: số ngày muốn lấy mỗi lần gọi (mặc định 10, tối đa 60)
+      - name: offset_days
+        in: query
+        required: false
+        schema:
+          type: string
+        description: số ngày lệch so với hôm nay (mặc định 0, có thể âm để xem ngày trước)
+      - name: order_code
+        in: query
+        required: false
+        schema:
+          type: string
+        description: (tuỳ chọn) đơn đang sửa ở FE — khung giờ nào đơn NÀY đang giữ sẽ có thêm cờ held_by_order=true trong mỗi ô ngày x khung giờ (is_selectable KHÔNG đổi theo cờ này, vẫn false như slot bị đơn khác giữ — FE tự quyết định cho chọn lại dựa vào held_by_order thay vì phải tự đối chiếu checkin_date của item với time_slots[].time).
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'slug chi nhánh gốc — lấy tất cả phòng theo khung giờ (styles=1) thuộc chi nhánh đó. Bắt buộc truyền 1 trong 2: categories/room_ids.'
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+        description: ngày xem (Y-m-d) — ưu tiên nếu có.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.rooms.time-slots
+  /admin/rooms/{id}/time-slots/overview:
+    get:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: getAdminRoomsByIdTimeSlotsOverview
+      summary: Giống hệt timeSlots() ở trên (cùng lưới ngày x khung giờ, cùng is_selectable/is_blocked/held,
+      description: |-
+        Giống hệt timeSlots() ở trên (cùng lưới ngày x khung giờ, cùng is_selectable/is_blocked/held,
+        cùng hỗ trợ dạng lưới nhiều phòng qua ?view=grid) nhưng KHÔNG trả price/final_price/
+        has_promotion/is_increase/promotions — dùng cho màn hình chỉ cần xem trạng thái khung giờ
+        (không cần lộ giá/khuyến mãi).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.rooms.time-slots.overview
+  /admin/time-slots:
+    get:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: getAdminTimeSlots
+      summary: dòng đó là mốc ngày cho phòng kiểu "theo ngày", không phải khung giờ thật)
+      description: |-
+        Query params:
+         - type            : lọc theo type ('time'/'date'...) — mặc định BỎ QUA type='date' (những
+                              dòng đó là mốc ngày cho phòng kiểu "theo ngày", không phải khung giờ thật).
+         - include_date_type: truyền 1 để lấy luôn cả loại 'date'.
+         - key             : lọc theo nhóm (ngay|chieu|dem|qua_dem) — chỉ trả về nhóm đó, vd
+                             ?key=ngay. Phân loại dựa trên cùng quy tắc classify() ở dưới.
+         - label           : lọc gần đúng (LIKE) theo label, vd ?label=18:00.
+         - scope           : system (chỉ mẫu hệ thống) | mine (chỉ khung giờ riêng) — bỏ trống = cả 2.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+        description: system (chỉ mẫu hệ thống) | mine (chỉ khung giờ riêng) — bỏ trống = cả 2.
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo type ('time'/'date'...) — mặc định BỎ QUA type='date' (những dòng đó là mốc ngày cho phòng kiểu "theo ngày", không phải khung giờ thật).
+      - name: include_date_type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: truyền 1 để lấy luôn cả loại 'date'.
+      - name: label
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc gần đúng (LIKE) theo label, vd ?label=18:00.
+      - name: key
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo nhóm (ngay|chieu|dem|qua_dem) — chỉ trả về nhóm đó, vd ?key=ngay. Phân loại dựa trên cùng quy tắc classify() ở dưới.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.time-slots.index
+    post:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: postAdminTimeSlots
+      summary: Tạo 1 khung giờ dùng chung mới
+      description: |-
+        Tạo 1 khung giờ dùng chung mới. Body:
+         - start_time, end_time (required, H:i)
+         - over_night (nullable|boolean) — không truyền thì tự suy ra: end_time < start_time = qua đêm.
+         - label (nullable|string|max:255) — không truyền thì tự sinh "H:i - H:i" (+ " (Qua đêm)" nếu
+           over_night), khớp định dạng dữ liệu hiện có.
+         - type (nullable|in:time,date) — mặc định 'time'. 'date' dành riêng cho mốc ngày của phòng
+           "theo ngày" (styles=2), thường không cần tạo thủ công qua đây.
+
+        Khung giờ tạo ra thuộc về đối tác của người gọi. super_admin (không chọn đối tác) tạo ra
+        khung giờ MẪU hệ thống (partner_id NULL). Nếu đã có khung giờ cùng giờ bắt đầu/kết thúc/qua
+        đêm trong phạm vi dùng được (mẫu hệ thống hoặc của chính đối tác) → 422 kèm khung giờ đó
+        (existing) để FE chọn luôn thay vì tạo trùng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                start_time:
+                  type: string
+                  description: Định dạng ngày/giờ PHP `H:i`
+                end_time:
+                  type: string
+                  description: Định dạng ngày/giờ PHP `H:i`
+                over_night:
+                  type: boolean
+                  nullable: true
+                  description: 'không truyền thì tự suy ra: end_time < start_time = qua đêm.'
+                label:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                  description: không truyền thì tự sinh "H:i - H:i" (+ " (Qua đêm)" nếu over_night), khớp định dạng dữ liệu hiện có.
+                type:
+                  type: string
+                  enum:
+                  - time
+                  - date
+                  nullable: true
+                  description: mặc định 'time'. 'date' dành riêng cho mốc ngày của phòng "theo ngày" (styles=2), thường không cần tạo thủ công qua đây.
+              required:
+              - start_time
+              - end_time
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Khung giờ này đã có sẵn — chọn khung giờ có sẵn thay vì tạo mới.
+      x-route-name: api.admin.time-slots.store
+  /admin/time-slots/random:
+    post:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: postAdminTimeSlotsRandom
+      summary: tạo bảng giá
+      description: |-
+        tạo bảng giá: random khung giờ TRƯỚC, rồi mới tạo bảng giá với các timeslot_id này).
+
+        Body:
+         - random_count (nullable, 2–8, mặc định 5): số khung giờ, đã gồm 1 khung qua đêm.
+
+        Bộ khung giờ trải 1 ngày từ sáng đến tối + 1 khung qua đêm:
+         - khung đầu bắt đầu 06:00–08:00, các khung ban ngày nối tiếp nhau, độ dài xấp xỉ nhau;
+         - 2 khung liền nhau cách 15–30 phút;
+         - khung qua đêm bắt đầu 21:00–23:00, kết thúc đúng giờ khung đầu tiên của hôm sau.
+        Khung trùng giờ với khung đối tác đã dùng được (hệ thống hoặc riêng) thì dùng lại (is_new =
+        false), chưa có thì tạo khung riêng của đối tác (is_new = true). suggested_price là giá gợi
+        ý để FE điền sẵn khi tạo bảng giá (ban ngày 100.000–300.000đ, qua đêm 250.000–450.000đ).
+
+        Bắt buộc có đối tác: tài khoản đối tác dùng đối tác của mình; super_admin gửi X-Partner-Id.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                random_count:
+                  type: integer
+                  nullable: true
+                  description: số khung giờ, đã gồm 1 khung qua đêm.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản chưa thuộc đối tác nào.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chọn đối tác (header X-Partner-Id) để tạo khung giờ ngẫu nhiên cho đối tác đó.
+      x-route-name: api.admin.time-slots.random
+  /admin/time-slots/{id}:
+    put:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: putAdminTimeSlotsById
+      summary: Sửa khung giờ
+      description: |-
+        Sửa khung giờ — LƯU Ý: khung giờ này có thể đang được nhiều phòng dùng chung (qua
+        room_time_slots.timeslot_id), sửa ở đây ảnh hưởng giờ/nhãn hiển thị ở TẤT CẢ phòng đó. Field
+        nào không có mặt trong request giữ nguyên giá trị cũ. Mẫu hệ thống → 403 với đối tác (muốn
+        giờ khác thì tạo khung giờ riêng).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                start_time:
+                  type: string
+                  description: Định dạng ngày/giờ PHP `H:i`
+                end_time:
+                  type: string
+                  description: Định dạng ngày/giờ PHP `H:i`
+                over_night:
+                  type: boolean
+                  nullable: true
+                label:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                type:
+                  type: string
+                  enum:
+                  - time
+                  - date
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Khung giờ mẫu của hệ thống — không thể sửa. Hãy tạo khung giờ riêng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khung giờ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.time-slots.update
+    patch:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: patchAdminTimeSlotsById
+      summary: Sửa khung giờ
+      description: |-
+        Sửa khung giờ — LƯU Ý: khung giờ này có thể đang được nhiều phòng dùng chung (qua
+        room_time_slots.timeslot_id), sửa ở đây ảnh hưởng giờ/nhãn hiển thị ở TẤT CẢ phòng đó. Field
+        nào không có mặt trong request giữ nguyên giá trị cũ. Mẫu hệ thống → 403 với đối tác (muốn
+        giờ khác thì tạo khung giờ riêng).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                start_time:
+                  type: string
+                  description: Định dạng ngày/giờ PHP `H:i`
+                end_time:
+                  type: string
+                  description: Định dạng ngày/giờ PHP `H:i`
+                over_night:
+                  type: boolean
+                  nullable: true
+                label:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                type:
+                  type: string
+                  enum:
+                  - time
+                  - date
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Khung giờ mẫu của hệ thống — không thể sửa. Hãy tạo khung giờ riêng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khung giờ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.time-slots.update.patch
+    delete:
+      tags:
+      - Homestay Admin · Giá - Khung giờ
+      operationId: deleteAdminTimeSlotsById
+      summary: Chặn xoá nếu còn phòng nào đang gán khung giờ này (room_time_slots.timeslot_id)
+      description: |-
+        Chặn xoá nếu còn phòng nào đang gán khung giờ này (room_time_slots.timeslot_id) — xoá sẽ làm
+        mất giá/lịch sử đặt phòng đang tham chiếu tới. Cũng chặn nếu còn bảng giá mẫu dùng tới.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá khung giờ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Khung giờ mẫu của hệ thống — không thể xoá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khung giờ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không thể xoá — đang có phòng gán khung giờ này.
+      x-route-name: api.admin.time-slots.destroy

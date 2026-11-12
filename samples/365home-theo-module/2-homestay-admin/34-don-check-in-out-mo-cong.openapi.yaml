@@ -1,0 +1,283 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Đơn - Check-in/out & mở cổng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Đơn - Check-in/out & mở cổng** của API 365home-cms — 4 endpoint.
+
+    - `POST /admin/orders/{order_code}/manual-checkin` — Lễ tân xác nhận THỦ CÔNG khách đã nhận phòng
+    - `POST /admin/orders/{order_code}/manual-checkout` — Xem docblock manualCheckin()
+    - `POST /admin/orders/{order_code}/open-gate` — "Cho mở cổng tự do"
+    - `POST /admin/orders/{order_code}/unlock` — Admin/lễ tân mở cổng TTLock hộ khách
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Đơn - Check-in/out & mở cổng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/orders/{order_code}/manual-checkin:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Check-in/out & mở cổng
+      operationId: postAdminOrdersByOrderCodeManualCheckin
+      summary: Lễ tân xác nhận THỦ CÔNG khách đã nhận phòng
+      description: |-
+        Lễ tân xác nhận THỦ CÔNG khách đã nhận phòng — dùng khi phòng không có TTLock hoặc khoá lỗi
+        (không có cách nào khác để cập nhật checked_in_at/order_status trong các trường hợp này, vì
+        AccessCode chỉ cấp mã cho khách tự nhập vào khoá vật lý, không tự báo lại hệ thống). Tái sử
+        dụng finalizeCheckInOut() ở lớp cha — cùng broadcast realtime + báo Telegram/admin như luồng
+        mở khoá qua app, chỉ khác là KHÔNG gọi TTLock.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.orders.manual-checkin
+  /admin/orders/{order_code}/manual-checkout:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Check-in/out & mở cổng
+      operationId: postAdminOrdersByOrderCodeManualCheckout
+      summary: Xem docblock manualCheckin()
+      description: |-
+        Xem docblock manualCheckin() — cùng cơ chế, chiều trả phòng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.orders.manual-checkout
+  /admin/orders/{order_code}/open-gate:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Check-in/out & mở cổng
+      operationId: postAdminOrdersByOrderCodeOpenGate
+      summary: '"Cho mở cổng tự do"'
+      description: |-
+        "Cho mở cổng tự do" — copy nguyên logic từ Action toggle_unlock_anytime ở bảng đơn hàng
+        (Filament OrderResource, cột/nút "Mở cổng tự do"): BẬT/TẮT cờ unlock_anytime trên đơn.
+
+        Đây KHÔNG phải admin tự mở cổng ngay — đây là API cấp quyền cho CHÍNH KHÁCH HÀNG của đơn được
+        tự mở cổng qua app (UnlockController::unlock()/unlockGuest() ở lớp cha) vào BẤT KỲ lúc nào,
+        không bị giới hạn theo khung giờ nhận/trả phòng (±30 phút) — dùng khi khách đến sớm hoặc về
+        muộn. Là API TOGGLE: gọi lại lần nữa sẽ khoá lại theo giờ. Muốn admin tự mở cổng ngay lập tức
+        hộ khách thì dùng unlock() ở trên (đã tự động bypass khung giờ cho riêng lần mở đó).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  unlock_anytime: {}
+                  message: {}
+              example:
+                success: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                success: false
+                message: Đơn hàng chưa được thanh toán hoặc đã kết thúc.
+      x-route-name: api.admin.orders.open-gate
+  /admin/orders/{order_code}/unlock:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Check-in/out & mở cổng
+      operationId: postAdminOrdersByOrderCodeUnlock
+      summary: Admin/lễ tân mở cổng TTLock hộ khách
+      description: |-
+        Admin/lễ tân mở cổng TTLock hộ khách — CHỈ áp dụng cho đơn thuộc chi nhánh đã đăng ký tài
+        khoản TTLock đang hoạt động (TTLockService::hasAccountForCategory()); chi nhánh cấp mã thủ
+        công hoặc không hỗ trợ mở cổng qua app thì trả lỗi ngay, không gọi qua TTLock.
+
+        Kế thừa UnlockController (khách hàng/guest) để dùng lại NGUYÊN logic xử lý mở khoá — check-in
+        lần đầu / check-out lần sau, cập nhật order_status, realtime broadcast, thông báo Telegram —
+        xem processUnlock()/handleTTLockUnlock() ở lớp cha. Chỉ khác phần xác thực: thay vì xác thực
+        chủ đơn (owner token hoặc SĐT khách vãng lai), ở đây xác thực bằng quyền admin theo đối tác.
+
+        Vẫn giữ nguyên điều kiện đơn phải 'paid'/'deposit', nhưng BỎ QUA cửa sổ giờ nhận/trả phòng
+        (truyền $bypassTimeWindow = true cho processUnlock()) — admin được phép mở cổng ngay dù ngoài
+        khung giờ đặt, không bị chặn bởi thông báo "Ngoài thời gian đặt phòng..." như khách tự mở.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chi nhánh của đơn này chưa đăng ký tài khoản TTLock.
+      x-route-name: api.admin.orders.unlock

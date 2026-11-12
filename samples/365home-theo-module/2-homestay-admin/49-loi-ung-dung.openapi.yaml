@@ -1,0 +1,289 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Lỗi ứng dụng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Lỗi ứng dụng** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/app-errors` — ?status=open|resolved|all (mặc định open), ?module=orders|payments|
+    - `GET /admin/app-errors/modules` — Toàn bộ mục nghiệp vụ (cố định, kể cả mục chưa có lỗi) kèm số lỗi đang mở và tổng số lỗi của
+    - `GET /admin/app-errors/{id}` — Chi tiết
+    - `DELETE /admin/app-errors/{id}` — Xóa hẳn 1 lỗi (app báo lại thì tạo dòng mới, đếm lại từ đầu)
+    - `POST /admin/app-errors/{id}/resolve` — Đánh dấu đã xử lý
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Lỗi ứng dụng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/app-errors:
+    get:
+      tags:
+      - Homestay Admin · Lỗi ứng dụng
+      operationId: getAdminAppErrors
+      summary: ?status=open|resolved|all (mặc định open), ?module=orders|payments|
+      description: |-
+        ?status=open|resolved|all (mặc định open), ?module=orders|payments|... (xem modules()),
+        ?kind=api|crash|..., ?per_page=
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: module
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      total: {}
+                      per_page: {}
+                  open_count:
+                    type: integer
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.app-errors.index
+  /admin/app-errors/modules:
+    get:
+      tags:
+      - Homestay Admin · Lỗi ứng dụng
+      operationId: getAdminAppErrorsModules
+      summary: Toàn bộ mục nghiệp vụ (cố định, kể cả mục chưa có lỗi) kèm số lỗi đang mở và tổng số lỗi của
+      description: |-
+        Toàn bộ mục nghiệp vụ (cố định, kể cả mục chưa có lỗi) kèm số lỗi đang mở và tổng số lỗi của
+        từng mục — để app dựng bộ lọc / nhóm danh sách. 'key' dùng cho ?module= ở index().
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.app-errors.modules
+  /admin/app-errors/{id}:
+    get:
+      tags:
+      - Homestay Admin · Lỗi ứng dụng
+      operationId: getAdminAppErrorsById
+      summary: Chi tiết
+      description: |-
+        Chi tiết — kèm 'detail' (body response lỗi hoặc stack trace của lần báo gần nhất).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy lỗi.
+      x-route-name: api.admin.app-errors.show
+    delete:
+      tags:
+      - Homestay Admin · Lỗi ứng dụng
+      operationId: deleteAdminAppErrorsById
+      summary: Xóa hẳn 1 lỗi (app báo lại thì tạo dòng mới, đếm lại từ đầu)
+      description: |-
+        Xóa hẳn 1 lỗi (app báo lại thì tạo dòng mới, đếm lại từ đầu).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+              example:
+                ok: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy lỗi.
+      x-route-name: api.admin.app-errors.destroy
+  /admin/app-errors/{id}/resolve:
+    post:
+      tags:
+      - Homestay Admin · Lỗi ứng dụng
+      operationId: postAdminAppErrorsByIdResolve
+      summary: Đánh dấu đã xử lý
+      description: |-
+        Đánh dấu đã xử lý — lỗi rời khỏi danh sách đang mở; app báo lại thì tự mở lại.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy lỗi.
+      x-route-name: api.admin.app-errors.resolve

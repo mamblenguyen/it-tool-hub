@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Sự kiện
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Sự kiện** của API 365home-cms — 1 endpoint.
+
+    - `GET /v1/events` — Danh sách sự kiện
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Sự kiện
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /v1/events:
+    get:
+      tags:
+      - Homestay Client · Sự kiện
+      operationId: getV1Events
+      summary: Danh sách sự kiện
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.events.index

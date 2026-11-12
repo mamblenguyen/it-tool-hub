@@ -1,0 +1,394 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Hoàn tiền
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Hoàn tiền** của API 365home-cms — 5 endpoint.
+
+    - `POST /admin/orders/{order_code}/refund-claims` — Tạo yêu cầu hoàn tiền (thuộc đơn đặt phòng)
+    - `GET /admin/partners/{partner}/refund-claims` — Danh sách yêu cầu hoàn tiền (thuộc đối tác)
+    - `POST /admin/partners/{partner}/refund-claims/{claim}/cancel` — Hủy yêu cầu hoàn tiền
+    - `POST /admin/partners/{partner}/refund-claims/{claim}/partner-refund` — Hoàn tiền cho đối tác yêu cầu hoàn tiền
+    - `POST /admin/partners/{partner}/refund-claims/{claim}/refund-on-behalf` — Hoàn tiền thay đối tác yêu cầu hoàn tiền
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Hoàn tiền
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/orders/{order_code}/refund-claims:
+    post:
+      tags:
+      - Super Admin · Hoàn tiền
+      operationId: postAdminOrdersByOrderCodeRefundClaims
+      summary: Tạo yêu cầu hoàn tiền (thuộc đơn đặt phòng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  maxLength: 500
+              required:
+              - amount
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: integer
+              example:
+                message: Đã tạo yêu cầu hoàn tiền, đã báo đối tác.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ 365home được tạo yêu cầu hoàn tiền thay cho khách.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.refund-claims.store
+  /admin/partners/{partner}/refund-claims:
+    get:
+      tags:
+      - Super Admin · Hoàn tiền
+      operationId: getAdminPartnersByPartnerRefundClaims
+      summary: Danh sách yêu cầu hoàn tiền (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.refund-claims.index
+  /admin/partners/{partner}/refund-claims/{claim}/cancel:
+    post:
+      tags:
+      - Super Admin · Hoàn tiền
+      operationId: postAdminPartnersByPartnerRefundClaimsByClaimCancel
+      summary: Hủy yêu cầu hoàn tiền
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: claim
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã huỷ yêu cầu hoàn tiền.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.refund-claims.cancel
+  /admin/partners/{partner}/refund-claims/{claim}/partner-refund:
+    post:
+      tags:
+      - Super Admin · Hoàn tiền
+      operationId: postAdminPartnersByPartnerRefundClaimsByClaimPartnerRefund
+      summary: Hoàn tiền cho đối tác yêu cầu hoàn tiền
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: claim
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method:
+                  type: string
+                  enum:
+                  - cash
+                  - transfer
+                note:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+              required:
+              - method
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã ghi nhận đối tác hoàn tiền cho khách.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ tài khoản của đối tác này được báo đã hoàn tiền.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.refund-claims.partner-refund
+  /admin/partners/{partner}/refund-claims/{claim}/refund-on-behalf:
+    post:
+      tags:
+      - Super Admin · Hoàn tiền
+      operationId: postAdminPartnersByPartnerRefundClaimsByClaimRefundOnBehalf
+      summary: Hoàn tiền thay đối tác yêu cầu hoàn tiền
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: claim
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method:
+                  type: string
+                  enum:
+                  - cash
+                  - transfer
+              required:
+              - method
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã ghi nhận 365home hoàn thay và lập đề xuất trừ ký quỹ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.refund-claims.refund-on-behalf

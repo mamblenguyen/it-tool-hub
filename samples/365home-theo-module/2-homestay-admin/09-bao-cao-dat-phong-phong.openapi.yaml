@@ -1,0 +1,150 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Báo cáo - Đặt phòng & phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Báo cáo - Đặt phòng & phòng** của API 365home-cms — 2 endpoint.
+
+    - `GET /admin/reports/booking` — Báo cáo đặt phòng
+    - `GET /admin/reports/room` — Báo cáo phòng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Báo cáo - Đặt phòng & phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/reports/booking:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Đặt phòng & phòng
+      operationId: getAdminReportsBooking
+      summary: Báo cáo đặt phòng
+      description: |-
+        BÁO CÁO ĐẶT PHÒNG: đặt phòng theo thời gian, top nhân viên đặt phòng, tỷ lệ đơn bị huỷ theo
+        lý do (Khách không đến / Hủy vì lý do khác / Đặt phòng có lưu trú).
+
+        Query params riêng:
+         - filter: mặc định '7d'
+         - limit: số nhân viên hiển thị ở top_staff, mặc định 5
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định '7d'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: số nhân viên hiển thị ở top_staff, mặc định 5
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.booking
+  /admin/reports/room:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Đặt phòng & phòng
+      operationId: getAdminReportsRoom
+      summary: Báo cáo phòng
+      description: |-
+        BÁO CÁO PHÒNG: doanh thu theo hạng phòng, top 5 phòng đặt nhiều nhất, trạng thái buồng phòng.
+
+        Query params riêng:
+         - filter: mặc định '7d'
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định '7d'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.room

@@ -1,0 +1,88 @@
+name: Deploy VPS
+
+# Builds a self-contained release and installs it on the VPS (docs/DEPLOY-VPS.md).
+# Runs automatically after the CI workflow succeeds on main, or by hand (Actions → Deploy VPS → Run workflow).
+# Does nothing until the repository variable VPS_HOST is set, so it is harmless for Vercel-only setups.
+#
+# Repository settings:
+#   Variables: VPS_HOST (IP or domain), VPS_USER (default "deploy"), VPS_PORT (default 22)
+#   Secrets:   VPS_SSH_KEY (private key whose public key is in /home/deploy/.ssh/authorized_keys)
+#              VPS_KNOWN_HOSTS (output of `ssh-keyscan <host>`, pins the server's identity)
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.VPS_HOST != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    # Ubuntu 22.04 runner: native modules built here also run on Ubuntu 22.04 and 24.04 servers (older glibc).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    environment: production
+
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      VPS_USER: ${{ vars.VPS_USER || 'deploy' }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (standalone)
+        env:
+          BUILD_STANDALONE: "1"
+          NODE_ENV: production
+        run: |
+          npx prisma generate
+          npx next build
+
+      - name: Package release
+        run: node scripts/package-vps.mjs "${SHA::7}"
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_KEY" || { echo "::error::Thiếu secret VPS_SSH_KEY"; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo "::error::Thiếu secret VPS_KNOWN_HOSTS (chạy: ssh-keyscan <host>)"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+
+      - name: Upload and install
+        env:
+          HOST: ${{ vars.VPS_HOST }}
+        run: |
+          ARCHIVE="dist/it-tool-hub-${SHA::7}.tar.gz"
+          SSH="ssh -i ~/.ssh/id_deploy -p $VPS_PORT -o StrictHostKeyChecking=yes"
+          scp -i ~/.ssh/id_deploy -P "$VPS_PORT" -o StrictHostKeyChecking=yes "$ARCHIVE" "$VPS_USER@$HOST:/opt/it-tool-hub/incoming/"
+          $SSH "$VPS_USER@$HOST" "/opt/it-tool-hub/bin/deploy.sh /opt/it-tool-hub/incoming/$(basename "$ARCHIVE") ${SHA::7}"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

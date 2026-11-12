@@ -1,0 +1,229 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Thiết bị · Thẻ từ
+  version: 1.0.0
+  description: |-
+    Module **Thiết bị · Thẻ từ** của API 365home-cms — 3 endpoint.
+
+    - `GET /ttlock-card-app/cards` — Danh sách thẻ từ
+    - `POST /ttlock-card-app/cards` — Tạo thẻ từ
+    - `DELETE /ttlock-card-app/cards` — Xóa thẻ từ
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Thiết bị · Thẻ từ
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /ttlock-card-app/cards:
+    get:
+      tags:
+      - Thiết bị · Thẻ từ
+      operationId: getTtlockCardAppCards
+      summary: Danh sách thẻ từ
+      description: '- Header `X-Card-App-Token` (token cố định của ứng dụng đọc thẻ).'
+      parameters:
+      - name: category_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: lock_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      security:
+      - ttlockCardToken: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cards:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy tài khoản TTLock cho chi nhánh này.
+    post:
+      tags:
+      - Thiết bị · Thẻ từ
+      operationId: postTtlockCardAppCards
+      summary: Tạo thẻ từ
+      description: '- Header `X-Card-App-Token` (token cố định của ứng dụng đọc thẻ).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category_id:
+                  type: integer
+                lock_id:
+                  type: integer
+                card_number:
+                  type: string
+                  maxLength: 64
+                name:
+                  type: string
+                  maxLength: 255
+                start_date:
+                  type: integer
+                  nullable: true
+                end_date:
+                  type: integer
+                  nullable: true
+              required:
+              - category_id
+              - lock_id
+              - card_number
+              - name
+      security:
+      - ttlockCardToken: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  card_id: {}
+              example:
+                success: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy tài khoản TTLock cho chi nhánh này.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đăng ký thẻ thất bại — kiểm tra log server.
+    delete:
+      tags:
+      - Thiết bị · Thẻ từ
+      operationId: deleteTtlockCardAppCards
+      summary: Xóa thẻ từ
+      description: '- Header `X-Card-App-Token` (token cố định của ứng dụng đọc thẻ).'
+      parameters:
+      - name: category_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: lock_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: card_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      security:
+      - ttlockCardToken: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+              example:
+                success: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy tài khoản TTLock cho chi nhánh này.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Xoá thẻ thất bại.

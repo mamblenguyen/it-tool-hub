@@ -1,0 +1,842 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Đối tác Minihouse
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Đối tác Minihouse** của API 365home-cms — 12 endpoint.
+
+    - `GET /admin/minihouse/partners` — Danh sách đối tác
+    - `POST /admin/minihouse/partners` — Tạo đối tác
+    - `GET /admin/minihouse/partners/{partner}` — Chi tiết đối tác
+    - `PUT /admin/minihouse/partners/{partner}` — Cập nhật đối tác
+    - `DELETE /admin/minihouse/partners/{partner}` — Xóa đối tác
+    - `POST /admin/minihouse/partners/{partner}/reactivate` — Kích hoạt lại đối tác
+    - `POST /admin/minihouse/partners/{partner}/resend-credentials` — Tạo resend credentials (thuộc đối tác)
+    - `POST /admin/minihouse/partners/{partner}/signup/approve` — Duyệt signup
+    - `POST /admin/minihouse/partners/{partner}/signup/reject` — Từ chối signup
+    - `GET /admin/minihouse/partners/{partner}/status-logs` — Danh sách nhật ký trạng thái (thuộc đối tác)
+    - `POST /admin/minihouse/partners/{partner}/subscription/extend` — Gia hạn gói dịch vụ
+    - `POST /admin/minihouse/partners/{partner}/suspend` — Tạm ngưng đối tác
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Đối tác Minihouse
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/partners:
+    get:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: getAdminMinihousePartners
+      summary: Danh sách đối tác
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.partners.index
+    post:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: postAdminMinihousePartners
+      summary: Tạo đối tác
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plan_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `subscription_plans`.
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: string
+              example:
+                message: Đã tạo đối tác.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.partners.store
+  /admin/minihouse/partners/{partner}:
+    get:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: getAdminMinihousePartnersByPartner
+      summary: Chi tiết đối tác
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.partners.show
+    put:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: putAdminMinihousePartnersByPartner
+      summary: Cập nhật đối tác
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legal_name:
+                  type: string
+                  maxLength: 255
+                common_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                manual_contract_no:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                tax_code:
+                  type: string
+                  nullable: true
+                phone:
+                  type: string
+                  maxLength: 30
+                  nullable: true
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                  nullable: true
+                address:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                province_code:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `provinces`.
+                representative_name:
+                  type: string
+                  maxLength: 255
+                representative_dob:
+                  type: string
+                  format: date
+                  nullable: true
+                representative_id_number:
+                  type: string
+                  nullable: true
+                representative_position:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                representative_id_issued_at:
+                  type: string
+                  format: date
+                  nullable: true
+                representative_id_issued_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                representative_phone_secondary:
+                  type: string
+                  maxLength: 30
+                  nullable: true
+                business_license_date:
+                  type: string
+                  format: date
+                  nullable: true
+                business_license_issuer:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                contract_type:
+                  type: string
+                  enum:
+                  - e_contract
+                  - paper
+                  nullable: true
+                contract_code:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                contract_expires_at:
+                  type: string
+                  format: date
+                  nullable: true
+                commission_rate:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                cancellation_policy:
+                  type: string
+                  maxLength: 5000
+                  nullable: true
+                count_in_platform_stats:
+                  type: boolean
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: string
+              example:
+                message: Đã cập nhật đối tác.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.partners.update
+    delete:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: deleteAdminMinihousePartnersByPartner
+      summary: Xóa đối tác
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá đối tác.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.partners.destroy
+  /admin/minihouse/partners/{partner}/reactivate:
+    post:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: postAdminMinihousePartnersByPartnerReactivate
+      summary: Kích hoạt lại đối tác
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: string
+              example:
+                message: Đã mở lại hồ sơ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Hồ sơ không ở trạng thái tạm dừng.
+      x-route-name: api.admin.minihouse.partners.reactivate
+  /admin/minihouse/partners/{partner}/resend-credentials:
+    post:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: postAdminMinihousePartnersByPartnerResendCredentials
+      summary: Tạo resend credentials (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data:
+                    type: object
+                    properties:
+                      email: {}
+                      created: {}
+                      mail_sent: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.partners.resend-credentials
+  /admin/minihouse/partners/{partner}/signup/approve:
+    post:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: postAdminMinihousePartnersByPartnerSignupApprove
+      summary: Duyệt signup
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.partners.signup.approve
+  /admin/minihouse/partners/{partner}/signup/reject:
+    post:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: postAdminMinihousePartnersByPartnerSignupReject
+      summary: Từ chối signup
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 2000
+              required:
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: string
+              example:
+                message: Đã từ chối đăng ký.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.partners.signup.reject
+  /admin/minihouse/partners/{partner}/status-logs:
+    get:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: getAdminMinihousePartnersByPartnerStatusLogs
+      summary: Danh sách nhật ký trạng thái (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.partners.status-logs
+  /admin/minihouse/partners/{partner}/subscription/extend:
+    post:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: postAdminMinihousePartnersByPartnerSubscriptionExtend
+      summary: Gia hạn gói dịch vụ
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                months:
+                  type: integer
+                  minimum: 1
+                  maximum: 60
+              required:
+              - months
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đối tác chưa có gói dịch vụ để gia hạn.
+      x-route-name: api.admin.minihouse.partners.subscription.extend
+  /admin/minihouse/partners/{partner}/suspend:
+    post:
+      tags:
+      - Super Admin · Đối tác Minihouse
+      operationId: postAdminMinihousePartnersByPartnerSuspend
+      summary: Tạm ngưng đối tác
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: string
+              example:
+                message: Đã tạm dừng hồ sơ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Hồ sơ đã ở trạng thái tạm dừng.
+      x-route-name: api.admin.minihouse.partners.suspend

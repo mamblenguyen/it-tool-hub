@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Dashboard - Hoa hồng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Dashboard - Hoa hồng** của API 365home-cms — 3 endpoint.
+
+    - `GET /admin/dashboard/commission-stats` — THỐNG KÊ HOA HỒNG & DOANH THU của đối tác Homestay, tách hai góc nhìn (xem App\Services\CommissionStatsServ…
+    - `GET /admin/dashboard/commission-stats/orders` — Query như commission-stats, thêm
+    - `GET /admin/dashboard/commission-stats/partners` — Query
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Dashboard - Hoa hồng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/dashboard/commission-stats:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Hoa hồng
+      operationId: getAdminDashboardCommissionStats
+      summary: THỐNG KÊ HOA HỒNG & DOANH THU của đối tác Homestay, tách hai góc nhìn (xem App\Services\CommissionStatsServ…
+      description: |-
+        THỐNG KÊ HOA HỒNG & DOANH THU của đối tác Homestay, tách hai góc nhìn (xem App\Services\CommissionStatsService):
+         - scope=platform (mặc định với Super Admin): CHỦ NỀN TẢNG — hoa hồng, tiền 365home bù khuyến mãi, thu nhập ròng, theo đối tác / tháng /
+           kênh thu tiền, công nợ đối soát, ký quỹ. Đối tác không được gọi (403).
+         - scope=partner: ĐỐI TÁC — doanh thu, hoa hồng phải nộp, thực nhận, công nợ với nền tảng. Chủ đối tác luôn là đối tác của chính mình;
+           Super Admin phải truyền partner_id.
+        Query: filter (today|yesterday|7d|30d|90d|this_month|last_month|this_year|last_year|custom; mặc định this_month), start_date, end_date
+        (khi custom), partner_id (lọc một đối tác ở scope=platform, hoặc chọn đối tác ở scope=partner), limit (số dòng by_partner, mặc định 10).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /admin/dashboard/commission-stats/orders:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Hoa hồng
+      operationId: getAdminDashboardCommissionStatsOrders
+      summary: Query như commission-stats, thêm
+      description: |-
+        Query như commission-stats, thêm: per_page (≤ 100), collected_by (partner|platform|cash), waived (0|1).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: collected_by
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: waived
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /admin/dashboard/commission-stats/partners:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Hoa hồng
+      operationId: getAdminDashboardCommissionStatsPartners
+      summary: Query
+      description: |-
+        Query: filter/start_date/end_date như commission-stats, search (tên, SĐT, email), sort (commission|revenue_base|orders|name|
+        platform_subsidy|platform_net_income|partner_receives|settlement_net|open_to_collect|escrow_balance), direction (asc|desc).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ chủ nền tảng được xem so sánh các đối tác.

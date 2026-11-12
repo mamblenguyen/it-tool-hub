@@ -1,0 +1,977 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Đơn - Danh sách & chi tiết
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Đơn - Danh sách & chi tiết** của API 365home-cms — 7 endpoint.
+
+    - `GET /admin/orders` — Danh sách đơn đặt phòng lọc theo đối tác của tài khoản đang đăng nhập
+    - `POST /admin/orders` — Admin/lễ tân tạo đơn đặt phòng hộ khách
+    - `DELETE /admin/orders` — Xóa đơn đặt phòng
+    - `GET /admin/orders/{order_code}` — Chi tiết đầy đủ 1 đơn
+    - `POST /admin/orders/{order_code}` — Cập nhật đơn (đơn admin/lễ tân tạo qua BookingController hoặc đơn bất kỳ trong phạm vi
+    - `PUT /admin/orders/{order_code}` — Cập nhật đơn (đơn admin/lễ tân tạo qua BookingController hoặc đơn bất kỳ trong phạm vi
+    - `DELETE /admin/orders/{order_code}` — Xoá HẲN 1 đơn (hard delete
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Đơn - Danh sách & chi tiết
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/orders:
+    get:
+      tags:
+      - Homestay Admin · Đơn - Danh sách & chi tiết
+      operationId: getAdminOrders
+      summary: Danh sách đơn đặt phòng lọc theo đối tác của tài khoản đang đăng nhập
+      description: |-
+        Danh sách đơn đặt phòng lọc theo đối tác của tài khoản đang đăng nhập — user thuộc đối
+        tác nào (users.partner_id) chỉ thấy đơn của các chi nhánh thuộc đối tác đó
+        (orders.partner_id, gán theo chi nhánh lúc đặt phòng — xem BelongsToPartner/Order::creating).
+        super_admin xem toàn bộ, không lọc.
+
+        Mọi filter đọc được qua CẢ 2 cách tương đương — query param phẳng (?branch_id=...) HOẶC gộp
+        trong ?filter[...] (?filter[branch_id]=...), dùng dot-notation của Request::input() nên
+        không cần parse tay; filter[...] THẮNG nếu gửi trùng cả 2. Giữ đường cũ để không phá FE đang
+        dùng param phẳng có sẵn (branch_id, status, payment_method, search, from, to).
+
+        Danh sách filter:
+         - filter[branch_id]      : lọc theo 1 chi nhánh cụ thể (category_id) trong đối tác — khớp
+                                    CHÍNH XÁC category_id, không tự gồm khu vực con.
+         - filter[categories]     : danh sách slug chi nhánh GỐC cách nhau bởi dấu phẩy (cùng field
+                                    'categories' trả về ở POST /api/admin/login, giống ?categories=
+                                    của các API admin khác — dashboard/kpi-stats, rankings, rooms) —
+                                    lọc đơn thuộc (những) chi nhánh đó KÈM toàn bộ khu vực con của
+                                    nó. Có cả 2 (branch_id lẫn categories) thì categories thắng. Slug
+                                    không khớp chi nhánh nào → trả rỗng thay vì bỏ qua filter.
+         - filter[room_id]        : lọc đơn có ít nhất 1 item thuộc phòng này (order_items.product_id)
+         - filter[status]         : pending|paid|deposit|cancelled|failed|refunded...
+         - filter[payment_method] : PayOS|cod
+         - filter[search]         : order_code / buyer_name / buyer_phone / tên phòng trong đơn (items.product.name)
+         - filter[from], filter[to]       : lọc theo ngày TẠO đơn — created_at (yyyy-mm-dd)
+         - filter[checkin_date]   : lọc theo ngày NHẬN phòng (order_items.checkin_date, yyyy-mm-dd)
+         - filter[checkout_date]  : lọc theo ngày TRẢ phòng (order_items.checkout_date, yyyy-mm-dd)
+           Gửi CẢ HAI cùng lúc = lọc đơn có 1 item khớp ĐÚNG cặp nhận-trả này (không phải 2 item
+           khác nhau) — vd filter[checkin_date]=2026-08-01&filter[checkout_date]=2026-08-03.
+         - per_page (không nằm trong filter) : mặc định 10
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định 10
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.orders.index
+    post:
+      tags:
+      - Homestay Admin · Đơn - Danh sách & chi tiết
+      operationId: postAdminOrders
+      summary: Admin/lễ tân tạo đơn đặt phòng hộ khách
+      description: |-
+        Admin/lễ tân tạo đơn đặt phòng hộ khách — dùng chung 1 API cho cả 2 trường hợp:
+          - Khách vãng lai: gửi buyer_name + buyer_phone, không có customer_id/customer_phone.
+          - Khách đã là thành viên: gửi customer_id (hoặc customer_phone để tự tra), đơn được
+            gắn customer_id như đơn khách tự đặt qua app.
+
+        Dùng lại NGUYÊN engine tính giá (slot/daily/monthly, khuyến mãi, giảm giá bulk/full-booking,
+        đặt cọc) của app khách hàng — xem BuildsRoomBooking — để giá tạo ra ở đây không lệch với giá
+        app hiển thị. KHÔNG xử lý mã giảm giá (coupon_codes) — admin tạo đơn nền, không cần áp coupon.
+
+        CCCD khách chính (cccd_front + cccd_back) BẮT BUỘC — khách vãng lai phải gửi đủ 2 ảnh; khách
+        thành viên được bỏ qua nếu hồ sơ (customers) đã có sẵn đủ 2 ảnh CCCD (đơn dùng lại ảnh đó).
+        Cùng quy tắc với form tạo đơn CMS (CreateOrder::assertPrimaryGuestCccd()). Hệ thống tự quét
+        QR và lưu vào "Khai báo lưu trú" (Luật Cư trú) — xem CccdDeclarationService; quét lỗi KHÔNG
+        chặn tạo đơn (lễ tân đã xác minh tại quầy). Khung giờ qua đêm (over_night) với guest_count > 1 thì cho gửi
+        thêm CCCD của khách đi cùng qua guests[{guest_index}][front]/[back] (guest_index từ 2), cũng
+        không bắt buộc — chỉ những khách nào có gửi ảnh mới được quét/lưu.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - slot
+                  - monthly
+                  - daily
+                room_id:
+                  type: string
+                guest_count:
+                  type: integer
+                  minimum: 1
+                customer_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `customers`.
+                customer_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                buyer_name:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                payment_method:
+                  type: string
+                  enum:
+                  - PayOS
+                  - cod
+                payment_type:
+                  type: string
+                  enum:
+                  - full
+                  - deposit
+                status:
+                  type: string
+                  enum:
+                  - pending
+                  - paid
+                  - deposit
+                  - failed
+                  - cancelled_payment
+                  - refunded
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                note_for_admin:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                short_description:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                return_url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                cancel_url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                cccd_front:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_back:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_qr_image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                checkin_date: {}
+                checkout_date: {}
+              required:
+              - type
+              - room_id
+              - guest_count
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      order_code: {}
+                      status: {}
+                      payment_status: {}
+                      order_status: {}
+                      payment_method: {}
+                      qr_code: {}
+                      expired_at: {}
+                      buyer_name: {}
+                      buyer_phone: {}
+                      customer_id:
+                        type: integer
+                      description: {}
+                      short_description: {}
+                      created_by: {}
+                      cccd_front: {}
+                      cccd_back: {}
+                      cccd_qr_image: {}
+                      cccd_data: {}
+                  room:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                  overnight: {}
+                  guests:
+                    type: array
+                    items: {}
+                  slots: {}
+                  services: {}
+                  guest_surcharge: {}
+                  promotions: {}
+                  system_discount: {}
+                  deposit: {}
+                  summary:
+                    type: object
+                    properties:
+                      slots_total: {}
+                      promotion_discount: {}
+                      system_discount: {}
+                      discount_amount: {}
+                      slots_final: {}
+                      guest_surcharge: {}
+                      services_total: {}
+                      total_after_discount:
+                        type: integer
+                      final_amount:
+                        type: integer
+              example:
+                order: {}
+                room: {}
+                summary: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền đặt phòng của đối tác khác.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại hoặc đã ngừng hoạt động.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.store
+    delete:
+      tags:
+      - Homestay Admin · Đơn - Danh sách & chi tiết
+      operationId: deleteAdminOrders
+      summary: Xóa đơn đặt phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: order_codes
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  deleted: {}
+                  not_found: {}
+              example:
+                message: Đã xoá {->count()} đơn.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.orders.destroy-batch
+  /admin/orders/{order_code}:
+    get:
+      tags:
+      - Homestay Admin · Đơn - Danh sách & chi tiết
+      operationId: getAdminOrdersByOrderCode
+      summary: Chi tiết đầy đủ 1 đơn
+      description: |-
+        Chi tiết đầy đủ 1 đơn — items (phòng/khung giờ/giá), dịch vụ đã đặt, CCCD khách chính + khách
+        đi cùng (ảnh ĐÃ LƯU, xem trực tiếp không cần gửi kèm request cập nhật như trước), thông tin
+        cọc, mốc thời gian thanh toán/nhận-trả phòng, người tạo đơn. Cùng phạm vi truy cập với
+        index()/update() — 404 nếu đơn không tồn tại hoặc không thuộc đối tác của tài khoản (không
+        trả 403, tránh lộ sự tồn tại của đơn ngoài phạm vi).
+
+        'guest_surcharge': {guest_count, threshold, extra_guests, fee_per_person, nights, total, label}
+        — phụ thu do khách vượt ngưỡng miễn phí của phòng (products.room_config), TÍNH LẠI mỗi lần gọi
+        từ order.guest_count + order_items hiện có (không đọc số đã cộng sẵn vào 'amount' lúc tạo/sửa
+        đơn — số đó không persist riêng), cùng công thức với client (xem OrderController::buildDetail()
+        phía app khách) để 2 nơi luôn khớp số. null nếu phòng không cấu hình phụ thu hoặc không vượt
+        ngưỡng — xem buildGuestSurchargeInfo().
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+      x-route-name: api.admin.orders.show
+    post:
+      tags:
+      - Homestay Admin · Đơn - Danh sách & chi tiết
+      operationId: postAdminOrdersByOrderCode
+      summary: Cập nhật đơn (đơn admin/lễ tân tạo qua BookingController hoặc đơn bất kỳ trong phạm vi
+      description: |-
+        Cập nhật đơn (đơn admin/lễ tân tạo qua BookingController hoặc đơn bất kỳ trong phạm vi
+        đối tác của tài khoản đang đăng nhập). Mọi field đều tuỳ chọn — chỉ gửi field nào cần sửa.
+
+        Field đơn giản:
+          - note_for_admin, description, short_description : text
+          - buyer_name, buyer_phone                         : thông tin người đặt
+          - status     : sửa được bất kể payment_method (kể cả đơn PayOS — trạng thái bình thường do
+                         webhook thanh toán tự cập nhật, nhưng admin vẫn có thể gõ tay đè nếu cần)
+          - surcharge  : phụ thu sửa tay (Order.surcharge — cộng thêm ngoài giá phòng/dịch vụ)
+          - amount     : tổng tiền đơn sửa tay — ghi đè trực tiếp số cuối cùng, ÁP DỤNG SAU CÙNG nên
+                         luôn thắng số tự tính lại ở phần "đổi khung giờ" bên dưới nếu gửi chung.
+          'status'/'surcharge'/'amount' sửa được BẤT KỂ trạng thái/payment_method đơn (kể cả đã
+          paid/deposit, kể cả PayOS) — admin toàn quyền điều chỉnh tại quầy, khác CMS. Sửa 'amount'
+          luôn đồng bộ thẳng 'full_amount', phá vỡ bất biến "full_amount cố định sau khi thanh toán"
+          — đánh đổi có chủ đích theo yêu cầu nghiệp vụ.
+
+        CCCD (tùy chọn, không bắt buộc — giống lúc tạo đơn):
+          - cccd_front, cccd_back       : ảnh khách chính, gửi thì quét lại QR, xoá ảnh cũ
+          - guests[{guest_index}][front|back] : ảnh khách đi cùng, guest_index từ 2 — chỉ ghi đè
+            đúng khách nào có gửi ảnh mới (updateOrCreate theo guest_index), không đụng khách khác.
+
+        Đổi khung giờ/ngày (tùy chọn — gửi 'type' để kích hoạt, bỏ qua nếu không đổi lịch):
+          - type: slot|daily|monthly + slots[]/checkin_date+checkout_date như lúc tạo đơn.
+          - Xoá TOÀN BỘ order_items cũ, dựng lại theo dữ liệu mới (dùng lại đúng engine tính giá ở
+            BuildsRoomBooking — promotions, bulk/full-booking discount), tính lại 'amount'/'full_amount'
+            = giá phòng mới + phụ thu khách + tổng dịch vụ + surcharge hiện có (hoặc vừa sửa ở field
+            'surcharge' bên trên) — TRỪ KHI có gửi kèm 'amount' thủ công (Phase cuối, luôn thắng).
+          - room_id (tùy chọn, CHỈ có tác dụng khi gửi kèm 'type'): ĐỔI SANG PHÒNG KHÁC — id phòng đích
+            (products.id), phải is_activated=true. Không gửi -> giữ nguyên phòng hiện có của đơn (hành
+            vi cũ, chỉ đổi khung giờ/ngày). Cùng quyền hạn với BookingController::store() — nhân viên
+            đối tác thường CHỈ đổi sang phòng cùng đối tác (room.partner_id === admin.partner_id), nhân
+            viên đối tác nền tảng (User::belongsToPlatformPartner()) đổi được sang phòng của đối tác bất
+            kỳ, super_admin không giới hạn. slots[]/checkin_date+checkout_date phải khớp cấu hình khung
+            giờ/giá của PHÒNG MỚI (không phải phòng cũ) — dùng GET /api/admin/rooms/{room_id}/time-slots
+            hoặc /dates trước để lấy đúng dữ liệu khả dụng của phòng đích. Đổi phòng khác chi nhánh/đối
+            tác sẽ tự cập nhật lại category_id/partner_id của đơn theo phòng mới.
+          - guest_count gửi kèm 'type' sẽ áp cho cả items mới lẫn Order; gửi RIÊNG guest_count (không
+            kèm 'type') chỉ cập nhật số khách trên items hiện có, KHÔNG tính lại giá.
+          - services gửi kèm sẽ THAY THẾ toàn bộ dịch vụ cũ (xoá hết, tạo lại theo danh sách mới).
+          - Vẫn kiểm tra trùng khung giờ với đơn KHÁC (không tự đụng chính đơn này vì items cũ đã xoá
+            trước khi dựng lại, trong cùng 1 transaction — lỗi trùng sẽ rollback về y hệt trước đó).
+          - payment_type: CHỈ có tác dụng khi type=daily. Không gửi -> giữ nguyên deposit_percent hiện
+            có (không đụng gì, tránh vô tình "mất cọc" khi admin chỉ định sửa khung giờ khác). Gửi
+            payment_type=deposit -> tính lại % cọc theo cấu hình phòng (room.deposit_min_nights/
+            deposit_multi_night), lỗi 422 nếu không đủ điều kiện (số đêm chưa tới mức tối thiểu) hoặc
+            payment_method hiện tại của đơn là cod (đặt cọc bắt buộc qua PayOS). Gửi payment_type=full
+            -> xoá cọc, chuyển hẳn về thanh toán đủ (deposit_percent = null). LƯU Ý: 'amount'/
+            'full_amount' LUÔN là TỔNG GIÁ ĐẦY ĐỦ bất kể có cọc hay không — số tiền cọc thực tế xem
+            qua Order::depositDueAmount() (tính động = full_amount * deposit_percent / 100), không
+            phải chính 'amount' trả về.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                note_for_admin:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                short_description:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                status:
+                  type: string
+                  enum:
+                  - pending
+                  - paid
+                  - deposit
+                  - failed
+                  - cancelled_payment
+                  - refunded
+                  description: sửa được bất kể payment_method (kể cả đơn PayOS — trạng thái bình thường do webhook thanh toán tự cập nhật, nhưng admin vẫn có thể gõ tay đè nếu cần)
+                surcharge:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                  description: phụ thu sửa tay (Order.surcharge — cộng thêm ngoài giá phòng/dịch vụ)
+                amount:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                  description: tổng tiền đơn sửa tay — ghi đè trực tiếp số cuối cùng, ÁP DỤNG SAU CÙNG nên luôn thắng số tự tính lại ở phần "đổi khung giờ" bên dưới nếu gửi chung.
+                buyer_name:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                cccd_front:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_back:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_qr_image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                guest_count:
+                  type: integer
+                  minimum: 1
+                type:
+                  type: string
+                  enum:
+                  - slot
+                  - daily
+                  - monthly
+                  description: slot|daily|monthly + slots[]/checkin_date+checkout_date như lúc tạo đơn.
+                room_id:
+                  type: string
+                  description: ĐỔI SANG PHÒNG KHÁC — id phòng đích (products.id), phải is_activated=true. Không gửi -> giữ nguyên phòng hiện có của đơn (hành vi cũ, chỉ đổi khung giờ/ngày). Cùng quyền hạn với BookingController::store() — nhân viên đối tác thường CHỈ đổi sang phòng cùng đối tác (room.partner_id === admin.partner_id), nhân viên đối tác nền tảng (User::belongsToPlatformPartner()) đổi được sang phòng của đối tác bất kỳ, super_admin không giới hạn. slots[]/checkin_date+checkout_date phải khớp cấu hình khung giờ/giá của PHÒNG MỚI (không phải phòng cũ) — dùng GET /api/admin/rooms/{room_id}/time-slots hoặc /dates trước để lấy đúng dữ liệu khả dụng của phòng đích. Đổi phòng khác chi nhánh/đối tác sẽ tự cập nhật lại category_id/partner_id của đơn theo phòng mới.
+                payment_type:
+                  type: string
+                  enum:
+                  - full
+                  - deposit
+                  description: 'CHỈ có tác dụng khi type=daily. Không gửi -> giữ nguyên deposit_percent hiện có (không đụng gì, tránh vô tình "mất cọc" khi admin chỉ định sửa khung giờ khác). Gửi payment_type=deposit -> tính lại % cọc theo cấu hình phòng (room.deposit_min_nights/ deposit_multi_night), lỗi 422 nếu không đủ điều kiện (số đêm chưa tới mức tối thiểu) hoặc payment_method hiện tại của đơn là cod (đặt cọc bắt buộc qua PayOS). Gửi payment_type=full -> xoá cọc, chuyển hẳn về thanh toán đủ (deposit_percent = null). LƯU Ý: ''amount''/ ''full_amount'' LUÔN là TỔNG GIÁ ĐẦY ĐỦ bất kể có cọc hay không — số tiền cọc thực tế xem qua Order::depositDueAmount() (tính động = full_amount * deposit_percent / 100), không phải chính ''amount'' trả về.'
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                checkin_date: {}
+                checkout_date: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền chuyển sang phòng của đối tác khác.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.update
+    put:
+      tags:
+      - Homestay Admin · Đơn - Danh sách & chi tiết
+      operationId: putAdminOrdersByOrderCode
+      summary: Cập nhật đơn (đơn admin/lễ tân tạo qua BookingController hoặc đơn bất kỳ trong phạm vi
+      description: |-
+        Cập nhật đơn (đơn admin/lễ tân tạo qua BookingController hoặc đơn bất kỳ trong phạm vi
+        đối tác của tài khoản đang đăng nhập). Mọi field đều tuỳ chọn — chỉ gửi field nào cần sửa.
+
+        Field đơn giản:
+          - note_for_admin, description, short_description : text
+          - buyer_name, buyer_phone                         : thông tin người đặt
+          - status     : sửa được bất kể payment_method (kể cả đơn PayOS — trạng thái bình thường do
+                         webhook thanh toán tự cập nhật, nhưng admin vẫn có thể gõ tay đè nếu cần)
+          - surcharge  : phụ thu sửa tay (Order.surcharge — cộng thêm ngoài giá phòng/dịch vụ)
+          - amount     : tổng tiền đơn sửa tay — ghi đè trực tiếp số cuối cùng, ÁP DỤNG SAU CÙNG nên
+                         luôn thắng số tự tính lại ở phần "đổi khung giờ" bên dưới nếu gửi chung.
+          'status'/'surcharge'/'amount' sửa được BẤT KỂ trạng thái/payment_method đơn (kể cả đã
+          paid/deposit, kể cả PayOS) — admin toàn quyền điều chỉnh tại quầy, khác CMS. Sửa 'amount'
+          luôn đồng bộ thẳng 'full_amount', phá vỡ bất biến "full_amount cố định sau khi thanh toán"
+          — đánh đổi có chủ đích theo yêu cầu nghiệp vụ.
+
+        CCCD (tùy chọn, không bắt buộc — giống lúc tạo đơn):
+          - cccd_front, cccd_back       : ảnh khách chính, gửi thì quét lại QR, xoá ảnh cũ
+          - guests[{guest_index}][front|back] : ảnh khách đi cùng, guest_index từ 2 — chỉ ghi đè
+            đúng khách nào có gửi ảnh mới (updateOrCreate theo guest_index), không đụng khách khác.
+
+        Đổi khung giờ/ngày (tùy chọn — gửi 'type' để kích hoạt, bỏ qua nếu không đổi lịch):
+          - type: slot|daily|monthly + slots[]/checkin_date+checkout_date như lúc tạo đơn.
+          - Xoá TOÀN BỘ order_items cũ, dựng lại theo dữ liệu mới (dùng lại đúng engine tính giá ở
+            BuildsRoomBooking — promotions, bulk/full-booking discount), tính lại 'amount'/'full_amount'
+            = giá phòng mới + phụ thu khách + tổng dịch vụ + surcharge hiện có (hoặc vừa sửa ở field
+            'surcharge' bên trên) — TRỪ KHI có gửi kèm 'amount' thủ công (Phase cuối, luôn thắng).
+          - room_id (tùy chọn, CHỈ có tác dụng khi gửi kèm 'type'): ĐỔI SANG PHÒNG KHÁC — id phòng đích
+            (products.id), phải is_activated=true. Không gửi -> giữ nguyên phòng hiện có của đơn (hành
+            vi cũ, chỉ đổi khung giờ/ngày). Cùng quyền hạn với BookingController::store() — nhân viên
+            đối tác thường CHỈ đổi sang phòng cùng đối tác (room.partner_id === admin.partner_id), nhân
+            viên đối tác nền tảng (User::belongsToPlatformPartner()) đổi được sang phòng của đối tác bất
+            kỳ, super_admin không giới hạn. slots[]/checkin_date+checkout_date phải khớp cấu hình khung
+            giờ/giá của PHÒNG MỚI (không phải phòng cũ) — dùng GET /api/admin/rooms/{room_id}/time-slots
+            hoặc /dates trước để lấy đúng dữ liệu khả dụng của phòng đích. Đổi phòng khác chi nhánh/đối
+            tác sẽ tự cập nhật lại category_id/partner_id của đơn theo phòng mới.
+          - guest_count gửi kèm 'type' sẽ áp cho cả items mới lẫn Order; gửi RIÊNG guest_count (không
+            kèm 'type') chỉ cập nhật số khách trên items hiện có, KHÔNG tính lại giá.
+          - services gửi kèm sẽ THAY THẾ toàn bộ dịch vụ cũ (xoá hết, tạo lại theo danh sách mới).
+          - Vẫn kiểm tra trùng khung giờ với đơn KHÁC (không tự đụng chính đơn này vì items cũ đã xoá
+            trước khi dựng lại, trong cùng 1 transaction — lỗi trùng sẽ rollback về y hệt trước đó).
+          - payment_type: CHỈ có tác dụng khi type=daily. Không gửi -> giữ nguyên deposit_percent hiện
+            có (không đụng gì, tránh vô tình "mất cọc" khi admin chỉ định sửa khung giờ khác). Gửi
+            payment_type=deposit -> tính lại % cọc theo cấu hình phòng (room.deposit_min_nights/
+            deposit_multi_night), lỗi 422 nếu không đủ điều kiện (số đêm chưa tới mức tối thiểu) hoặc
+            payment_method hiện tại của đơn là cod (đặt cọc bắt buộc qua PayOS). Gửi payment_type=full
+            -> xoá cọc, chuyển hẳn về thanh toán đủ (deposit_percent = null). LƯU Ý: 'amount'/
+            'full_amount' LUÔN là TỔNG GIÁ ĐẦY ĐỦ bất kể có cọc hay không — số tiền cọc thực tế xem
+            qua Order::depositDueAmount() (tính động = full_amount * deposit_percent / 100), không
+            phải chính 'amount' trả về.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                note_for_admin:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                short_description:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                status:
+                  type: string
+                  enum:
+                  - pending
+                  - paid
+                  - deposit
+                  - failed
+                  - cancelled_payment
+                  - refunded
+                  description: sửa được bất kể payment_method (kể cả đơn PayOS — trạng thái bình thường do webhook thanh toán tự cập nhật, nhưng admin vẫn có thể gõ tay đè nếu cần)
+                surcharge:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                  description: phụ thu sửa tay (Order.surcharge — cộng thêm ngoài giá phòng/dịch vụ)
+                amount:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                  description: tổng tiền đơn sửa tay — ghi đè trực tiếp số cuối cùng, ÁP DỤNG SAU CÙNG nên luôn thắng số tự tính lại ở phần "đổi khung giờ" bên dưới nếu gửi chung.
+                buyer_name:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                cccd_front:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_back:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_qr_image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                guest_count:
+                  type: integer
+                  minimum: 1
+                type:
+                  type: string
+                  enum:
+                  - slot
+                  - daily
+                  - monthly
+                  description: slot|daily|monthly + slots[]/checkin_date+checkout_date như lúc tạo đơn.
+                room_id:
+                  type: string
+                  description: ĐỔI SANG PHÒNG KHÁC — id phòng đích (products.id), phải is_activated=true. Không gửi -> giữ nguyên phòng hiện có của đơn (hành vi cũ, chỉ đổi khung giờ/ngày). Cùng quyền hạn với BookingController::store() — nhân viên đối tác thường CHỈ đổi sang phòng cùng đối tác (room.partner_id === admin.partner_id), nhân viên đối tác nền tảng (User::belongsToPlatformPartner()) đổi được sang phòng của đối tác bất kỳ, super_admin không giới hạn. slots[]/checkin_date+checkout_date phải khớp cấu hình khung giờ/giá của PHÒNG MỚI (không phải phòng cũ) — dùng GET /api/admin/rooms/{room_id}/time-slots hoặc /dates trước để lấy đúng dữ liệu khả dụng của phòng đích. Đổi phòng khác chi nhánh/đối tác sẽ tự cập nhật lại category_id/partner_id của đơn theo phòng mới.
+                payment_type:
+                  type: string
+                  enum:
+                  - full
+                  - deposit
+                  description: 'CHỈ có tác dụng khi type=daily. Không gửi -> giữ nguyên deposit_percent hiện có (không đụng gì, tránh vô tình "mất cọc" khi admin chỉ định sửa khung giờ khác). Gửi payment_type=deposit -> tính lại % cọc theo cấu hình phòng (room.deposit_min_nights/ deposit_multi_night), lỗi 422 nếu không đủ điều kiện (số đêm chưa tới mức tối thiểu) hoặc payment_method hiện tại của đơn là cod (đặt cọc bắt buộc qua PayOS). Gửi payment_type=full -> xoá cọc, chuyển hẳn về thanh toán đủ (deposit_percent = null). LƯU Ý: ''amount''/ ''full_amount'' LUÔN là TỔNG GIÁ ĐẦY ĐỦ bất kể có cọc hay không — số tiền cọc thực tế xem qua Order::depositDueAmount() (tính động = full_amount * deposit_percent / 100), không phải chính ''amount'' trả về.'
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                checkin_date: {}
+                checkout_date: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền chuyển sang phòng của đối tác khác.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.update
+    delete:
+      tags:
+      - Homestay Admin · Đơn - Danh sách & chi tiết
+      operationId: deleteAdminOrdersByOrderCode
+      summary: Xoá HẲN 1 đơn (hard delete
+      description: |-
+        Xoá HẲN 1 đơn (hard delete — không phải huỷ đơn qua 'status'). Dọn luôn dữ liệu con
+        (order_items, order_services, order_guest_cccds) + toàn bộ ảnh CCCD liên quan trong storage
+        trước khi xoá bản ghi Order, tránh để lại rác (bảng con không có ràng buộc khoá ngoại
+        CASCADE ở DB, xem order_items migration — không tự dọn theo).
+
+        KHÔNG kiểm tra status đơn — admin toàn quyền xoá kể cả đơn đã paid/deposit (giống triết lý
+        update() ở trên). Cân nhắc kỹ trước khi gọi vì không thể khôi phục.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  order_code: {}
+              example:
+                message: Đã xoá đơn.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+      x-route-name: api.admin.orders.destroy

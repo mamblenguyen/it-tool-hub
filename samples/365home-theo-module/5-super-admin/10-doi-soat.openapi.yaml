@@ -1,0 +1,1135 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Đối soát
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Đối soát** của API 365home-cms — 17 endpoint.
+
+    - `GET /admin/partners/{partner}/settlements` — Danh sách đợt đối soát (thuộc đối tác)
+    - `POST /admin/partners/{partner}/settlements` — Tạo đợt đối soát (thuộc đối tác)
+    - `POST /admin/partners/{partner}/settlements/commission-reprice` — Tính lại hoa hồng đợt đối soát
+    - `POST /admin/partners/{partner}/settlements/commission-reprice/preview` — Xem trước commission reprice
+    - `GET /admin/partners/{partner}/settlements/held-orders` — Danh sách held orders (thuộc đợt đối soát)
+    - `POST /admin/partners/{partner}/settlements/held-orders/{orderCode}/resolve` — Xử lý held orders
+    - `GET /admin/partners/{partner}/settlements/{settlement}` — Chi tiết đợt đối soát (thuộc đối tác)
+    - `POST /admin/partners/{partner}/settlements/{settlement}/dispute` — Tạo tranh chấp (thuộc đợt đối soát)
+    - `POST /admin/partners/{partner}/settlements/{settlement}/disputes/{dispute}/resolve` — Xử lý tranh chấp
+    - `GET /admin/partners/{partner}/settlements/{settlement}/export` — Xuất đợt đối soát
+    - `GET /admin/partners/{partner}/settlements/{settlement}/invoice` — Danh sách hóa đơn (thuộc đợt đối soát)
+    - `POST /admin/partners/{partner}/settlements/{settlement}/invoice` — Tạo hóa đơn (thuộc đợt đối soát)
+    - `POST /admin/partners/{partner}/settlements/{settlement}/mark-paid` — Đánh dấu đã thanh toán đợt đối soát
+    - `POST /admin/partners/{partner}/settlements/{settlement}/paid-out` — Đã chi trả đợt đối soát
+    - `POST /admin/partners/{partner}/settlements/{settlement}/payment-link` — Tạo link thanh toán đợt đối soát
+    - `POST /admin/partners/{partner}/settlements/{settlement}/send` — Gửi đợt đối soát
+    - `GET /admin/settlements/cycle/export` — Xuất cycle
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Đối soát
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/partners/{partner}/settlements:
+    get:
+      tags:
+      - Super Admin · Đối soát
+      operationId: getAdminPartnersByPartnerSettlements
+      summary: Danh sách đợt đối soát (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      per_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.index
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlements
+      summary: Tạo đợt đối soát (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                period_start:
+                  type: string
+                  format: date
+                period_end:
+                  type: string
+                  format: date
+                only_in_period:
+                  type: boolean
+                  nullable: true
+                merge_existing:
+                  type: boolean
+                  nullable: true
+                merge_sent:
+                  type: boolean
+                  nullable: true
+              required:
+              - period_start
+              - period_end
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã sinh bảng đối soát cả kỳ (gộp bảng cũ).
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.settlements.store
+  /admin/partners/{partner}/settlements/commission-reprice:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsCommissionReprice
+      summary: Tính lại hoa hồng đợt đối soát
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.commission-reprice.apply
+  /admin/partners/{partner}/settlements/commission-reprice/preview:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsCommissionRepricePreview
+      summary: Xem trước commission reprice
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: boolean
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.commission-reprice.preview
+  /admin/partners/{partner}/settlements/held-orders:
+    get:
+      tags:
+      - Super Admin · Đối soát
+      operationId: getAdminPartnersByPartnerSettlementsHeldOrders
+      summary: Danh sách held orders (thuộc đợt đối soát)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.held-orders
+  /admin/partners/{partner}/settlements/held-orders/{orderCode}/resolve:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsHeldOrdersByOrderCodeResolve
+      summary: Xử lý held orders
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: orderCode
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution:
+                  type: string
+                  enum:
+                  - release
+                  - forfeit
+              required:
+              - resolution
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xử lý đơn bị giữ khoản bù. Đơn sẽ vào kỳ đối soát kế tiếp.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.settlements.held-orders.resolve
+  /admin/partners/{partner}/settlements/{settlement}:
+    get:
+      tags:
+      - Super Admin · Đối soát
+      operationId: getAdminPartnersByPartnerSettlementsBySettlement
+      summary: Chi tiết đợt đối soát (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.show
+  /admin/partners/{partner}/settlements/{settlement}/dispute:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsBySettlementDispute
+      summary: Tạo tranh chấp (thuộc đợt đối soát)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_code:
+                  type: string
+                  maxLength: 50
+                reason:
+                  type: string
+                  maxLength: 2000
+                evidence:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 5
+              required:
+              - order_code
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã gửi khiếu nại.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.settlements.dispute
+  /admin/partners/{partner}/settlements/{settlement}/disputes/{dispute}/resolve:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsBySettlementDisputesByDisputeResolve
+      summary: Xử lý tranh chấp
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: dispute
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution:
+                  type: string
+                  enum:
+                  - accept
+                  - reject
+                adjusted_commission:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                note:
+                  type: string
+                  maxLength: 2000
+              required:
+              - resolution
+              - note
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã xử lý khiếu nại.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.settlements.disputes.resolve
+  /admin/partners/{partner}/settlements/{settlement}/export:
+    get:
+      tags:
+      - Super Admin · Đối soát
+      operationId: getAdminPartnersByPartnerSettlementsBySettlementExport
+      summary: Xuất đợt đối soát
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.export.show
+  /admin/partners/{partner}/settlements/{settlement}/invoice:
+    get:
+      tags:
+      - Super Admin · Đối soát
+      operationId: getAdminPartnersByPartnerSettlementsBySettlementInvoice
+      summary: Danh sách hóa đơn (thuộc đợt đối soát)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.invoice.show
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsBySettlementInvoice
+      summary: Tạo hóa đơn (thuộc đợt đối soát)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                invoice_no:
+                  type: string
+                  maxLength: 50
+                issued_at:
+                  type: string
+                  format: date
+                  nullable: true
+              required:
+              - invoice_no
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã ghi nhận hoá đơn.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.settlements.invoice.store
+  /admin/partners/{partner}/settlements/{settlement}/mark-paid:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsBySettlementMarkPaid
+      summary: Đánh dấu đã thanh toán đợt đối soát
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reference:
+                  type: string
+                  maxLength: 255
+              required:
+              - reference
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã ghi nhận đối tác đã nộp.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.settlements.mark-paid
+  /admin/partners/{partner}/settlements/{settlement}/paid-out:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsBySettlementPaidOut
+      summary: Đã chi trả đợt đối soát
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reference:
+                  type: string
+                  maxLength: 255
+              required:
+              - reference
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã ghi nhận 365home đã chi.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.settlements.paid-out
+  /admin/partners/{partner}/settlements/{settlement}/payment-link:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsBySettlementPaymentLink
+      summary: Tạo link thanh toán đợt đối soát
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+        - Giới hạn 10 request / 1 phút.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.payment-link
+  /admin/partners/{partner}/settlements/{settlement}/send:
+    post:
+      tags:
+      - Super Admin · Đối soát
+      operationId: postAdminPartnersByPartnerSettlementsBySettlementSend
+      summary: Gửi đợt đối soát
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: settlement
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã gửi bảng đối soát cho đối tác.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.settlements.send
+  /admin/settlements/cycle/export:
+    get:
+      tags:
+      - Super Admin · Đối soát
+      operationId: getAdminSettlementsCycleExport
+      summary: Xuất cycle
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: period_start
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          nullable: true
+        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+      - name: period_end
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          nullable: true
+        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+      - name: partner_ids
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được xuất đối soát của tất cả đối tác.
+      x-route-name: api.admin.settlements.export-cycle

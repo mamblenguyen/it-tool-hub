@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Hồ sơ & mật khẩu
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Hồ sơ & mật khẩu** của API 365home-cms — 3 endpoint.
+
+    - `POST /minihouse/portal/password` — Đổi mật khẩu
+    - `GET /minihouse/portal/profile` — Xem hồ sơ
+    - `PUT /minihouse/portal/profile` — Cập nhật hồ sơ
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Hồ sơ & mật khẩu
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/password:
+    post:
+      tags:
+      - Minihouse Client · Hồ sơ & mật khẩu
+      operationId: postMinihousePortalPassword
+      summary: Đổi mật khẩu
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  minLength: 6
+                  description: Cần gửi kèm trường `password_confirmation` trùng khớp.
+              required:
+              - password
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã đặt mật khẩu — lần sau bạn có thể đăng nhập bằng SĐT + mật khẩu, không cần chờ mã OTP nữa.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.password.update
+  /minihouse/portal/profile:
+    get:
+      tags:
+      - Minihouse Client · Hồ sơ & mật khẩu
+      operationId: getMinihousePortalProfile
+      summary: Xem hồ sơ
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      fullname: {}
+                      phone: {}
+                      date_of_birth: {}
+                      gender: {}
+                      nationality: {}
+                      id_card_number: {}
+                      hometown: {}
+                      permanent_address: {}
+                      occupation: {}
+                      workplace: {}
+                      emergency_contact_name: {}
+                      emergency_contact_phone: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.profile.show
+    put:
+      tags:
+      - Minihouse Client · Hồ sơ & mật khẩu
+      operationId: putMinihousePortalProfile
+      summary: Cập nhật hồ sơ
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                emergency_contact_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                emergency_contact_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã cập nhật thông tin.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.profile.update

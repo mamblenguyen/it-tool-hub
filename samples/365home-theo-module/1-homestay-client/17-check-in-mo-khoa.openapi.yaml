@@ -1,0 +1,226 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Check-in & mở khóa
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Check-in & mở khóa** của API 365home-cms — 4 endpoint.
+
+    - `GET /checkin` — Lịch điểm danh chu kỳ hiện tại của khách
+    - `POST /checkin` — Điểm danh hôm nay
+    - `POST /guest/orders/{order_code}/unlock` — Mở cổng cho guest (xác thực bằng số điện thoại)
+    - `POST /orders/{order_code}/unlock` — Mở cổng cho user đăng nhập
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Check-in & mở khóa
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /checkin:
+    get:
+      tags:
+      - Homestay Client · Check-in & mở khóa
+      operationId: getCheckin
+      summary: Lịch điểm danh chu kỳ hiện tại của khách
+      description: |-
+        Lịch điểm danh chu kỳ hiện tại của khách — dùng để hiển thị popup khi mở app.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkin: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.checkin.calendar
+    post:
+      tags:
+      - Homestay Client · Check-in & mở khóa
+      operationId: postCheckin
+      summary: Điểm danh hôm nay
+      description: |-
+        Điểm danh hôm nay. Idempotent — gọi lại trong cùng ngày không tick thêm.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkin: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.checkin.store
+  /guest/orders/{order_code}/unlock:
+    post:
+      tags:
+      - Homestay Client · Check-in & mở khóa
+      operationId: postGuestOrdersByOrderCodeUnlock
+      summary: Mở cổng cho guest (xác thực bằng số điện thoại)
+      description: |-
+        Mở cổng cho guest (xác thực bằng số điện thoại).
+        POST /api/guest/orders/{order_code}/unlock
+        Body: phone (bắt buộc)
+
+        - Giới hạn 10 request / 1 phút.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+              required:
+              - phone
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn hàng hoặc số điện thoại không khớp.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.guest.orders.unlock
+  /orders/{order_code}/unlock:
+    post:
+      tags:
+      - Homestay Client · Check-in & mở khóa
+      operationId: postOrdersByOrderCodeUnlock
+      summary: Mở cổng cho user đăng nhập
+      description: |-
+        Mở cổng cho user đăng nhập.
+        POST /api/orders/{order_code}/unlock
+
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 10 request / 1 phút.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền thực hiện thao tác này.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn hàng.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.orders.unlock

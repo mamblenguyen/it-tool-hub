@@ -1,0 +1,429 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Mini game - Thẻ cào
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Mini game - Thẻ cào** của API 365home-cms — 9 endpoint.
+
+    - `GET /admin/games/scratch-card/prizes` — Danh sách giải thưởng
+    - `POST /admin/games/scratch-card/prizes` — Tạo giải thưởng
+    - `PUT /admin/games/scratch-card/prizes/{id}` — Cập nhật giải thưởng
+    - `DELETE /admin/games/scratch-card/prizes/{id}` — Xóa giải thưởng
+    - `GET /admin/games/scratch-card/settings` — Xem cài đặt
+    - `PUT /admin/games/scratch-card/settings` — Cập nhật cài đặt
+    - `GET /admin/games/scratch-card/stats` — Xem thống kê
+    - `GET /admin/games/scratch-card/winners` — Danh sách người trúng thưởng
+    - `GET /admin/games/scratch-card/winners/export` — Xuất người trúng thưởng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Mini game - Thẻ cào
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/games/scratch-card/prizes:
+    get:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: getAdminGamesScratchCardPrizes
+      summary: Danh sách giải thưởng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.prizes.index
+    post:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: postAdminGamesScratchCardPrizes
+      summary: Tạo giải thưởng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.prizes.store
+  /admin/games/scratch-card/prizes/{id}:
+    put:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: putAdminGamesScratchCardPrizesById
+      summary: Cập nhật giải thưởng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.prizes.update
+    delete:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: deleteAdminGamesScratchCardPrizesById
+      summary: Xóa giải thưởng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Giải đã có người trúng nên chỉ được tắt, không xoá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.prizes.destroy
+  /admin/games/scratch-card/settings:
+    get:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: getAdminGamesScratchCardSettings
+      summary: Xem cài đặt
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.settings.show
+    put:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: putAdminGamesScratchCardSettings
+      summary: Cập nhật cài đặt
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                is_enabled:
+                  type: boolean
+                expire_days:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                min_stay_days:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                min_order_amount:
+                  type: integer
+                  minimum: 0
+                rating_bonus_enabled:
+                  type: boolean
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.games.scratch-card.settings.update
+  /admin/games/scratch-card/stats:
+    get:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: getAdminGamesScratchCardStats
+      summary: Xem thống kê
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      from: {}
+                      to: {}
+                      issued:
+                        type: integer
+                      scratched:
+                        type: integer
+                      available:
+                        type: integer
+                      expired:
+                        type: integer
+                      voided:
+                        type: integer
+                      prizes: {}
+                      used_voucher_amount:
+                        type: integer
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.stats
+  /admin/games/scratch-card/winners:
+    get:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: getAdminGamesScratchCardWinners
+      summary: Danh sách người trúng thưởng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.winners
+  /admin/games/scratch-card/winners/export:
+    get:
+      tags:
+      - Homestay Admin · Mini game - Thẻ cào
+      operationId: getAdminGamesScratchCardWinnersExport
+      summary: Xuất người trúng thưởng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.scratch-card.winners.export

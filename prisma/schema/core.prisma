@@ -1,0 +1,128 @@
+// Phần dùng chung của IT Tool Hub: tài khoản, phiên đăng nhập, quyền theo tool, nhật ký, giới hạn tần suất.
+// Mỗi tool có file .prisma riêng trong thư mục này; tất cả dùng chung MỘT database PostgreSQL.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Vai trò toàn hệ thống. Quyền bên trong từng tool nằm ở ToolAccess.
+enum SystemRole {
+  SUPER_ADMIN
+  USER
+}
+
+model User {
+  id                 String     @id @default(cuid())
+  email              String     @unique
+  name               String
+  /// "scrypt$..." (mặc định) hoặc "$2a$/$2b$..." (bcrypt, tài khoản chuyển từ OurTask; tự đổi sang scrypt khi đăng nhập)
+  passwordHash       String
+  systemRole         SystemRole @default(USER)
+  active             Boolean    @default(true)
+  /// Bắt đổi mật khẩu ở lần đăng nhập tới (tài khoản mới tạo / vừa được đặt lại mật khẩu)
+  mustChangePassword Boolean    @default(false)
+  lastLoginAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  sessions     Session[]
+  toolAccess   ToolAccess[] @relation("ToolAccessUser")
+  grantedTools ToolAccess[] @relation("ToolAccessGrantedBy")
+  auditLogs    AuditLog[]
+
+  // Tool: Tài liệu API
+  documents    Document[]        @relation("DocumentAuthor")
+  versions     DocumentVersion[]
+  imports      OpenApiImport[]
+  media        Media[]
+  memberships  SpaceMember[]
+  reviewEvents ReviewEvent[]
+
+  // Tool: Công việc
+  ownedTasks         Task[]              @relation("TaskOwner")
+  assignedTasks      Task[]              @relation("TaskAssignee")
+  taskMemberships    TaskMember[]
+  taskActivities     TaskActivity[]      @relation("TaskActivityActor")
+  ownedTaskProjects  TaskProject[]       @relation("TaskProjectOwner")
+  taskProjectMembers TaskProjectMember[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Quyền của một tài khoản trong một tool. Không có dòng nào = không thấy tool đó.
+/// `tool` và `role` là chuỗi, được kiểm tra theo danh sách khai báo trong src/core/tools/registry.ts,
+/// nên thêm tool mới không cần sửa bảng này.
+model ToolAccess {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("ToolAccessUser", fields: [userId], references: [id], onDelete: Cascade)
+  tool        String
+  role        String
+  grantedById String?
+  grantedBy   User?    @relation("ToolAccessGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, tool])
+  @@index([tool])
+}
+
+/// Cài đặt lưu trữ theo từng tool, do Super Admin thiết lập từ trong Hub.
+model ToolSetting {
+  id        String   @id @default(cuid())
+  tool      String
+  key       String
+  value     String?
+  secret    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tool, key])
+  @@index([tool])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Tool phát sinh hoạt động ("hub", "docs", "tasks", "voice"...)
+  tool       String   @default("hub")
+  action     String
+  entityType String
+  entityId   String?
+  meta       Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([tool, createdAt])
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+}
+
+/// Bộ đếm giới hạn tần suất (đăng nhập sai, tìm kiếm...). Lưu trong database để dùng chung giữa
+/// các instance serverless, thay cho Redis.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

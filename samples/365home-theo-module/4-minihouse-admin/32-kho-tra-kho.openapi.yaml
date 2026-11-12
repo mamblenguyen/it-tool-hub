@@ -1,0 +1,379 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Kho - Trả kho
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Kho - Trả kho** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/minihouse/warehouse-stock-returns` — Danh sách phiếu trả kho
+    - `POST /admin/minihouse/warehouse-stock-returns` — Tạo phiếu trả kho
+    - `GET /admin/minihouse/warehouse-stock-returns/{id}` — Chi tiết phiếu trả kho
+    - `PUT /admin/minihouse/warehouse-stock-returns/{id}` — Cập nhật phiếu trả kho
+    - `DELETE /admin/minihouse/warehouse-stock-returns/{id}` — Xóa phiếu trả kho
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Kho - Trả kho
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/warehouse-stock-returns:
+    get:
+      tags:
+      - Minihouse Admin · Kho - Trả kho
+      operationId: getAdminMinihouseWarehouseStockReturns
+      summary: Danh sách phiếu trả kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: room_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem phiếu hoàn trả kho.
+      x-route-name: api.admin.minihouse.warehouse-stock-returns.index
+    post:
+      tags:
+      - Minihouse Admin · Kho - Trả kho
+      operationId: postAdminMinihouseWarehouseStockReturns
+      summary: Tạo phiếu trả kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                building_id:
+                  type: integer
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                returned_by:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      warehouse_stock_out_item_id:
+                        type: integer
+                        nullable: true
+                        description: Phải tồn tại trong `minihouse_warehouse_stock_out_items`.
+                      warehouse_item_id:
+                        type: integer
+                        nullable: true
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `minihouse_warehouse_items`.
+                      quantity:
+                        type: number
+                        minimum: 0.01
+                      note:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                    required:
+                    - quantity
+                  minItems: 1
+              required:
+              - building_id
+              - items
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền tạo phiếu hoàn trả kho.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.warehouse-stock-returns.store
+  /admin/minihouse/warehouse-stock-returns/{id}:
+    get:
+      tags:
+      - Minihouse Admin · Kho - Trả kho
+      operationId: getAdminMinihouseWarehouseStockReturnsById
+      summary: Chi tiết phiếu trả kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem phiếu hoàn trả kho.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.warehouse-stock-returns.show
+    put:
+      tags:
+      - Minihouse Admin · Kho - Trả kho
+      operationId: putAdminMinihouseWarehouseStockReturnsById
+      summary: Cập nhật phiếu trả kho
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                returned_by:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      warehouse_stock_out_item_id:
+                        type: integer
+                        nullable: true
+                        description: Phải tồn tại trong `minihouse_warehouse_stock_out_items`.
+                      warehouse_item_id:
+                        type: integer
+                        nullable: true
+                        description: Phải tồn tại trong `minihouse_warehouse_items`.
+                      quantity:
+                        type: number
+                        minimum: 0.01
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      note:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                  minItems: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa phiếu hoàn trả kho.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.warehouse-stock-returns.update
+    delete:
+      tags:
+      - Minihouse Admin · Kho - Trả kho
+      operationId: deleteAdminMinihouseWarehouseStockReturnsById
+      summary: Xóa phiếu trả kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá phiếu hoàn trả kho.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xoá phiếu hoàn trả kho.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.warehouse-stock-returns.destroy

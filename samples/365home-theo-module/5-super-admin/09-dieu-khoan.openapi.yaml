@@ -1,0 +1,715 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Điều khoản
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Điều khoản** của API 365home-cms — 12 endpoint.
+
+    - `GET /admin/minihouse/partners/{partner}/terms-acceptances` — Danh sách terms acceptances (thuộc đối tác)
+    - `GET /admin/minihouse/terms/acceptances` — Danh sách lượt chấp nhận điều khoản
+    - `GET /admin/minihouse/terms/acceptances/{acceptance}` — Chi tiết lượt chấp nhận điều khoản
+    - `GET /admin/minihouse/terms/versions` — Danh sách phiên bản hợp đồng
+    - `POST /admin/minihouse/terms/versions` — Tạo phiên bản hợp đồng
+    - `GET /admin/minihouse/terms/versions/{version}` — Chi tiết phiên bản hợp đồng
+    - `GET /admin/partners/{partner}/terms-acceptances` — Danh sách terms acceptances (thuộc đối tác)
+    - `GET /admin/terms/acceptances` — Danh sách lượt chấp nhận điều khoản
+    - `GET /admin/terms/acceptances/{acceptance}` — Chi tiết lượt chấp nhận điều khoản
+    - `GET /admin/terms/versions` — Danh sách phiên bản hợp đồng
+    - `POST /admin/terms/versions` — Tạo phiên bản hợp đồng
+    - `GET /admin/terms/versions/{version}` — Chi tiết phiên bản hợp đồng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Điều khoản
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/partners/{partner}/terms-acceptances:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminMinihousePartnersByPartnerTermsAcceptances
+      summary: Danh sách terms acceptances (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.partners.terms-acceptances
+  /admin/minihouse/terms/acceptances:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminMinihouseTermsAcceptances
+      summary: Danh sách lượt chấp nhận điều khoản
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: partner_id
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      - name: version_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          nullable: true
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          nullable: true
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          nullable: true
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          nullable: true
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      per_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.terms.acceptances.index
+  /admin/minihouse/terms/acceptances/{acceptance}:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminMinihouseTermsAcceptancesByAcceptance
+      summary: Chi tiết lượt chấp nhận điều khoản
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: acceptance
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.terms.acceptances.show
+  /admin/minihouse/terms/versions:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminMinihouseTermsVersions
+      summary: Danh sách phiên bản hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.terms.versions.index
+    post:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: postAdminMinihouseTermsVersions
+      summary: Tạo phiên bản hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                content:
+                  type: string
+                  minLength: 20
+                version:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                effective_at:
+                  type: string
+                  format: date
+                  nullable: true
+              required:
+              - title
+              - content
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã tạo phiên bản Điều khoản mới. Các phiên bản cũ được giữ nguyên.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.terms.versions.store
+  /admin/minihouse/terms/versions/{version}:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminMinihouseTermsVersionsByVersion
+      summary: Chi tiết phiên bản hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.terms.versions.show
+  /admin/partners/{partner}/terms-acceptances:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminPartnersByPartnerTermsAcceptances
+      summary: Danh sách terms acceptances (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.terms-acceptances
+  /admin/terms/acceptances:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminTermsAcceptances
+      summary: Danh sách lượt chấp nhận điều khoản
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner_id
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      - name: version_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          nullable: true
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          nullable: true
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          nullable: true
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          nullable: true
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      per_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.terms.acceptances.index
+  /admin/terms/acceptances/{acceptance}:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminTermsAcceptancesByAcceptance
+      summary: Chi tiết lượt chấp nhận điều khoản
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: acceptance
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.terms.acceptances.show
+  /admin/terms/versions:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminTermsVersions
+      summary: Danh sách phiên bản hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.terms.versions.index
+    post:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: postAdminTermsVersions
+      summary: Tạo phiên bản hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                content:
+                  type: string
+                  minLength: 20
+                version:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                effective_at:
+                  type: string
+                  format: date
+                  nullable: true
+              required:
+              - title
+              - content
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã tạo phiên bản Điều khoản mới. Các phiên bản cũ được giữ nguyên.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.terms.versions.store
+  /admin/terms/versions/{version}:
+    get:
+      tags:
+      - Super Admin · Điều khoản
+      operationId: getAdminTermsVersionsByVersion
+      summary: Chi tiết phiên bản hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.terms.versions.show

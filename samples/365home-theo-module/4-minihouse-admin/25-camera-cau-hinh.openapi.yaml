@@ -1,0 +1,293 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Camera - Cấu hình
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Camera - Cấu hình** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/minihouse/camera-options` — Danh sách tùy chọn camera
+    - `GET /admin/minihouse/camera-settings` — Danh sách cấu hình camera
+    - `PUT /admin/minihouse/camera-settings` — Cập nhật cấu hình camera
+    - `GET /admin/minihouse/camera-settings/buildings` — Danh sách tòa nhà
+    - `POST /admin/minihouse/camera-settings/test` — Kiểm tra cấu hình camera
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Camera - Cấu hình
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/camera-options:
+    get:
+      tags:
+      - Minihouse Admin · Camera - Cấu hình
+      operationId: getAdminMinihouseCameraOptions
+      summary: Danh sách tùy chọn camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem camera.
+      x-route-name: api.admin.minihouse.camera-options
+  /admin/minihouse/camera-settings:
+    get:
+      tags:
+      - Minihouse Admin · Camera - Cấu hình
+      operationId: getAdminMinihouseCameraSettings
+      summary: Danh sách cấu hình camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: building_id
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem cấu hình camera.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Thiếu building_id hoặc không có quyền trên Toà nhà này.
+      x-route-name: api.admin.minihouse.camera-settings.show
+    put:
+      tags:
+      - Minihouse Admin · Camera - Cấu hình
+      operationId: putAdminMinihouseCameraSettings
+      summary: Cập nhật cấu hình camera
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                building_id:
+                  type: integer
+                base_url:
+                  type: string
+                  format: uri
+                  maxLength: 255
+                  nullable: true
+                go2rtc_url:
+                  type: string
+                  format: uri
+                  maxLength: 255
+                  nullable: true
+                api_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                username:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                password:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+              required:
+              - building_id
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa cấu hình camera.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.camera-settings.update
+  /admin/minihouse/camera-settings/buildings:
+    get:
+      tags:
+      - Minihouse Admin · Camera - Cấu hình
+      operationId: getAdminMinihouseCameraSettingsBuildings
+      summary: Danh sách tòa nhà
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.camera-settings.buildings
+  /admin/minihouse/camera-settings/test:
+    post:
+      tags:
+      - Minihouse Admin · Camera - Cấu hình
+      operationId: postAdminMinihouseCameraSettingsTest
+      summary: Kiểm tra cấu hình camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                building_id: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền kiểm tra cấu hình camera.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Thiếu building_id hoặc không có quyền trên Toà nhà này.
+      x-route-name: api.admin.minihouse.camera-settings.test

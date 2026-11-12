@@ -1,0 +1,234 @@
+# =====================================================================================
+#  FILE MẪU - ĐỊNH DẠNG SWAGGER 2.0 (YAML)
+# =====================================================================================
+#  Dùng khi dự án của bạn đang xuất ra file Swagger 2.0 (dòng đầu là  swagger: "2.0").
+#  Nếu bạn tự viết file mới thì nên dùng bản OpenAPI 3 (MAU-FILE-API.openapi.yaml) cho gọn hơn.
+#
+#  KHÁC BIỆT SO VỚI OPENAPI 3
+#    - Địa chỉ gốc viết bằng  host + basePath + schemes  (thay cho  servers).
+#    - Body JSON gửi lên là một tham số có  in: body.
+#    - Form / upload file là các tham số có  in: formData  (type: file cho file).
+#    - Khuôn dữ liệu dùng lại nằm ở  definitions  (thay cho  components/schemas).
+#    - Cách đăng nhập khai báo ở  securityDefinitions.
+#
+#  Quy tắc thụt lề, tag, operationId... giống hệt bản OpenAPI 3 (xem hướng dẫn).
+#  KHÔNG import nguyên file mẫu này vào dự án thật.
+# =====================================================================================
+swagger: "2.0"                       # giữ nguyên, nhớ đặt trong dấu nháy
+
+info:
+  title: Tên module - Tên dự án       # <<< SỬA
+  version: 1.0.0
+  description: Mô tả ngắn module này.
+
+host: api.ten-mien-cua-ban.com        # <<< SỬA: tên miền, KHÔNG có https://
+basePath: /api                        # <<< SỬA: tiền tố chung của mọi đường dẫn
+schemes: [https]
+consumes: [application/json]          # mặc định body gửi lên là JSON
+produces: [application/json]          # mặc định kết quả trả về là JSON
+
+securityDefinitions:
+  bearerAuth:                         # Swagger 2.0 không có kiểu "bearer", dùng apiKey trong header Authorization
+    type: apiKey
+    in: header
+    name: Authorization
+    description: 'Gửi  Authorization: Bearer <token>  (có chữ Bearer và một dấu cách phía trước token).'
+
+security:
+  - bearerAuth: []                    # mặc định mọi endpoint cần đăng nhập
+
+definitions:                          # <<< các khuôn dữ liệu dùng lại; tham chiếu bằng  $ref: '#/definitions/Tên'
+  Error:
+    type: object
+    properties:
+      message:
+        type: string
+    example:
+      message: Không tìm thấy dữ liệu.
+  Item:
+    type: object
+    required: [id, name]
+    properties:
+      id:
+        type: integer
+        example: 101
+      name:
+        type: string
+        example: Phòng Deluxe
+      status:
+        type: string
+        enum: [active, inactive]
+      price:
+        type: number
+        example: 350000
+  ItemInput:
+    type: object
+    required: [name]
+    properties:
+      name:
+        type: string
+        maxLength: 255
+      price:
+        type: number
+        minimum: 0
+    example:                          # ví dụ body, dùng để sinh ví dụ cURL/JS/PHP/Python
+      name: Phòng Deluxe
+      price: 350000
+
+paths:
+  # ---------- 1. Danh sách (tham số query) ----------
+  /items:
+    get:
+      tags: [Tên module]              # <<< SỬA: tên nhóm hiển thị
+      operationId: listItems          # duy nhất toàn file
+      summary: Danh sách mục
+      description: Trả về danh sách có phân trang.
+      parameters:
+        - name: page
+          in: query
+          type: integer               # Swagger 2.0 ghi kiểu trực tiếp ở đây (không có schema:)
+          required: false
+          default: 1
+          description: Số trang, bắt đầu từ 1.
+          x-example: 1                # ví dụ giá trị (tuỳ chọn)
+        - name: status
+          in: query
+          type: string
+          enum: [active, inactive]
+          description: Lọc theo trạng thái.
+      responses:
+        "200":
+          description: Thành công.
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/Item'
+          examples:                   # ví dụ response, khoá là kiểu nội dung
+            application/json:
+              - id: 101
+                name: Phòng Deluxe
+                status: active
+                price: 350000
+        "401":
+          description: Chưa đăng nhập.
+          schema:
+            $ref: '#/definitions/Error'
+
+    # ---------- 2. Tạo mới (body JSON = tham số in: body) ----------
+    post:
+      tags: [Tên module]
+      operationId: createItem
+      summary: Tạo mục mới
+      parameters:
+        - name: body                  # tên tuỳ ý
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/ItemInput'
+      responses:
+        "201":
+          description: Đã tạo.
+          schema:
+            $ref: '#/definitions/Item'
+          examples:
+            application/json:
+              id: 102
+              name: Phòng Deluxe
+              status: active
+              price: 350000
+        "422":
+          description: Dữ liệu không hợp lệ.
+          schema:
+            $ref: '#/definitions/Error'
+
+  # ---------- 3. Xem / xóa theo id (tham số trong đường dẫn) ----------
+  /items/{id}:
+    parameters:                       # tham số dùng chung cho mọi phương thức bên dưới
+      - name: id
+        in: path
+        required: true                # tham số path luôn là true
+        type: integer
+        description: ID của mục.
+        x-example: 101
+    get:
+      tags: [Tên module]
+      operationId: getItem
+      summary: Chi tiết một mục
+      responses:
+        "200":
+          description: Thành công.
+          schema:
+            $ref: '#/definitions/Item'
+        "404":
+          description: Không tìm thấy.
+          schema:
+            $ref: '#/definitions/Error'
+    delete:
+      tags: [Tên module]
+      operationId: deleteItem
+      summary: Xóa một mục
+      responses:
+        "204":
+          description: Đã xóa (không có nội dung trả về).
+        "404":
+          description: Không tìm thấy.
+          schema:
+            $ref: '#/definitions/Error'
+
+  # ---------- 4. Upload file (tham số in: formData, type: file) ----------
+  /items/{id}/attachments:
+    post:
+      tags: [Tên module]
+      operationId: uploadItemAttachment
+      summary: Tải file đính kèm
+      consumes: [multipart/form-data] # gửi file thì dùng multipart/form-data
+      parameters:
+        - name: id
+          in: path
+          required: true
+          type: integer
+        - name: file
+          in: formData
+          required: true
+          type: file                  # type: file = tải file lên
+          description: jpg, png hoặc pdf, tối đa 5MB.
+        - name: caption
+          in: formData
+          type: string
+      responses:
+        "201":
+          description: Đã tải lên.
+        "422":
+          description: File sai định dạng hoặc quá lớn.
+          schema:
+            $ref: '#/definitions/Error'
+
+  # ---------- 5. Công khai + 6. Deprecated ----------
+  /items/public:
+    get:
+      tags: [Tên module]
+      operationId: listPublicItems
+      summary: Danh sách công khai
+      security: []                    # [] = không cần đăng nhập
+      responses:
+        "200":
+          description: Thành công.
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/Item'
+  /items/search:
+    get:
+      tags: [Tên module]
+      operationId: searchItemsLegacy
+      summary: Tìm mục (cũ)
+      deprecated: true                # hiển thị nhãn Deprecated
+      description: '**Sắp ngừng hỗ trợ.** Dùng `GET /items?status=` thay thế.'
+      parameters:
+        - name: q
+          in: query
+          required: true
+          type: string
+      responses:
+        "200":
+          description: Thành công.

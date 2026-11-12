@@ -1,0 +1,479 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Dịch vụ bổ sung
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Dịch vụ bổ sung** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/services` — được khi đặt phòng); truyền is_active=0 để xem dịch vụ đã tắt, all=1 để lấy cả 2
+    - `POST /admin/services` — Body
+    - `GET /admin/services/{id}` — Chi tiết dịch vụ
+    - `POST /admin/services/{id}` — Body như POST, mọi field tuỳ chọn
+    - `PUT /admin/services/{id}` — Body như POST, mọi field tuỳ chọn
+    - `DELETE /admin/services/{id}` — Chặn xoá nếu dịch vụ đã có trong đơn
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Dịch vụ bổ sung
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/services:
+    get:
+      tags:
+      - Homestay Admin · Dịch vụ bổ sung
+      operationId: getAdminServices
+      summary: được khi đặt phòng); truyền is_active=0 để xem dịch vụ đã tắt, all=1 để lấy cả 2
+      description: |-
+        Query params:
+         - is_active : 1/0 — bỏ trống mặc định chỉ lấy dịch vụ đang bật (chỉ dịch vụ đang bật mới dùng
+                       được khi đặt phòng); truyền is_active=0 để xem dịch vụ đã tắt, all=1 để lấy cả 2.
+         - search    : lọc theo tên dịch vụ
+         - branch_id : chỉ dịch vụ áp dụng cho chi nhánh này
+         - room_id   : chỉ dịch vụ phòng này đang có (= dịch vụ của chi nhánh phòng thuộc về)
+         - order_code: chỉ dịch vụ thêm được vào đơn này (= dịch vụ của phòng trong đơn, tức chi nhánh
+                       đơn đặt) — dùng ở màn chi tiết đơn, khớp đúng danh sách PUT /api/admin/orders/{order_code}
+                       chấp nhận ở services[].service_id.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: query
+        required: false
+        schema:
+          type: string
+        description: chỉ dịch vụ thêm được vào đơn này (= dịch vụ của phòng trong đơn, tức chi nhánh đơn đặt) — dùng ở màn chi tiết đơn, khớp đúng danh sách PUT /api/admin/orders/{order_code} chấp nhận ở services[].service_id.
+      - name: all
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 1/0 — bỏ trống mặc định chỉ lấy dịch vụ đang bật (chỉ dịch vụ đang bật mới dùng được khi đặt phòng); truyền is_active=0 để xem dịch vụ đã tắt, all=1 để lấy cả 2.
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo tên dịch vụ
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: chỉ dịch vụ áp dụng cho chi nhánh này
+      - name: room_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: chỉ dịch vụ phòng này đang có (= dịch vụ của chi nhánh phòng thuộc về)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+      x-route-name: api.admin.services.index
+    post:
+      tags:
+      - Homestay Admin · Dịch vụ bổ sung
+      operationId: postAdminServices
+      summary: Body
+      description: |-
+        Body: name (required), price (required, ≥0), branch_ids[] (required, ≥1), is_active (mặc
+        định true), image (file, tuỳ chọn).
+        Dịch vụ thuộc đối tác của người gọi; super_admin không chọn đối tác → thuộc đối tác sở hữu các
+        chi nhánh đã chọn (mọi chi nhánh phải cùng 1 đối tác).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                price:
+                  type: integer
+                  minimum: 0
+                is_active:
+                  type: boolean
+                  nullable: true
+                image:
+                  type: string
+                branch_ids:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+              required:
+              - name
+              - price
+              - branch_ids
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.services.store
+  /admin/services/{id}:
+    get:
+      tags:
+      - Homestay Admin · Dịch vụ bổ sung
+      operationId: getAdminServicesById
+      summary: Chi tiết dịch vụ
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy dịch vụ.
+      x-route-name: api.admin.services.show
+    post:
+      tags:
+      - Homestay Admin · Dịch vụ bổ sung
+      operationId: postAdminServicesById
+      summary: Body như POST, mọi field tuỳ chọn
+      description: |-
+        Body như POST, mọi field tuỳ chọn. Có gửi branch_ids thì THAY TOÀN BỘ chi nhánh áp dụng
+        (phòng ở chi nhánh bị bỏ sẽ mất dịch vụ này). remove_image=1 để xoá ảnh.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                price:
+                  type: integer
+                  minimum: 0
+                is_active:
+                  type: boolean
+                  nullable: true
+                image:
+                  type: string
+                remove_image:
+                  type: boolean
+                  nullable: true
+                branch_ids:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy dịch vụ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.services.update.post
+    put:
+      tags:
+      - Homestay Admin · Dịch vụ bổ sung
+      operationId: putAdminServicesById
+      summary: Body như POST, mọi field tuỳ chọn
+      description: |-
+        Body như POST, mọi field tuỳ chọn. Có gửi branch_ids thì THAY TOÀN BỘ chi nhánh áp dụng
+        (phòng ở chi nhánh bị bỏ sẽ mất dịch vụ này). remove_image=1 để xoá ảnh.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                price:
+                  type: integer
+                  minimum: 0
+                is_active:
+                  type: boolean
+                  nullable: true
+                image:
+                  type: string
+                remove_image:
+                  type: boolean
+                  nullable: true
+                branch_ids:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy dịch vụ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.services.update
+    delete:
+      tags:
+      - Homestay Admin · Dịch vụ bổ sung
+      operationId: deleteAdminServicesById
+      summary: Chặn xoá nếu dịch vụ đã có trong đơn
+      description: |-
+        Chặn xoá nếu dịch vụ đã có trong đơn — order_services.service_id có FK ON DELETE CASCADE,
+        xoá dịch vụ sẽ xoá luôn dòng dịch vụ trong các đơn cũ (sai lệch tổng tiền/lịch sử). Khi đó tắt
+        dịch vụ (is_active=0) thay vì xoá.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá dịch vụ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy dịch vụ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Dịch vụ đã có trong đơn đặt phòng — không thể xoá, hãy tắt dịch vụ (is_active=0).
+      x-route-name: api.admin.services.destroy

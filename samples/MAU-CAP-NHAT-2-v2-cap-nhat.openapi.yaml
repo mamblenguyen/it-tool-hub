@@ -1,0 +1,149 @@
+# =====================================================================================
+# MẪU CẬP NHẬT MODULE · FILE 2/2 — CẬP NHẬT (v2.0.0)
+# -------------------------------------------------------------------------------------
+# Import SAU file 1, cách "Thêm mới và cập nhật endpoint trùng". Kết quả:
+#   • CẬP NHẬT (v2.0.0)  GET  …/contract            — response thêm field review_exempt
+#   • CẬP NHẬT + BREAKING POST …/contract/send       — body thêm field BẮT BUỘC "channel"
+#   • CẬP NHẬT (v2.0.0)  POST …/contract/platform-sign — bỏ response 422 (ký được ngay)
+#   • MỚI (v2.0.0)       GET/POST …/contract/share-links — vào CÙNG module "Mẫu cập nhật · Hợp đồng"
+# Trên docs: sidebar module ghi "2 mới · 3 sửa · 1 !"; Changelog có mục v2.0.0.
+# Dropdown đầu sidebar có "Latest · v2.0.0" và "Version 1 · v1.0.0": chọn Version 1 thì toàn bộ docs hiện như ở v1.0.0.
+#
+# Cách viết file cập nhật đúng chuẩn:
+#   1. info.version LỚN HƠN bản trước (1.0.0 → 2.0.0). Trùng / nhỏ hơn thì hệ thống tự tăng (1.0.1).
+#   2. tag GIỐNG HỆT tag module trong file 1. Khác tag → endpoint mới sẽ thành module mới.
+#   3. Chỉ cần endpoint MỚI hoặc ĐỔI. Endpoint không có trong file giữ nguyên ở v1.0.0.
+#   4. Viết lại ĐẦY ĐỦ endpoint đã đổi (tham số, body, response), không chỉ phần khác:
+#      hệ thống so sánh cả endpoint để tự liệt kê thay đổi.
+#   5. x-changes (tùy chọn): ghi chú cho FE, hiện đầu danh sách thay đổi.
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: Mẫu cập nhật — Hợp đồng đối tác
+  version: 2.0.0
+  description: Hồ sơ do Super Admin tạo ký được ngay + link chia sẻ hợp đồng.
+servers:
+  - url: https://api.example.com
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+security:
+  - bearerAuth: []
+tags:
+  - name: Mẫu cập nhật · Hợp đồng
+    description: Hợp đồng đối tác (file mẫu)
+paths:
+  /demo/partners/{partner}/contract:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoGetContract
+      summary: '[SUPER_ADMIN] Xem hợp đồng của đối tác'
+      x-changes:
+        - "Hồ sơ review_exempt: can_create_contract = true ngay sau khi tạo đối tác."
+      description: |-
+        ### Mục đích
+        Lấy thông tin hợp đồng hiện tại của đối tác.
+
+        ### Thay đổi ở v2.0.0
+        - Field mới `review_exempt`.
+      responses:
+        "200":
+          description: Hợp đồng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      status: { type: string, enum: [draft, sent, signed] }
+                      can_create_contract: { type: boolean }
+                      review_exempt: { type: boolean, description: "true = hồ sơ không cần duyệt" }
+              example: { data: { id: 10, status: draft, can_create_contract: true, review_exempt: true } }
+        "404": { description: Đối tác chưa có hợp đồng }
+  /demo/partners/{partner}/contract/send:
+    post:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoSendContract
+      summary: '[SUPER_ADMIN] Gửi hợp đồng cho đối tác ký'
+      x-changes:
+        - "Bắt buộc gửi channel (email hoặc zalo)."
+      parameters:
+        - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel]
+              properties:
+                message: { type: string, description: Lời nhắn kèm email }
+                channel: { type: string, enum: [email, zalo], description: Kênh gửi }
+            example: { message: "Mời anh/chị ký hợp đồng", channel: email }
+      responses:
+        "200":
+          description: Đã gửi
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { status: { type: string } } } } }
+              example: { data: { status: sent } }
+        "422": { description: Hồ sơ pháp lý chưa được duyệt }
+  /demo/partners/{partner}/contract/platform-sign:
+    post:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoPlatformSign
+      summary: '[SUPER_ADMIN] Nền tảng ký hợp đồng'
+      x-changes:
+        - "Hồ sơ review_exempt ký được ngay, không còn trả 422."
+      parameters:
+        - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+      responses:
+        "200": { description: Đã ký }
+  /demo/partners/{partner}/contract/share-links:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoListContractShareLinks
+      summary: '[SUPER_ADMIN] Danh sách link chia sẻ hợp đồng'
+      responses:
+        "200":
+          description: Danh sách link
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        url: { type: string }
+                        expires_at: { type: string, format: date-time, nullable: true }
+              example: { data: [{ id: 5, url: "https://example.com/hop-dong/chia-se/abc123", expires_at: null }] }
+    post:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoCreateContractShareLink
+      summary: '[SUPER_ADMIN] Tạo link chia sẻ hợp đồng'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expires_in_days: { type: integer, description: "Số ngày hiệu lực (bỏ trống = không hết hạn)" }
+                password: { type: string, description: Mật khẩu mở link (tùy chọn) }
+            example: { expires_in_days: 7 }
+      responses:
+        "201":
+          description: Đã tạo link
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { id: { type: integer }, url: { type: string } } } } }
+              example: { data: { id: 5, url: "https://example.com/hop-dong/chia-se/abc123" } }

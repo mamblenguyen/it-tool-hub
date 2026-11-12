@@ -1,0 +1,347 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Phòng - Khóa cửa
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Phòng - Khóa cửa** của API 365home-cms — 4 endpoint.
+
+    - `POST /admin/rooms/emergency-lock/bulk` — Khóa/gỡ khóa quyền mở qua ứng dụng cho nhiều phòng Homestay
+    - `POST /admin/rooms/{id}/emergency-lock` — Khóa quyền mở phòng qua ứng dụng của khách
+    - `DELETE /admin/rooms/{id}/emergency-lock` — Xóa khóa khẩn cấp (thuộc phòng)
+    - `POST /admin/rooms/{id}/unlock` — Admin mở cổng TTLock từ xa cho 1 phòng, KHÔNG gắn với đơn hàng nào (khác
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Phòng - Khóa cửa
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/rooms/emergency-lock/bulk:
+    post:
+      tags:
+      - Homestay Admin · Phòng - Khóa cửa
+      operationId: postAdminRoomsEmergencyLockBulk
+      summary: Khóa/gỡ khóa quyền mở qua ứng dụng cho nhiều phòng Homestay
+      description: |-
+        Khóa/gỡ khóa quyền mở qua ứng dụng cho nhiều phòng Homestay. Mỗi phòng có kết quả riêng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                room_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  maxItems: 100
+                action:
+                  type: string
+                  enum:
+                  - lock
+                  - release
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 1000
+                  nullable: true
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+              required:
+              - room_ids
+              - action
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: integer
+                  message:
+                    type: string
+                  summary:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                      succeeded: {}
+                      failed:
+                        type: integer
+                  results: {}
+              example:
+                message: Đã xử lý /{->count()} phòng.
+                summary: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ chủ Homestay mới được khóa hoặc gỡ khóa phòng khẩn cấp.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.rooms.emergency-lock.bulk
+  /admin/rooms/{id}/emergency-lock:
+    post:
+      tags:
+      - Homestay Admin · Phòng - Khóa cửa
+      operationId: postAdminRoomsByIdEmergencyLock
+      summary: Khóa quyền mở phòng qua ứng dụng của khách
+      description: |-
+        Khóa quyền mở phòng qua ứng dụng của khách. Không thu hồi mật mã/thẻ TTLock.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 1000
+              required:
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  message:
+                    type: string
+              example:
+                message: Đã khóa quyền mở phòng qua ứng dụng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ chủ Homestay mới được khóa phòng khẩn cấp.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Phòng này chưa gán khóa TTLock.
+      x-route-name: api.admin.rooms.emergency-lock
+    delete:
+      tags:
+      - Homestay Admin · Phòng - Khóa cửa
+      operationId: deleteAdminRoomsByIdEmergencyLock
+      summary: Xóa khóa khẩn cấp (thuộc phòng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  message:
+                    type: string
+              example:
+                message: Đã gỡ khóa truy cập khẩn cấp.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ chủ Homestay mới được gỡ khóa khẩn cấp.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+      x-route-name: api.admin.rooms.emergency-lock.release
+  /admin/rooms/{id}/unlock:
+    post:
+      tags:
+      - Homestay Admin · Phòng - Khóa cửa
+      operationId: postAdminRoomsByIdUnlock
+      summary: Admin mở cổng TTLock từ xa cho 1 phòng, KHÔNG gắn với đơn hàng nào (khác
+      description: |-
+        Admin mở cổng TTLock từ xa cho 1 phòng, KHÔNG gắn với đơn hàng nào (khác
+        Api\Admin\UnlockController::unlock() — dùng khi cần vào phòng ngoài luồng nhận/trả phòng: dọn
+        dẹp, kiểm tra kỹ thuật, hỗ trợ khẩn...). CHỈ cho phép mở khi chi nhánh (category) của phòng đã
+        đăng ký tài khoản TTLock đang hoạt động — xem TTLockService::hasAccountForCategory(); nếu
+        không, trả lỗi ngay, không thử gọi TTLock.
+
+        Kết quả (thành công/thất bại) luôn được báo real-time cho admin qua
+        AdminNotificationService::notify() (chuông + FCM ở app admin). Khi mở THÀNH CÔNG, bắn thêm 1
+        tin nhắn Telegram cố định "Cổng/cửa đã mở thành công - {tên phòng}" — mở thất bại KHÔNG gửi
+        Telegram (chỉ báo qua notify() ở trên).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+              example:
+                success: true
+                message: Cổng/cửa đã mở thành công.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                success: false
+                message: Chi nhánh của phòng này chưa đăng ký tài khoản TTLock.
+        '503':
+          description: Lỗi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                success: false
+                message: Không thể mở cổng tự động. Khóa có thể đang ngoại tuyến.
+      x-route-name: api.admin.rooms.unlock

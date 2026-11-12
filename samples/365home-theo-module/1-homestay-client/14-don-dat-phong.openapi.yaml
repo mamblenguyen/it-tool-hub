@@ -1,0 +1,846 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Đơn đặt phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Đơn đặt phòng** của API 365home-cms — 9 endpoint.
+
+    - `GET /guest/orders` — Danh sách đơn đặt phòng
+    - `POST /guest/orders` — Tạo đơn đặt phòng
+    - `GET /guest/orders/{order_code}` — Chi tiết đơn đặt phòng
+    - `POST /guest/orders/{order_code}` — Cập nhật đơn đặt phòng
+    - `GET /orders` — Danh sách đơn đặt phòng
+    - `POST /orders` — Tạo đơn đặt phòng
+    - `GET /orders/{order_code}` — Chi tiết đơn đặt phòng
+    - `POST /orders/{order_code}` — Cập nhật thông tin người mua, dịch vụ bổ sung, và/hoặc danh sách mã giảm giá
+    - `DELETE /orders/{order_code}` — Khách "xoá" đơn của mình khỏi danh sách
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Đơn đặt phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /guest/orders:
+    get:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: getGuestOrders
+      summary: Danh sách đơn đặt phòng
+      parameters:
+      - name: phone
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 20
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      per_page: {}
+                      total: {}
+              example:
+                meta: {}
+      x-route-name: api.guest.orders.lookup
+    post:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: postGuestOrders
+      summary: Tạo đơn đặt phòng
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - slot
+                  - daily
+                room_id:
+                  type: string
+                buyer_name:
+                  type: string
+                  maxLength: 100
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+                guest_count:
+                  type: integer
+                  minimum: 1
+                payment_method:
+                  type: string
+                  enum:
+                  - PayOS
+                  - cod
+                payment_type:
+                  type: string
+                  enum:
+                  - full
+                  - deposit
+                coupon_codes:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                cccd_qr_image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_front:
+                  type: string
+                cccd_back:
+                  type: string
+                device_token:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                coupon_code: {}
+                checkin_date: {}
+                checkout_date: {}
+              required:
+              - type
+              - room_id
+              - buyer_name
+              - buyer_phone
+              - guest_count
+      security: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      order_code: {}
+                      status: {}
+                      payment_status: {}
+                      order_status: {}
+                      payment_method: {}
+                      qr_code: {}
+                      expired_at: {}
+                      buyer_name: {}
+                      buyer_phone: {}
+                      cccd_front: {}
+                      cccd_back: {}
+                      cccd_qr_image: {}
+                      cccd_data: {}
+                      guests:
+                        type: array
+                        items: {}
+                  room:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                  slots: {}
+                  services: {}
+                  guest_surcharge: {}
+                  promotions: {}
+                  system_discount: {}
+                  coupons: {}
+                  deposit: {}
+                  summary:
+                    type: object
+                    properties:
+                      slots_total: {}
+                      promotion_discount: {}
+                      system_discount: {}
+                      coupon_discount: {}
+                      discount_amount: {}
+                      slots_final: {}
+                      guest_surcharge: {}
+                      services_total: {}
+                      total_after_discount:
+                        type: integer
+                      final_amount:
+                        type: integer
+              example:
+                order: {}
+                room: {}
+                summary: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại hoặc đã ngừng hoạt động.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.guest.orders.store
+  /guest/orders/{order_code}:
+    get:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: getGuestOrdersByOrderCode
+      summary: Chi tiết đơn đặt phòng
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: phone
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 20
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại hoặc số điện thoại không khớp.
+      x-route-name: api.guest.orders.show
+    post:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: postGuestOrdersByOrderCode
+      summary: Cập nhật đơn đặt phòng
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+                guest_count:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                note_for_admin:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                cccd_front:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_back:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_qr_image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                device_token:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+              required:
+              - buyer_phone
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại hoặc số điện thoại không khớp.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ có thể cập nhật khi đơn đang ở trạng thái pending.
+      x-route-name: api.guest.orders.update
+  /orders:
+    get:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: getOrders
+      summary: Danh sách đơn đặt phòng
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      per_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.orders.index
+    post:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: postOrders
+      summary: Tạo đơn đặt phòng
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - slot
+                  - monthly
+                  - daily
+                room_id:
+                  type: string
+                guest_count:
+                  type: integer
+                  minimum: 1
+                payment_method:
+                  type: string
+                  enum:
+                  - PayOS
+                  - cod
+                payment_type:
+                  type: string
+                  enum:
+                  - full
+                  - deposit
+                coupon_codes:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                return_url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                cancel_url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                coupon_code: {}
+                checkin_date: {}
+                checkout_date: {}
+              required:
+              - type
+              - room_id
+              - guest_count
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      order_code: {}
+                      status: {}
+                      payment_status: {}
+                      order_status: {}
+                      payment_method: {}
+                      qr_code: {}
+                      expired_at: {}
+                      buyer_name: {}
+                      buyer_phone: {}
+                      guests:
+                        type: array
+                        items: {}
+                  room:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                  slots: {}
+                  services: {}
+                  guest_surcharge: {}
+                  promotions: {}
+                  system_discount: {}
+                  coupons: {}
+                  deposit: {}
+                  summary:
+                    type: object
+                    properties:
+                      slots_total: {}
+                      promotion_discount: {}
+                      system_discount: {}
+                      coupon_discount: {}
+                      discount_amount: {}
+                      slots_final: {}
+                      guest_surcharge: {}
+                      services_total: {}
+                      total_after_discount:
+                        type: integer
+                      final_amount:
+                        type: integer
+              example:
+                order: {}
+                room: {}
+                summary: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại hoặc đã ngừng hoạt động.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Bạn cần cập nhật CCCD/CMND vào tài khoản trước khi đặt phòng.
+                error: cccd_required
+      x-route-name: api.orders.store
+  /orders/{order_code}:
+    get:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: getOrdersByOrderCode
+      summary: Chi tiết đơn đặt phòng
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+      x-route-name: api.orders.show
+    post:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: postOrdersByOrderCode
+      summary: Cập nhật thông tin người mua, dịch vụ bổ sung, và/hoặc danh sách mã giảm giá
+      description: |-
+        Cập nhật thông tin người mua, dịch vụ bổ sung, và/hoặc danh sách mã giảm giá.
+        Chỉ áp dụng khi đơn ở trạng thái pending.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                guest_count:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                note_for_admin:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                coupon_codes:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                coupon_code:
+                  type: string
+                  nullable: true
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      order_code: {}
+                      status: {}
+                      payment_status: {}
+                      order_status: {}
+                      payment_method: {}
+                      qr_code: {}
+                      expired_at: {}
+                      buyer_name: {}
+                      buyer_phone: {}
+                      note_for_admin: {}
+                  room:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                  slots: {}
+                  services: {}
+                  guest_surcharge: {}
+                  promotions: {}
+                  system_discount: {}
+                  coupons: {}
+                  deposit:
+                    type: integer
+                  summary:
+                    type: object
+                    properties:
+                      slots_total: {}
+                      promotion_discount: {}
+                      system_discount: {}
+                      coupon_discount: {}
+                      discount_amount: {}
+                      slots_final: {}
+                      guest_surcharge: {}
+                      services_total: {}
+                      total_after_discount: {}
+                      final_amount: {}
+              example:
+                order: {}
+                room: {}
+                summary: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ có thể cập nhật khi đơn đang ở trạng thái pending.
+      x-route-name: api.orders.update
+    delete:
+      tags:
+      - Homestay Client · Đơn đặt phòng
+      operationId: deleteOrdersByOrderCode
+      summary: Khách "xoá" đơn của mình khỏi danh sách
+      description: |-
+        Khách "xoá" đơn của mình khỏi danh sách: CHỈ ẨN ở phía khách (orders.customer_hidden_at). Đơn vẫn nguyên trong hệ thống — admin vẫn thấy,
+        doanh thu, đối soát, hoa hồng, mini game không đổi; không đổi trạng thái đơn, không huỷ đơn, không hoàn tiền.
+        Gọi lại trên đơn đã ẩn vẫn trả 200 (idempotent). Chỉ ẩn được đơn của chính khách; đơn người khác hoặc không tồn tại trả 404.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá đơn khỏi danh sách của bạn.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+      x-route-name: api.orders.hide

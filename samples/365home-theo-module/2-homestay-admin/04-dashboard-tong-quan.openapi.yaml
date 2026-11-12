@@ -1,0 +1,223 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Dashboard - Tổng quan
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Dashboard - Tổng quan** của API 365home-cms — 3 endpoint.
+
+    - `GET /admin/dashboard/kpi-stats` — Thống kê BOOKING dạng thẻ tổng quan
+    - `GET /admin/dashboard/overview` — Trả về toàn bộ số liệu tổng quan admin
+    - `GET /admin/dashboard/rankings` — Dữ liệu phân tích theo NĂM (khác kpi-stats
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Dashboard - Tổng quan
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/dashboard/kpi-stats:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Tổng quan
+      operationId: getAdminDashboardKpiStats
+      summary: Thống kê BOOKING dạng thẻ tổng quan
+      description: |-
+        Thống kê BOOKING dạng thẻ tổng quan: Tổng đơn đặt phòng, Đơn hoàn thành, Doanh thu
+        (thực thu), Chuyển khoản, Tiền mặt, Chuyển khoản - Đặt cọc, Tiền mặt - Đặt cọc — mỗi số
+        kèm %delta so với kỳ trước (xem KpiService::getData()).
+
+        Query params:
+         - filter: today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year |
+                   last_year | custom (mặc định: today)
+         - start_date, end_date: bắt buộc khi filter=custom, định dạng yyyy-mm-dd
+         - categories: danh sách slug chi nhánh cách nhau bởi dấu phẩy (khớp field 'categories'
+                       trả về ở POST /api/admin/login), vd: categories=chi-nhanh-q1,chi-nhanh-q3
+         - branch_id: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+         Không truyền categories/branch_id → tất cả chi nhánh user được phép xem
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year | last_year | custom (mặc định: today)'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'danh sách slug chi nhánh cách nhau bởi dấu phẩy (khớp field ''categories'' trả về ở POST /api/admin/login), vd: categories=chi-nhanh-q1,chi-nhanh-q3'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /admin/dashboard/overview:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Tổng quan
+      operationId: getAdminDashboardOverview
+      summary: Trả về toàn bộ số liệu tổng quan admin
+      description: |-
+        Trả về toàn bộ số liệu tổng quan admin — 7 block, MỖI block lọc kỳ ĐỘC LẬP với nhau:
+          Kinh doanh, Lễ tân, Đặt phòng, Công suất phòng, Top 5 công suất, Doanh thu, Top 5 doanh thu.
+        (Lễ tân: 2 số "có khách"/"ở quá giờ" luôn là ảnh chụp tức thời, không đổi theo kỳ chọn.)
+
+        Giá trị period hợp lệ cho mọi block:
+          today | yesterday | this_week | last_week | this_month | last_month |
+          this_year | last_year | 7d | 30d | 90d | custom (kèm *_start/*_end dạng yyyy-mm-dd)
+
+        Query params:
+         - branch_id: id chi nhánh (category_type=product, parent_id=null); bỏ trống = tất cả chi nhánh được phép xem
+         - business_period,      business_start,      business_end      (mặc định: today)      — Kinh doanh
+         - front_desk_period,    front_desk_start,    front_desk_end    (mặc định: today)      — Lễ tân
+         - booking_period,       booking_start,       booking_end       (mặc định: today)      — Đặt phòng
+         - occupancy_period,     occupancy_start,     occupancy_end     (mặc định: this_month) — Công suất phòng
+         - occupancy_top_period, occupancy_top_start, occupancy_top_end (mặc định: this_month) — Top 5 công suất
+         - revenue_period,       revenue_start,       revenue_end       (mặc định: this_month) — Doanh thu
+         - revenue_top_period,   revenue_top_start,   revenue_top_end   (mặc định: this_month) — Top 5 doanh thu
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: id chi nhánh (category_type=product, parent_id=null); bỏ trống = tất cả chi nhánh được phép xem
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /admin/dashboard/rankings:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Tổng quan
+      operationId: getAdminDashboardRankings
+      summary: Dữ liệu phân tích theo NĂM (khác kpi-stats
+      description: |-
+        Dữ liệu phân tích theo NĂM (khác kpi-stats — lọc theo period): Xếp hạng phòng, Top khách
+        đặt phòng nhiều nhất, Doanh thu theo tháng, Doanh thu từng chi nhánh theo tháng.
+        (xem RankingService::getData()).
+
+        Query params:
+         - year: mặc định năm hiện tại
+         - categories: danh sách slug chi nhánh cách nhau bởi dấu phẩy (khớp field 'categories'
+                       trả về ở POST /api/admin/login), vd: categories=chi-nhanh-q1,chi-nhanh-q3
+         - branch_id: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+         - limit: số dòng top cho room_ranking/top_customers, mặc định 10
+         Không truyền categories/branch_id → tất cả chi nhánh user được phép xem
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: year
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định năm hiện tại
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'danh sách slug chi nhánh cách nhau bởi dấu phẩy (khớp field ''categories'' trả về ở POST /api/admin/login), vd: categories=chi-nhanh-q1,chi-nhanh-q3'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'

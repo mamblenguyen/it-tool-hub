@@ -1,0 +1,692 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Thanh toán đơn
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Thanh toán đơn** của API 365home-cms — 9 endpoint.
+
+    - `POST /guest/orders/{order_code}/extra` — Tạo thanh toán phát sinh (thuộc đơn đặt phòng)
+    - `POST /guest/orders/{order_code}/extra-charge-qr` — Tạo extra charge qr (thuộc đơn đặt phòng)
+    - `GET /guest/orders/{order_code}/payment-status` — Kiểm tra trạng thái thanh toán đơn đặt phòng
+    - `POST /guest/orders/{order_code}/remaining-payment` — Tạo remaining payment (thuộc đơn đặt phòng)
+    - `POST /orders/{order_code}/extra` — Khách tự đặt thêm dịch vụ/số khách trên đơn ĐÃ paid/deposit
+    - `POST /orders/{order_code}/extra-charge-qr` — Tạo lại QR PayOS cho khoản phát sinh (đặt thêm) đang chờ thanh toán
+    - `GET /orders/{order_code}/payment-qr` — Trả về QR hiện tại (nếu còn hạn) hoặc tự tạo lại nếu đã hết hạn
+    - `POST /orders/{order_code}/remaining-payment` — Tạo remaining payment (thuộc đơn đặt phòng)
+    - `POST /orders/{order_code}/retry-payment` — Thanh toán lại đơn đặt phòng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Thanh toán đơn
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /guest/orders/{order_code}/extra:
+    post:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: postGuestOrdersByOrderCodeExtra
+      summary: Tạo thanh toán phát sinh (thuộc đơn đặt phòng)
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                guest_count:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                room_addition:
+                  type: array
+                  items: {}
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - slot
+                      - daily
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    product_id:
+                      type: string
+                    slots:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          timeslot_id:
+                            type: integer
+                            description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                          date:
+                            type: string
+                            description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      minItems: 1
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    checkin_date:
+                      type: string
+                      description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    checkout_date:
+                      type: string
+                      description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+              required:
+              - buyer_phone
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại hoặc số điện thoại không khớp.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.guest.orders.extra
+  /guest/orders/{order_code}/extra-charge-qr:
+    post:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: postGuestOrdersByOrderCodeExtraChargeQr
+      summary: Tạo extra charge qr (thuộc đơn đặt phòng)
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+              required:
+              - buyer_phone
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại hoặc số điện thoại không khớp.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.guest.orders.extra-charge-qr
+  /guest/orders/{order_code}/payment-status:
+    get:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: getGuestOrdersByOrderCodePaymentStatus
+      summary: Kiểm tra trạng thái thanh toán đơn đặt phòng
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: phone
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 20
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_code: {}
+                  status: {}
+                  payment_status: {}
+                  order_status: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại hoặc số điện thoại không khớp.
+      x-route-name: api.guest.orders.payment-status
+  /guest/orders/{order_code}/remaining-payment:
+    post:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: postGuestOrdersByOrderCodeRemainingPayment
+      summary: Tạo remaining payment (thuộc đơn đặt phòng)
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                buyer_phone:
+                  type: string
+                  maxLength: 20
+                return_url: {}
+                cancel_url: {}
+              required:
+              - buyer_phone
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_code: {}
+                  qr_code: {}
+                  amount: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại hoặc số điện thoại không khớp.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ áp dụng cho đơn đang ở trạng thái đặt cọc.
+        '500':
+          description: Lỗi máy chủ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Cổng thanh toán chưa được cấu hình.
+      x-route-name: api.guest.orders.remaining-payment
+  /orders/{order_code}/extra:
+    post:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: postOrdersByOrderCodeExtra
+      summary: Khách tự đặt thêm dịch vụ/số khách trên đơn ĐÃ paid/deposit
+      description: |-
+        Khách tự đặt thêm dịch vụ/số khách trên đơn ĐÃ paid/deposit — trả QR
+        thanh toán khoản phát sinh ngay trong response nếu có chênh lệch dương.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                guest_count:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                room_addition:
+                  type: array
+                  items: {}
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - slot
+                      - daily
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    product_id:
+                      type: string
+                    slots:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          timeslot_id:
+                            type: integer
+                            description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                          date:
+                            type: string
+                            description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      minItems: 1
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    checkin_date:
+                      type: string
+                      description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    checkout_date:
+                      type: string
+                      description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.orders.extra
+  /orders/{order_code}/extra-charge-qr:
+    post:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: postOrdersByOrderCodeExtraChargeQr
+      summary: Tạo lại QR PayOS cho khoản phát sinh (đặt thêm) đang chờ thanh toán
+      description: |-
+        Tạo lại QR PayOS cho khoản phát sinh (đặt thêm) đang chờ thanh toán — dùng khi
+        khách bận không thanh toán kịp, QR cũ hết hạn, cần lấy QR mới để thanh toán tiếp.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.orders.extra-charge-qr
+  /orders/{order_code}/payment-qr:
+    get:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: getOrdersByOrderCodePaymentQr
+      summary: Trả về QR hiện tại (nếu còn hạn) hoặc tự tạo lại nếu đã hết hạn
+      description: |-
+        Trả về QR hiện tại (nếu còn hạn) hoặc tự tạo lại nếu đã hết hạn.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_code: {}
+                  status: {}
+                  payment_status: {}
+                  order_status: {}
+                  qr_code: {}
+                  expired_at: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đơn hàng không ở trạng thái chờ thanh toán.
+        '500':
+          description: Lỗi máy chủ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không thể tạo QR thanh toán. Vui lòng thử lại sau.
+      x-route-name: api.orders.payment-qr
+  /orders/{order_code}/remaining-payment:
+    post:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: postOrdersByOrderCodeRemainingPayment
+      summary: Tạo remaining payment (thuộc đơn đặt phòng)
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                return_url: {}
+                cancel_url: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_code: {}
+                  qr_code: {}
+                  amount: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ áp dụng cho đơn đang ở trạng thái đặt cọc.
+        '500':
+          description: Lỗi máy chủ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Cổng thanh toán chưa được cấu hình.
+      x-route-name: api.orders.remaining-payment
+  /orders/{order_code}/retry-payment:
+    post:
+      tags:
+      - Homestay Client · Thanh toán đơn
+      operationId: postOrdersByOrderCodeRetryPayment
+      summary: Thanh toán lại đơn đặt phòng
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                return_url: {}
+                cancel_url: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_code: {}
+                  status: {}
+                  payment_status: {}
+                  order_status: {}
+                  qr_code: {}
+                  expired_at: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đơn hàng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ có thể tạo lại link khi đơn ở trạng thái pending hoặc đã hết hạn thanh toán.
+        '500':
+          description: Lỗi máy chủ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không thể tạo link thanh toán. Vui lòng thử lại sau.
+      x-route-name: api.orders.retry-payment

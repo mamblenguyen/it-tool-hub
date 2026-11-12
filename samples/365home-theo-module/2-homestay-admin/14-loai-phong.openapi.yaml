@@ -1,0 +1,491 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Loại phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Loại phòng** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/room-types` — TẤT CẢ (kể cả đang tắt) vì admin cần thấy toàn bộ danh mục để quản lý, khác
+    - `POST /admin/room-types` — Tạo loại phòng
+    - `GET /admin/room-types/{id}` — Chi tiết loại phòng
+    - `PUT /admin/room-types/{id}` — Cập nhật loại phòng
+    - `PATCH /admin/room-types/{id}` — Cập nhật loại phòng
+    - `DELETE /admin/room-types/{id}` — Chặn xoá nếu còn phòng nào đang gán danh mục này (products.room_type_id)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Loại phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/room-types:
+    get:
+      tags:
+      - Homestay Admin · Loại phòng
+      operationId: getAdminRoomTypes
+      summary: TẤT CẢ (kể cả đang tắt) vì admin cần thấy toàn bộ danh mục để quản lý, khác
+      description: |-
+        Query params:
+         - is_active  : lọc theo trạng thái hiển thị — 1/0/true/false. Mặc định (không truyền) trả
+                        TẤT CẢ (kể cả đang tắt) vì admin cần thấy toàn bộ danh mục để quản lý, khác
+                        API khách hàng luôn ép is_active=true.
+         - categories : danh sách slug chi nhánh/khu vực, PHÂN TÁCH DẤU PHẨY (vd
+                        ?categories=254-xuan-thuy-an-binh-can-tho,252-xuan-thuy-phuong-an-binh-can-tho)
+                        — chỉ tính room_count/price trên các phòng THUỘC 1 TRONG các chi nhánh/khu vực
+                        này (mỗi slug tự mở rộng ra khu vực con, giống category_id ở GET /products).
+                        Slug không khớp chi nhánh nào -> mọi room_type trả room_count=0, price=null
+                        (KHÔNG loại bỏ hẳn room_type khỏi danh sách — đây là danh mục dùng chung, rỗng
+                        dữ liệu phòng ở phạm vi lọc không có nghĩa là danh mục "không tồn tại").
+         - type       : 'gio' (phòng theo khung giờ, styles=1) hoặc 'ngay' (phòng theo ngày, styles=2)
+                        — chỉ tính room_count/price trên phòng ĐÚNG kiểu này.
+
+        Mỗi room_type trả kèm:
+         - room_count : số phòng (products, đang active) thuộc danh mục này, trong phạm vi phòng user
+                        được xem (super_admin: mọi đối tác; còn lại: đúng đối tác + chi nhánh được
+                        gán), đã áp dụng filter categories/type ở trên nếu có.
+         - price      : giá thấp nhất (MIN) trong số các phòng thoả room_count ở trên — phòng styles=1
+                        lấy giá của khung giờ ĐẦU TIÊN trong ngày (start_time nhỏ nhất, bảng
+                        room_time_slots); phòng styles=2 lấy thẳng cột products.price. null nếu
+                        room_count=0 hoặc không phòng nào có giá.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo trạng thái hiển thị — 1/0/true/false. Mặc định (không truyền) trả TẤT CẢ (kể cả đang tắt) vì admin cần thấy toàn bộ danh mục để quản lý, khác API khách hàng luôn ép is_active=true.
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: danh sách slug chi nhánh/khu vực, PHÂN TÁCH DẤU PHẨY (vd ?categories=254-xuan-thuy-an-binh-can-tho,252-xuan-thuy-phuong-an-binh-can-tho) — chỉ tính room_count/price trên các phòng THUỘC 1 TRONG các chi nhánh/khu vực này (mỗi slug tự mở rộng ra khu vực con, giống category_id ở GET /products). Slug không khớp chi nhánh nào -> mọi room_type trả room_count=0, price=null (KHÔNG loại bỏ hẳn room_type khỏi danh sách — đây là danh mục dùng chung, rỗng dữ liệu phòng ở phạm vi lọc không có nghĩa là danh mục "không tồn tại").
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '''gio'' (phòng theo khung giờ, styles=1) hoặc ''ngay'' (phòng theo ngày, styles=2) — chỉ tính room_count/price trên phòng ĐÚNG kiểu này.'
+      - name: room_count
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'số phòng (products, đang active) thuộc danh mục này, trong phạm vi phòng user được xem (super_admin: mọi đối tác; còn lại: đúng đối tác + chi nhánh được gán), đã áp dụng filter categories/type ở trên nếu có.'
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+        description: giá thấp nhất (MIN) trong số các phòng thoả room_count ở trên — phòng styles=1 lấy giá của khung giờ ĐẦU TIÊN trong ngày (start_time nhỏ nhất, bảng room_time_slots); phòng styles=2 lấy thẳng cột products.price. null nếu room_count=0 hoặc không phòng nào có giá.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: type chỉ nhận giá trị "gio" (theo khung giờ) hoặc "ngay" (theo ngày).
+      x-route-name: api.admin.room-types.index
+    post:
+      tags:
+      - Homestay Admin · Loại phòng
+      operationId: postAdminRoomTypes
+      summary: Tạo loại phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                icon:
+                  type: string
+                  maxLength: 150
+                  nullable: true
+                icon_url:
+                  type: string
+                  format: uri
+                  maxLength: 255
+                  nullable: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+              required:
+              - name
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.room-types.store
+  /admin/room-types/{id}:
+    get:
+      tags:
+      - Homestay Admin · Loại phòng
+      operationId: getAdminRoomTypesById
+      summary: Chi tiết loại phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy danh mục phòng.
+      x-route-name: api.admin.room-types.show
+    put:
+      tags:
+      - Homestay Admin · Loại phòng
+      operationId: putAdminRoomTypesById
+      summary: Cập nhật loại phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                icon:
+                  type: string
+                  maxLength: 150
+                  nullable: true
+                icon_url:
+                  type: string
+                  format: uri
+                  maxLength: 255
+                  nullable: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+              required:
+              - name
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy danh mục phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.room-types.update
+    patch:
+      tags:
+      - Homestay Admin · Loại phòng
+      operationId: patchAdminRoomTypesById
+      summary: Cập nhật loại phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                icon:
+                  type: string
+                  maxLength: 150
+                  nullable: true
+                icon_url:
+                  type: string
+                  format: uri
+                  maxLength: 255
+                  nullable: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+              required:
+              - name
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy danh mục phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.room-types.update.patch
+    delete:
+      tags:
+      - Homestay Admin · Loại phòng
+      operationId: deleteAdminRoomTypesById
+      summary: Chặn xoá nếu còn phòng nào đang gán danh mục này (products.room_type_id)
+      description: |-
+        Chặn xoá nếu còn phòng nào đang gán danh mục này (products.room_type_id) — tránh mồ côi dữ
+        liệu, gỡ khỏi các phòng trước qua PATCH /api/admin/rooms/{id}/room-type (room_type_id=null).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá danh mục phòng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy danh mục phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không thể xoá — đang có phòng gán danh mục này.
+      x-route-name: api.admin.room-types.destroy

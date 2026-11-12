@@ -1,0 +1,176 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Dữ liệu mẫu
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Dữ liệu mẫu** của API 365home-cms — 2 endpoint.
+
+    - `GET /admin/sample-data` — Đủ điều kiện tạo chưa (có chi nhánh chưa), danh sách chi nhánh kèm số phòng hiện có (để app
+    - `POST /admin/sample-data` — Body (đều tuỳ chọn)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Dữ liệu mẫu
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/sample-data:
+    get:
+      tags:
+      - Homestay Admin · Dữ liệu mẫu
+      operationId: getAdminSampleData
+      summary: Đủ điều kiện tạo chưa (có chi nhánh chưa), danh sách chi nhánh kèm số phòng hiện có (để app
+      description: |-
+        Đủ điều kiện tạo chưa (có chi nhánh chưa), danh sách chi nhánh kèm số phòng hiện có (để app
+        cảnh báo khi chi nhánh đã có phòng) và số lượng mặc định.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      partner_id:
+                        type: integer
+                      can_generate:
+                        type: boolean
+                      message:
+                        type: boolean
+                      branches:
+                        type: integer
+                      defaults: {}
+                      max: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.sample-data.show
+    post:
+      tags:
+      - Homestay Admin · Dữ liệu mẫu
+      operationId: postAdminSampleData
+      summary: Body (đều tuỳ chọn)
+      description: |-
+        Body (đều tuỳ chọn):
+         - branch_id : chi nhánh tạo phòng + gắn dịch vụ + áp bảng giá. Bỏ trống thì dùng chi nhánh duy
+                       nhất của đối tác (đối tác có nhiều chi nhánh thì bắt buộc gửi).
+         - time_slots (2–8): số khung giờ MỖI PHÒNG, BE random trải từ sáng đến tối + 1 khung qua đêm,
+           cách nhau 15–30 phút. Bỏ trống = theo phòng tham chiếu của chi nhánh (hoặc 5 khung).
+         - tags (0–18), services (0–12), rooms (0–20): bỏ trống = mặc định
+           (0, 5, 4, 3). Mục đã có (trùng giờ/tên) bị bỏ qua → số tạo ra có thể ít hơn.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                branch_id:
+                  type: integer
+                  nullable: true
+                  description: chi nhánh tạo phòng + gắn dịch vụ + áp bảng giá. Bỏ trống thì dùng chi nhánh duy nhất của đối tác (đối tác có nhiều chi nhánh thì bắt buộc gửi).
+                time_slots:
+                  type: string
+                  description: số khung giờ MỖI PHÒNG, BE random trải từ sáng đến tối + 1 khung qua đêm, cách nhau 15–30 phút. Bỏ trống = theo phòng tham chiếu của chi nhánh (hoặc 5 khung).
+                tags:
+                  type: string
+                services:
+                  type: string
+                rooms:
+                  type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: integer
+              example:
+                message: Đã tạo dữ liệu mẫu.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đối tác chưa có chi nhánh — tạo chi nhánh trước khi tạo dữ liệu mẫu.
+      x-route-name: api.admin.sample-data.store

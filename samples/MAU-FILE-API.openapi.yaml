@@ -1,0 +1,317 @@
+# =====================================================================================
+#  FILE MẪU MÔ TẢ API  (định dạng OpenAPI 3.0, viết bằng YAML)
+# =====================================================================================
+#  CÁCH DÙNG
+#    1. Sao chép file này, đặt tên theo module, ví dụ:  booking.openapi.yaml
+#    2. Sửa các chỗ có dấu  <<< SỬA  (tên module, địa chỉ API, các endpoint của bạn).
+#    3. Xóa các endpoint ví dụ bạn không cần, giữ lại cấu trúc.
+#    4. Vào Admin > API Reference > chọn dự án + phiên bản > Import.
+#
+#  LƯU Ý YAML
+#    - Thụt lề bằng DẤU CÁCH (không dùng Tab). Mỗi cấp thụt 2 dấu cách.
+#    - Dòng bắt đầu bằng  #  là ghi chú, hệ thống bỏ qua. Xóa hết ghi chú cũng được.
+#    - Chữ có dấu hai chấm hoặc ký tự đặc biệt thì đặt trong dấu nháy:  'Ví dụ: abc'
+#
+#  KHÔNG import nguyên file mẫu này vào dự án thật (nó tạo ra nhóm "Tên module" chỉ để minh họa).
+# =====================================================================================
+openapi: 3.0.3                       # giữ nguyên
+
+info:
+  title: Tên module - Tên dự án       # <<< SỬA: tiêu đề hiển thị ở đầu trang API
+  version: 1.0.0                      # phiên bản của tài liệu (không phải phiên bản đã chọn trong Admin)
+  description: |
+    Mô tả ngắn module này làm gì, ai dùng.
+    Có thể viết nhiều dòng; dòng bắt đầu bằng "-" sẽ thành danh sách.
+
+servers:                              # <<< SỬA: địa chỉ gốc của API (dùng để sinh ví dụ cURL/JS/PHP/Python)
+  - url: https://api.ten-mien-cua-ban.com/api
+    description: Production
+
+# Mặc định mọi endpoint cần đăng nhập bằng Bearer token.
+# Endpoint công khai thì ghi  security: []  ngay trong endpoint đó (xem ví dụ bên dưới).
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:                       # giữ nguyên tên này nếu API dùng Authorization: Bearer <token>
+      type: http
+      scheme: bearer
+      description: Token nhận được khi đăng nhập. Gửi kèm header  Authorization  Bearer <token>.
+
+  # Các "khuôn dữ liệu" dùng lại nhiều lần. Trong endpoint, tham chiếu bằng:  $ref: '#/components/schemas/Tên'
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Thông báo lỗi cho người dùng.
+      example:
+        message: Không tìm thấy dữ liệu.
+
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu gửi lên không hợp lệ (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: The name field is required.
+        errors:
+          name:
+            - The name field is required.
+
+    Item:                             # <<< SỬA: đối tượng dữ liệu chính của module
+      type: object
+      required: [id, name]            # các trường luôn có
+      properties:
+        id:
+          type: integer
+          example: 101
+        name:
+          type: string
+          description: Tên hiển thị.
+          example: Phòng Deluxe
+        status:
+          type: string
+          enum: [active, inactive]    # chỉ nhận một trong các giá trị này
+          description: Trạng thái.
+        price:
+          type: number
+          example: 350000
+        note:
+          type: string
+          nullable: true              # có thể là null
+        created_at:
+          type: string
+          format: date-time           # định dạng ngày giờ ISO 8601
+
+paths:
+  # ===================================================================================
+  #  MỖI ENDPOINT = đường dẫn (path) + phương thức (get/post/put/patch/delete)
+  #  Hệ thống nhận diện endpoint bằng cặp  METHOD + PATH  (dùng khi import thêm/cập nhật).
+  # ===================================================================================
+
+  # ---------- 1. Lấy danh sách (có tham số query) ----------
+  /items:
+    get:
+      tags: [Tên module]              # <<< SỬA: tên NHÓM hiển thị trên trang. Cùng tag = cùng nhóm. Dùng 1 tag cho cả module.
+      operationId: listItems          # mã định danh DUY NHẤT toàn file, chữ/số, không dấu cách. Cũng là mốc #neo trên trang.
+      summary: Danh sách mục           # tiêu đề ngắn (1 dòng)
+      description: |                  # mô tả chi tiết, hỗ trợ Markdown
+        Trả về danh sách có phân trang.
+        - Lọc theo `status`.
+        - Sắp xếp mới nhất trước.
+      parameters:
+        - name: page                  # tên tham số
+          in: query                   # query = sau dấu ?   |  path = trong đường dẫn  |  header  |  cookie
+          required: false
+          description: Số trang, bắt đầu từ 1.
+          schema:
+            type: integer
+            default: 1
+          example: 1
+        - name: status
+          in: query
+          required: false
+          description: Lọc theo trạng thái.
+          schema:
+            type: string
+            enum: [active, inactive]
+      responses:                      # BẮT BUỘC có ít nhất 1 response
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Item'
+                  total:
+                    type: integer
+              example:                # ví dụ dữ liệu thật; hiển thị nguyên văn trên trang
+                data:
+                  - id: 101
+                    name: Phòng Deluxe
+                    status: active
+                    price: 350000
+                total: 1
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    # ---------- 2. Tạo mới (có body JSON) ----------
+    post:
+      tags: [Tên module]
+      operationId: createItem
+      summary: Tạo mục mới
+      description: Tên phải duy nhất.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]        # các trường bắt buộc
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                  description: Tên mục.
+                price:
+                  type: number
+                  minimum: 0
+            example:                  # ví dụ body, dùng để sinh ví dụ cURL/JS/PHP/Python
+              name: Phòng Deluxe
+              price: 350000
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+              example:
+                id: 102
+                name: Phòng Deluxe
+                status: active
+                price: 350000
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  # ---------- 3. Xem / xóa một mục (tham số nằm trong đường dẫn) ----------
+  /items/{id}:                        # {id} là tham số đường dẫn, phải khai báo ở "parameters" bên dưới
+    get:
+      tags: [Tên module]
+      operationId: getItem
+      summary: Chi tiết một mục
+      parameters:
+        - name: id
+          in: path
+          required: true              # tham số path luôn là true
+          description: ID của mục.
+          schema:
+            type: integer
+          example: 101
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags: [Tên module]
+      operationId: deleteItem
+      summary: Xóa một mục
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Đã xóa (không có nội dung trả về).
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # ---------- 4. Upload file (multipart) ----------
+  /items/{id}/attachments:
+    post:
+      tags: [Tên module]
+      operationId: uploadItemAttachment
+      summary: Tải file đính kèm
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:        # gửi file thì dùng multipart/form-data
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary      # binary = file
+                  description: jpg, png hoặc pdf, tối đa 5MB.
+                caption:
+                  type: string
+      responses:
+        '201':
+          description: Đã tải lên.
+        '422':
+          description: File sai định dạng hoặc quá lớn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  # ---------- 5. Endpoint công khai (không cần đăng nhập) ----------
+  /items/public:
+    get:
+      tags: [Tên module]
+      operationId: listPublicItems
+      summary: Danh sách công khai
+      security: []                    # [] = không cần token (ghi đè mặc định ở đầu file)
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+
+  # ---------- 6. Endpoint cũ, sắp bỏ ----------
+  /items/search:
+    get:
+      tags: [Tên module]
+      operationId: searchItemsLegacy
+      summary: Tìm mục (cũ)
+      deprecated: true                # hiển thị nhãn "Deprecated"
+      description: |
+        **Sắp ngừng hỗ trợ.** Dùng `GET /items?status=` thay thế.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công.

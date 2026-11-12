@@ -1,0 +1,334 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Người đi cùng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Người đi cùng** của API 365home-cms — 4 endpoint.
+
+    - `GET /admin/customers/{customer_id}/companions` — Danh sách người đi cùng (thuộc khách hàng)
+    - `POST /admin/customers/{customer_id}/companions` — Tạo người đi cùng (thuộc khách hàng)
+    - `POST /admin/customers/{customer_id}/companions/{id}` — Cập nhật người đi cùng (thuộc khách hàng)
+    - `DELETE /admin/customers/{customer_id}/companions/{id}` — Xóa người đi cùng (thuộc khách hàng)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Người đi cùng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/customers/{customer_id}/companions:
+    get:
+      tags:
+      - Homestay Admin · Người đi cùng
+      operationId: getAdminCustomersByCustomerIdCompanions
+      summary: Danh sách người đi cùng (thuộc khách hàng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách hàng.
+      x-route-name: api.admin.customers.companions.index
+    post:
+      tags:
+      - Homestay Admin · Người đi cùng
+      operationId: postAdminCustomersByCustomerIdCompanions
+      summary: Tạo người đi cùng (thuộc khách hàng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                companions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      cccd_front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      cccd_back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      qr_image:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      full_name:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                      cccd:
+                        type: string
+                        maxLength: 20
+                        nullable: true
+                      dob:
+                        type: string
+                        maxLength: 20
+                        nullable: true
+                      gender:
+                        type: string
+                        maxLength: 20
+                        nullable: true
+                      address:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                  minItems: 1
+              required:
+              - companions
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  companions:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách hàng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.customers.companions.store
+  /admin/customers/{customer_id}/companions/{id}:
+    post:
+      tags:
+      - Homestay Admin · Người đi cùng
+      operationId: postAdminCustomersByCustomerIdCompanionsById
+      summary: Cập nhật người đi cùng (thuộc khách hàng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                cccd_front:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_back:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+                cccd_qr_image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  companion: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách hàng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.customers.companions.update
+    delete:
+      tags:
+      - Homestay Admin · Người đi cùng
+      operationId: deleteAdminCustomersByCustomerIdCompanionsById
+      summary: Xóa người đi cùng (thuộc khách hàng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách hàng.
+      x-route-name: api.admin.customers.companions.destroy

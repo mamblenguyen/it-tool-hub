@@ -1,0 +1,267 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Bộ sưu tập & thẻ cào
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Bộ sưu tập & thẻ cào** của API 365home-cms — 5 endpoint.
+
+    - `GET /games/collections` — Danh sách bộ sưu tập
+    - `GET /games/collections/{id}` — Chi tiết bộ sưu tập
+    - `POST /games/collections/{id}/redeem` — Đổi thưởng bộ sưu tập
+    - `GET /games/scratch-cards` — Danh sách thẻ cào
+    - `POST /games/scratch-cards/{id}/scratch` — Tạo scratch (thuộc thẻ cào)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Bộ sưu tập & thẻ cào
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /games/collections:
+    get:
+      tags:
+      - Homestay Client · Bộ sưu tập & thẻ cào
+      operationId: getGamesCollections
+      summary: Danh sách bộ sưu tập
+      description: '- Giới hạn 60 request / 1 phút.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.games.collections.index
+  /games/collections/{id}:
+    get:
+      tags:
+      - Homestay Client · Bộ sưu tập & thẻ cào
+      operationId: getGamesCollectionsById
+      summary: Chi tiết bộ sưu tập
+      description: '- Giới hạn 60 request / 1 phút.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chiến dịch không tồn tại.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.games.collections.show
+  /games/collections/{id}/redeem:
+    post:
+      tags:
+      - Homestay Client · Bộ sưu tập & thẻ cào
+      operationId: postGamesCollectionsByIdRedeem
+      summary: Đổi thưởng bộ sưu tập
+      description: |-
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+                  already_claimed: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chiến dịch không tồn tại.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.games.collections.redeem
+  /games/scratch-cards:
+    get:
+      tags:
+      - Homestay Client · Bộ sưu tập & thẻ cào
+      operationId: getGamesScratchCards
+      summary: Danh sách thẻ cào
+      description: |-
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - available
+          - scratched
+          - expired
+          - voided
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      total: {}
+                  available_count: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.games.scratch-cards.index
+  /games/scratch-cards/{id}/scratch:
+    post:
+      tags:
+      - Homestay Client · Bộ sưu tập & thẻ cào
+      operationId: postGamesScratchCardsByIdScratch
+      summary: Tạo scratch (thuộc thẻ cào)
+      description: |-
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status: {}
+                      scratched_at: {}
+                      already_claimed: {}
+                      reward: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Thẻ cào không tồn tại.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.games.scratch-cards.scratch

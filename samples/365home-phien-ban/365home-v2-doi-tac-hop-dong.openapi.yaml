@@ -1,0 +1,4828 @@
+# =====================================================================================
+# 365 HOME API · v2.0.0 — CẬP NHẬT MODULE "ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ" (05/11/2026)
+# -------------------------------------------------------------------------------------
+# Import SAU file 365home-v1-ban-dau.openapi.yaml, cách "Thêm mới và cập nhật endpoint trùng".
+# Hệ thống so khớp METHOD + PATH với bản đang có:
+#   • 27 endpoint đã có (đối tác, giấy tờ pháp lý, hợp đồng) → nội dung khác → phiên bản v2.0.0,
+#     bản v1.0.0 được giữ lại. Dropdown đầu sidebar: "Latest · v2.0.0" / "Version 1 · v1.0.0".
+#   • 4 endpoint link chia sẻ hợp đồng (share-links) chưa có → nhãn "Mới", v2.0.0, vào CÙNG module.
+# Quy tắc của file:
+#   • info.version: 2.0.0 (phải lớn hơn bản đang có, nếu không hệ thống tự tăng thành 1.0.1…).
+#   • tag = đúng tên module trong file gốc, nếu khác sẽ tạo module mới.
+#   • x-changes: ghi chú thay đổi cho FE (lấy từ mục "Thay đổi ngày 05/11/2026" của từng endpoint);
+#     hệ thống còn tự liệt kê thay đổi field / tham số / response và đánh dấu Breaking.
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: 365 HOME API — Hồ sơ đối tác Super Admin tạo & link chia sẻ hợp đồng
+  version: 2.0.0
+  description: |-
+    Các endpoint thay đổi / bổ sung ngày **05/11/2026**:
+
+    1. **Bỏ bước duyệt** với hồ sơ đối tác Homestay do **Super Admin tạo trực tiếp** (endpoint đã có, đổi hành vi) — field mới `review_exempt`.
+    2. **Link chia sẻ hợp đồng** kiểu Google Drive (endpoint mới) — tạo, danh sách, nhật ký, thu hồi.
+
+    ### FE cần cập nhật
+    | # | Thay đổi | Client cần làm |
+    |---|---|---|
+    | 1 | Homestay do Super Admin tạo (`POST /admin/partners`) được duyệt ngay: `verification_status = "approved"`, `review_exempt = true`. | Khi `review_exempt = true`: ẩn Gửi duyệt, Duyệt giấy tờ, Phê duyệt / Từ chối hồ sơ; cho tạo hợp đồng ngay. |
+    | 2 | `review_exempt` có trong mọi response dữ liệu đối tác và `verification.review_exempt` của API giấy tờ. | Đọc field để chọn giao diện. |
+    | 3 | Hồ sơ `review_exempt`: giấy tờ Super Admin thêm/sửa được duyệt ngay; sửa / xoá được cả giấy đã duyệt; giấy tờ không bắt buộc. | Không khoá nút Sửa / Xoá theo trạng thái. |
+    | 4 | `approve-dossier` / `reject-dossier` trả `422` với hồ sơ `review_exempt`. | Ẩn 2 nút; ngừng hợp tác dùng Tạm dừng hồ sơ. |
+    | 4b | Endpoint hợp đồng (`…/contract`, `…/contract/send`, ký nền tảng, ký hộ đối tác, xác nhận ký tay) dùng được **ngay** với hồ sơ `review_exempt`; `can_create_contract` / `can_platform_sign` / `can_confirm_hand_signed` = `true`. | Bật nút Tạo hợp đồng / Ký theo các cờ `can_*` như cũ. |
+    | 5 | Mới: 4 endpoint link chia sẻ hợp đồng. | Thêm khu "Chia sẻ link" ở màn hình hợp đồng; mở `url` của link bằng trình duyệt. |
+    | 6 | Hồ sơ đăng ký trên website, hồ sơ tạo trước 05/11/2026 và MiniHouse **không đổi** (`review_exempt = false`). | Không cần làm gì. |
+
+    **Xác thực:** `POST /admin/login` (email + mật khẩu) → dùng `token` làm Bearer. Super Admin có thể gửi thêm header `X-Partner-Id`.
+
+    Badge: `[SUPER_ADMIN]` chỉ Super Admin · `[CHỦ_ĐỐI_TÁC]` tài khoản thuộc đúng đối tác `{partner}`. Mục **"Thay đổi ngày 05/11/2026"** trong từng endpoint ghi rõ điểm khác so với trước.
+
+    **Người nhận link** mở `url` trả về (dạng `https://365home.vn/hop-dong/chia-se/{token}`) bằng trình duyệt: trang tải không cần đăng nhập, có nút Xem / Tải xuống, nhập mật khẩu nếu link có đặt; link đã thu hồi / hết hạn / hết lượt tải báo HTTP 410. Mỗi lần mở / xem / tải được ghi vào nhật ký.
+servers:
+- url: https://365home.vn/api
+  description: Production (tiền tố /api)
+- url: https://365home-cms.test/api
+  description: Local (Laravel Herd)
+tags:
+- name: 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+  description: 'ADMIN — Đối tác, hợp đồng & gói dịch vụ (Đối tác & nội bộ).'
+paths:
+  /admin/partners:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartners
+      x-changes:
+      - "`verification_status` khi tạo: `pending` → `approved` (Homestay, Super Admin)."
+      - "Field mới `review_exempt` (`true`)."
+      - "`verification.required = 0`, `verification.ready = true`."
+      summary: '[SUPER_ADMIN] Tạo đối tác — Homestay do Super Admin tạo được duyệt ngay'
+      description: |-
+        ### Mục đích
+        Tạo hồ sơ đối tác. Từ 05/11/2026, hồ sơ **Homestay** do Super Admin tạo trực tiếp **không cần bước duyệt**.
+
+        ### Endpoint
+        `POST /admin/partners`
+
+        ### Thay đổi ngày 05/11/2026
+        - `verification_status` khi tạo: `pending` → **`approved`** (Homestay, Super Admin).
+        - Field mới **`review_exempt`** (`true`).
+        - `verification.required = 0`, `verification.ready = true`.
+
+        ### Mô tả nghiệp vụ
+        Đối tác được tạo ở trạng thái đã duyệt, tạo hợp đồng được ngay. Hồ sơ đăng ký qua trang "Đăng ký hợp tác với 365 HOME" và hồ sơ tạo trước ngày 05/11/2026 giữ luồng duyệt cũ (`review_exempt = false`). `POST /admin/minihouse/partners` (MiniHouse) không đổi.
+
+        | Hành vi | Hồ sơ thường | Hồ sơ `review_exempt` |
+        |---|---|---|
+        | Trạng thái khi tạo | `pending` | `approved` (tài khoản đối tác đăng nhập được) |
+        | Giấy tờ để tạo hợp đồng | Bắt buộc, phải được duyệt | Không bắt buộc |
+        | Giấy tờ Super Admin thêm | Nháp → gửi duyệt → duyệt | Duyệt ngay |
+        | Phê duyệt / từ chối hồ sơ | Có | Không — API trả `422` |
+        | Tạm dừng / mở lại | Có | Có |
+        | Tạo, gửi, ký hợp đồng | Sau khi duyệt | Ngay — các bước ký không đổi |
+
+        Lịch sử trạng thái (`GET /admin/partners/{partner}/status-logs`) ghi: "Super Admin tạo hồ sơ đối tác qua API — không cần duyệt."
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        Body JSON **không đổi** (xem schema). Bắt buộc `legal_name`.
+
+        ### Kết quả
+        Mã phản hồi: `201`, `401`, `403`, `422`. Response có thêm `review_exempt`; `verification_status = "approved"`; `verification.ready = true`, `verification.required = 0`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legal_name:
+                  type: string
+                  maxLength: 255
+                  description: Legal name
+                common_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Common name
+                manual_contract_no:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Manual contract no
+                tax_code:
+                  type: string
+                  nullable: true
+                  description: Mã số thuế (theo mẫu `/^(\d{10}(-?\d{3})?|\d{12})$/`)
+                phone:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  description: Số điện thoại
+                email:
+                  type: string
+                  nullable: true
+                  format: email
+                  maxLength: 255
+                  description: Email
+                address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa chỉ
+                province_code:
+                  type: integer
+                  nullable: true
+                  description: Province code (phải tồn tại trong `provinces`)
+                representative_name:
+                  type: string
+                  maxLength: 255
+                  description: Representative name
+                representative_dob:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Representative dob
+                representative_id_number:
+                  type: string
+                  nullable: true
+                  description: Representative id number (theo mẫu `/^[A-Za-z0-9]{6,20}$/`)
+                representative_position:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Representative position
+                representative_id_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Representative id issued at (≤ `today`)
+                representative_id_issued_place:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Representative id issued place
+                representative_phone_secondary:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  description: Representative phone secondary
+                business_license_date:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Business license date (≤ `today`)
+                business_license_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Business license issuer
+                contract_type:
+                  type: string
+                  nullable: true
+                  enum:
+                  - e_contract
+                  - paper
+                  description: Contract type
+                contract_code:
+                  type: string
+                  nullable: true
+                  maxLength: 50
+                  description: Contract code
+                contract_expires_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Contract expires at (> `today`)
+                commission_rate:
+                  type: string
+                  nullable: true
+                  maxLength: 50
+                  description: Commission rate
+                cancellation_policy:
+                  type: string
+                  nullable: true
+                  maxLength: 5000
+                  description: Cancellation policy
+                count_in_platform_stats:
+                  type: boolean
+                  description: Count in platform stats
+                plan_id:
+                  type: integer
+                  nullable: true
+                  description: Mã gói dịch vụ (phải tồn tại trong `subscription_plans`)
+            example:
+              legal_name: Nguyễn Văn A
+              common_name: Nguyễn Văn A
+              manual_contract_no: string
+              tax_code: ABC123
+              phone: 0901234567
+              email: khach@example.com
+              address: 12 Trần Phú, Đà Lạt
+              province_code: 1
+              representative_name: Nguyễn Văn A
+              representative_dob: '2026-11-10'
+              representative_id_number: 079090001234
+              representative_position: string
+              representative_id_issued_at: '2026-11-10'
+              representative_id_issued_place: string
+              representative_phone_secondary: 0901234567
+              business_license_date: '2026-11-10'
+              business_license_issuer: string
+              contract_type: e_contract
+              contract_code: ABC123
+              contract_expires_at: '2026-11-10'
+              commission_rate: string
+              cancellation_policy: string
+              count_in_platform_stats: true
+              plan_id: 1
+      responses:
+        '201':
+          description: Đã tạo đối tác (ví dụ là response thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Partner'
+              example:
+                message: Đã tạo đối tác.
+                data:
+                  subscription: null
+                  id: a32647a6-29a6-4de2-a1b6-d419a6e58763
+                  partner_type: homestay
+                  legal_name: CÔNG TY TNHH DU LỊCH HOA SEN
+                  common_name: null
+                  manual_contract_no: null
+                  tax_code: '1801234567'
+                  phone: 0912345678
+                  email: hoasen@example.com
+                  address: null
+                  representative_name: Trần Văn Nam
+                  representative_dob: null
+                  representative_position: null
+                  representative_id_number: null
+                  representative_id_issued_at: null
+                  representative_id_issued_place: null
+                  business_license_date: null
+                  business_license_issuer: null
+                  verification_status: approved
+                  contract_code: null
+                  contract_type: null
+                  contract_status: draft
+                  contract_signed_at: null
+                  contract_expires_at: null
+                  commission_rate: '20'
+                  count_in_platform_stats: null
+                  province_code: null
+                  province_name: null
+                  fee_free_until: null
+                  fee_free_active: false
+                  review_exempt: true
+                  verification:
+                    ready: true
+                    approved: 0
+                    required: 0
+                    problems: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường legal name là bắt buộc.
+                errors:
+                  legal_name:
+                  - Trường legal name là bắt buộc.
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartners
+      x-changes:
+      - "Field mới `review_exempt` trong mỗi phần tử `data[]`."
+      summary: '[SUPER_ADMIN] Danh sách đối tác — thêm field review_exempt'
+      description: |-
+        ### Mục đích
+        Danh sách đối tác (phân trang). Mỗi phần tử có thêm `review_exempt`.
+
+        ### Endpoint
+        `GET /admin/partners`
+
+        ### Thay đổi ngày 05/11/2026
+        - Field mới **`review_exempt`** trong mỗi phần tử `data[]`.
+
+        ### Mô tả nghiệp vụ
+        Field `review_exempt` được thêm vào **mọi** response trả dữ liệu đối tác: danh sách, chi tiết, cập nhật (`PUT/PATCH /admin/partners/{partner}`), tạm dừng (`POST …/suspend`), mở lại (`POST …/reactivate`). Client dùng field này để chọn giao diện có hay không có bước duyệt.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        query `per_page` (mặc định 20, tối đa 100) — không đổi.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`. Phân trang chuẩn Laravel (`data`, `links`, `meta`…).
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          nullable: true
+        description: Số bản ghi mỗi trang
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Danh sách đối tác.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Partner'
+                  current_page:
+                    type: integer
+                  per_page:
+                    type: integer
+                  total:
+                    type: integer
+                additionalProperties: true
+              example:
+                current_page: 1
+                data:
+                - subscription: null
+                  id: a32647a6-29a6-4de2-a1b6-d419a6e58763
+                  partner_type: homestay
+                  legal_name: CÔNG TY TNHH DU LỊCH HOA SEN
+                  common_name: null
+                  manual_contract_no: null
+                  tax_code: '1801234567'
+                  phone: 0912345678
+                  email: hoasen@example.com
+                  address: null
+                  representative_name: Trần Văn Nam
+                  representative_dob: null
+                  representative_position: null
+                  representative_id_number: null
+                  representative_id_issued_at: null
+                  representative_id_issued_place: null
+                  business_license_date: null
+                  business_license_issuer: null
+                  verification_status: approved
+                  contract_code: null
+                  contract_type: null
+                  contract_status: draft
+                  contract_signed_at: null
+                  contract_expires_at: null
+                  commission_rate: '20'
+                  count_in_platform_stats: null
+                  province_code: null
+                  province_name: null
+                  fee_free_until: null
+                  fee_free_active: false
+                  review_exempt: true
+                  verification:
+                    ready: true
+                    approved: 0
+                    required: 0
+                    problems: []
+                per_page: 20
+                total: 1
+                …: các khoá phân trang khác của Laravel
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/partners/{partner}:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartner
+      x-changes:
+      - "Field mới `review_exempt`."
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Chi tiết đối tác — thêm field review_exempt'
+      description: |-
+        ### Mục đích
+        Chi tiết một đối tác, có thêm `review_exempt`.
+
+        ### Endpoint
+        `GET /admin/partners/{partner}`
+
+        ### Thay đổi ngày 05/11/2026
+        - Field mới **`review_exempt`**.
+
+        ### Mô tả nghiệp vụ
+        Như trước, bổ sung `review_exempt`. Với hồ sơ `review_exempt = true`: ẩn các nút Gửi duyệt, Duyệt giấy tờ, Phê duyệt hồ sơ, Từ chối hồ sơ; cho tạo hợp đồng ngay.
+
+        ### Tài khoản và phân quyền
+        Super Admin, hoặc chủ đối tác xem đối tác của mình.
+
+        ### Dữ liệu đầu vào
+        path `partner` (uuid).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`.
+      security:
+      - partnerAdminAuth: []
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Chi tiết đối tác.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Partner'
+              example:
+                data:
+                  subscription: null
+                  id: a32647a6-29a6-4de2-a1b6-d419a6e58763
+                  partner_type: homestay
+                  legal_name: CÔNG TY TNHH DU LỊCH HOA SEN
+                  common_name: null
+                  manual_contract_no: null
+                  tax_code: '1801234567'
+                  phone: 0912345678
+                  email: hoasen@example.com
+                  address: null
+                  representative_name: Trần Văn Nam
+                  representative_dob: null
+                  representative_position: null
+                  representative_id_number: null
+                  representative_id_issued_at: null
+                  representative_id_issued_place: null
+                  business_license_date: null
+                  business_license_issuer: null
+                  verification_status: approved
+                  contract_code: null
+                  contract_type: null
+                  contract_status: draft
+                  contract_signed_at: null
+                  contract_expires_at: null
+                  commission_rate: '20'
+                  count_in_platform_stats: null
+                  province_code: null
+                  province_name: null
+                  fee_free_until: null
+                  fee_free_active: false
+                  review_exempt: true
+                  verification:
+                    ready: true
+                    approved: 0
+                    required: 0
+                    problems: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Không tìm thấy đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Not Found
+    put:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: putAdminPartnersByPartner
+      x-changes:
+      - "Field mới `review_exempt` trong `data`."
+      summary: '[SUPER_ADMIN] Cập nhật đối tác (PUT) — response thêm review_exempt'
+      description: |-
+        ### Mục đích
+        Cập nhật thông tin đối tác (gửi trường nào sửa trường đó).
+
+        ### Endpoint
+        `PUT /admin/partners/{partner}`
+
+        ### Thay đổi ngày 05/11/2026
+        - Field mới **`review_exempt`** trong `data`.
+
+        ### Mô tả nghiệp vụ
+        Tham số **không đổi**. Cập nhật không làm thay đổi `review_exempt` (chỉ đặt lúc tạo). Hồ sơ `review_exempt` sửa thông tin hợp đồng (hoa hồng, người đại diện…) xong là tạo được hợp đồng, không cần duyệt lại.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        Body JSON — xem schema (không đổi).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legal_name:
+                  type: string
+                  maxLength: 255
+                  description: Legal name
+                common_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Common name
+                manual_contract_no:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Manual contract no
+                tax_code:
+                  type: string
+                  nullable: true
+                  description: Mã số thuế (theo mẫu `/^(\d{10}(-?\d{3})?|\d{12})$/`)
+                phone:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  description: Số điện thoại
+                email:
+                  type: string
+                  nullable: true
+                  format: email
+                  maxLength: 255
+                  description: Email
+                address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa chỉ
+                province_code:
+                  type: integer
+                  nullable: true
+                  description: Province code (phải tồn tại trong `provinces`)
+                representative_name:
+                  type: string
+                  maxLength: 255
+                  description: Representative name
+                representative_dob:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Representative dob
+                representative_id_number:
+                  type: string
+                  nullable: true
+                  description: Representative id number (theo mẫu `/^[A-Za-z0-9]{6,20}$/`)
+                representative_position:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Representative position
+                representative_id_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Representative id issued at (≤ `today`)
+                representative_id_issued_place:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Representative id issued place
+                representative_phone_secondary:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  description: Representative phone secondary
+                business_license_date:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Business license date (≤ `today`)
+                business_license_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Business license issuer
+                contract_type:
+                  type: string
+                  nullable: true
+                  enum:
+                  - e_contract
+                  - paper
+                  description: Contract type
+                contract_code:
+                  type: string
+                  nullable: true
+                  maxLength: 50
+                  description: Contract code
+                contract_expires_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Contract expires at (> `today`)
+                commission_rate:
+                  type: string
+                  nullable: true
+                  maxLength: 50
+                  description: Commission rate
+                cancellation_policy:
+                  type: string
+                  nullable: true
+                  maxLength: 5000
+                  description: Cancellation policy
+                count_in_platform_stats:
+                  type: boolean
+                  description: Count in platform stats
+            example:
+              legal_name: Nguyễn Văn A
+              common_name: Nguyễn Văn A
+              manual_contract_no: string
+              tax_code: ABC123
+              phone: 0901234567
+              email: khach@example.com
+              address: 12 Trần Phú, Đà Lạt
+              province_code: 1
+              representative_name: Nguyễn Văn A
+              representative_dob: '2026-11-10'
+              representative_id_number: 079090001234
+              representative_position: string
+              representative_id_issued_at: '2026-11-10'
+              representative_id_issued_place: string
+              representative_phone_secondary: 0901234567
+              business_license_date: '2026-11-10'
+              business_license_issuer: string
+              contract_type: e_contract
+              contract_code: ABC123
+              contract_expires_at: '2026-11-10'
+              commission_rate: string
+              cancellation_policy: string
+              count_in_platform_stats: true
+      responses:
+        '200':
+          description: Đã cập nhật (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Partner'
+              example:
+                message: Đã cập nhật đối tác.
+                data:
+                  subscription: null
+                  id: a3265274-5918-467b-a785-f9e6b16a4c14
+                  partner_type: homestay
+                  legal_name: CÔNG TY TNHH DU LỊCH HOA SEN
+                  common_name: null
+                  manual_contract_no: null
+                  tax_code: '1801234567'
+                  phone: 0912345678
+                  email: hoasen@example.com
+                  address: 25 Hai Bà Trưng, Ninh Kiều, Cần Thơ
+                  representative_name: Trần Văn Nam
+                  representative_dob: null
+                  representative_position: null
+                  representative_id_number: null
+                  representative_id_issued_at: null
+                  representative_id_issued_place: null
+                  business_license_date: null
+                  business_license_issuer: null
+                  verification_status: approved
+                  contract_code: null
+                  contract_type: null
+                  contract_status: draft
+                  contract_signed_at: null
+                  contract_expires_at: null
+                  commission_rate: '20'
+                  count_in_platform_stats: true
+                  province_code: null
+                  province_name: null
+                  fee_free_until: null
+                  fee_free_active: false
+                  review_exempt: true
+                  verification:
+                    ready: true
+                    approved: 0
+                    required: 0
+                    problems: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    patch:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: patchAdminPartnersByPartner
+      x-changes:
+      - "Field mới `review_exempt` trong `data`."
+      summary: '[SUPER_ADMIN] Cập nhật đối tác (PATCH) — response thêm review_exempt'
+      description: |-
+        ### Mục đích
+        Cập nhật thông tin đối tác (gửi trường nào sửa trường đó).
+
+        ### Endpoint
+        `PATCH /admin/partners/{partner}`
+
+        ### Thay đổi ngày 05/11/2026
+        - Field mới **`review_exempt`** trong `data`.
+
+        ### Mô tả nghiệp vụ
+        Tham số **không đổi**. Cập nhật không làm thay đổi `review_exempt` (chỉ đặt lúc tạo). Hồ sơ `review_exempt` sửa thông tin hợp đồng (hoa hồng, người đại diện…) xong là tạo được hợp đồng, không cần duyệt lại.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        Body JSON — xem schema (không đổi).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legal_name:
+                  type: string
+                  maxLength: 255
+                  description: Legal name
+                common_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Common name
+                manual_contract_no:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Manual contract no
+                tax_code:
+                  type: string
+                  nullable: true
+                  description: Mã số thuế (theo mẫu `/^(\d{10}(-?\d{3})?|\d{12})$/`)
+                phone:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  description: Số điện thoại
+                email:
+                  type: string
+                  nullable: true
+                  format: email
+                  maxLength: 255
+                  description: Email
+                address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa chỉ
+                province_code:
+                  type: integer
+                  nullable: true
+                  description: Province code (phải tồn tại trong `provinces`)
+                representative_name:
+                  type: string
+                  maxLength: 255
+                  description: Representative name
+                representative_dob:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Representative dob
+                representative_id_number:
+                  type: string
+                  nullable: true
+                  description: Representative id number (theo mẫu `/^[A-Za-z0-9]{6,20}$/`)
+                representative_position:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Representative position
+                representative_id_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Representative id issued at (≤ `today`)
+                representative_id_issued_place:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Representative id issued place
+                representative_phone_secondary:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  description: Representative phone secondary
+                business_license_date:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Business license date (≤ `today`)
+                business_license_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Business license issuer
+                contract_type:
+                  type: string
+                  nullable: true
+                  enum:
+                  - e_contract
+                  - paper
+                  description: Contract type
+                contract_code:
+                  type: string
+                  nullable: true
+                  maxLength: 50
+                  description: Contract code
+                contract_expires_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Contract expires at (> `today`)
+                commission_rate:
+                  type: string
+                  nullable: true
+                  maxLength: 50
+                  description: Commission rate
+                cancellation_policy:
+                  type: string
+                  nullable: true
+                  maxLength: 5000
+                  description: Cancellation policy
+                count_in_platform_stats:
+                  type: boolean
+                  description: Count in platform stats
+            example:
+              legal_name: Nguyễn Văn A
+              common_name: Nguyễn Văn A
+              manual_contract_no: string
+              tax_code: ABC123
+              phone: 0901234567
+              email: khach@example.com
+              address: 12 Trần Phú, Đà Lạt
+              province_code: 1
+              representative_name: Nguyễn Văn A
+              representative_dob: '2026-11-10'
+              representative_id_number: 079090001234
+              representative_position: string
+              representative_id_issued_at: '2026-11-10'
+              representative_id_issued_place: string
+              representative_phone_secondary: 0901234567
+              business_license_date: '2026-11-10'
+              business_license_issuer: string
+              contract_type: e_contract
+              contract_code: ABC123
+              contract_expires_at: '2026-11-10'
+              commission_rate: string
+              cancellation_policy: string
+              count_in_platform_stats: true
+      responses:
+        '200':
+          description: Đã cập nhật (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Partner'
+              example:
+                message: Đã cập nhật đối tác.
+                data:
+                  subscription: null
+                  id: a3265274-5918-467b-a785-f9e6b16a4c14
+                  partner_type: homestay
+                  legal_name: CÔNG TY TNHH DU LỊCH HOA SEN
+                  common_name: null
+                  manual_contract_no: null
+                  tax_code: '1801234567'
+                  phone: 0912345678
+                  email: hoasen@example.com
+                  address: 25 Hai Bà Trưng, Ninh Kiều, Cần Thơ
+                  representative_name: Trần Văn Nam
+                  representative_dob: null
+                  representative_position: null
+                  representative_id_number: null
+                  representative_id_issued_at: null
+                  representative_id_issued_place: null
+                  business_license_date: null
+                  business_license_issuer: null
+                  verification_status: approved
+                  contract_code: null
+                  contract_type: null
+                  contract_status: draft
+                  contract_signed_at: null
+                  contract_expires_at: null
+                  commission_rate: '20'
+                  count_in_platform_stats: true
+                  province_code: null
+                  province_name: null
+                  fee_free_until: null
+                  fee_free_active: false
+                  review_exempt: true
+                  verification:
+                    ready: true
+                    approved: 0
+                    required: 0
+                    problems: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /admin/partners/{partner}/legal-documents:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartnerLegalDocuments
+      x-changes:
+      - "Field mới `verification.review_exempt`."
+      - "Hồ sơ `review_exempt`: giấy tờ không bắt buộc (`readiness.required = 0`)."
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Danh sách giấy tờ pháp lý — verification.review_exempt'
+      description: |-
+        ### Mục đích
+        Danh sách giấy tờ pháp lý của đối tác và khối trạng thái `verification`.
+
+        ### Endpoint
+        `GET /admin/partners/{partner}/legal-documents`
+
+        ### Thay đổi ngày 05/11/2026
+        - Field mới **`verification.review_exempt`**.
+        - Hồ sơ `review_exempt`: giấy tờ không bắt buộc (`readiness.required = 0`).
+
+        ### Mô tả nghiệp vụ
+        Khối `verification` có thêm `review_exempt`. Với hồ sơ `review_exempt = true`: `readiness.ready = true`, `readiness.required = 0`, `readiness.problems = []`, `can_create_contract = true` ngay sau khi tạo.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị. Super Admin, hoặc chủ đối tác với hồ sơ của mình (như trước). Hành vi "duyệt ngay" chỉ áp dụng khi **Super Admin** thao tác trên hồ sơ `review_exempt = true`.
+
+        ### Dữ liệu đầu vào
+        path `partner`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`.
+      security:
+      - partnerAdminAuth: []
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Danh sách giấy tờ.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LegalDocument'
+                  verification:
+                    $ref: '#/components/schemas/LegalVerification'
+                  document_types:
+                    type: object
+                    additionalProperties:
+                      type: string
+                    description: Mã loại → tên loại giấy tờ (không đổi)
+                  document_forms:
+                    type: object
+                    description: Bộ ô nhập riêng theo loại (không đổi)
+              example:
+                data:
+                - id: a32647a6-354e-4cee-a27b-9bfb8cd5486e
+                  partner_id: a32647a6-29a6-4de2-a1b6-d419a6e58763
+                  building_id: null
+                  building: null
+                  type: tax_registration
+                  type_label: Giấy đăng ký thuế
+                  name: null
+                  document_number: '1801234567'
+                  issuer: Chi cục Thuế Ninh Kiều
+                  issued_at: '2024-03-01'
+                  expires_at: null
+                  fields: []
+                  fire_safety_stage: null
+                  is_expired: false
+                  is_required: false
+                  status: approved
+                  status_label: Đã duyệt
+                  review_note: null
+                  submitted_at: '2026-11-05T10:07:41+07:00'
+                  reviewed_at: '2026-11-05T10:07:41+07:00'
+                  reviewed_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    name: ADMIN 365 HOME
+                  file:
+                    name: dang-ky-thue.pdf
+                    mime_type: application/pdf
+                    size: 44
+                    download_url: https://365home.vn/api/admin/partners/a32647a6-29a6-4de2-a1b6-d419a6e58763/legal-documents/a32647a6-354e-4cee-a27b-9bfb8cd5486e/download
+                  needs_back_side: false
+                  file_back: null
+                  created_at: '2026-11-05T10:07:41+07:00'
+                  updated_at: '2026-11-05T10:07:41+07:00'
+                verification:
+                  status: approved
+                  review_exempt: true
+                  submitted_at: null
+                  verified_at: '2026-11-05T10:07:41+07:00'
+                  readiness:
+                    ready: true
+                    approved: 1
+                    required: 0
+                    problems: []
+                  can_create_contract: true
+                document_types:
+                  business_license: Giấy chứng nhận đăng ký kinh doanh
+                  …: …
+                document_forms:
+                  …: không đổi
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Không dùng hồ sơ pháp lý.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hồ sơ pháp lý/hợp đồng đối tác (mua gói để sử dụng).
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerLegalDocuments
+      x-changes:
+      - "Hồ sơ `review_exempt` + Super Admin: `status` trả về `approved` thay vì `draft`."
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Thêm giấy tờ — hồ sơ review_exempt được duyệt ngay'
+      description: |-
+        ### Mục đích
+        Thêm một giấy tờ pháp lý (multipart).
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/legal-documents`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt` + Super Admin: `status` trả về **`approved`** thay vì `draft`.
+
+        ### Mô tả nghiệp vụ
+        Tham số **không đổi**. Super Admin thêm giấy tờ cho hồ sơ `review_exempt = true` → giấy tờ ở trạng thái `approved` ngay; `reviewed_at`, `reviewed_by` = người thêm. Chủ đối tác tự thêm vẫn là `draft` như cũ (không ảnh hưởng điều kiện tạo hợp đồng của hồ sơ `review_exempt`).
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị. Super Admin, hoặc chủ đối tác với hồ sơ của mình (như trước). Hành vi "duyệt ngay" chỉ áp dụng khi **Super Admin** thao tác trên hồ sơ `review_exempt = true`.
+
+        ### Dữ liệu đầu vào
+        multipart/form-data — xem schema (không đổi).
+
+        ### Kết quả
+        Mã phản hồi: `201`, `401`, `403`, `404`, `422`.
+      security:
+      - partnerAdminAuth: []
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  description: 'Loại giấy tờ: `business_license` Giấy phép kinh doanh · `citizen_id` Căn cước công dân (CCCD) · `security_order` Giấy chứng nhận an ninh, trật tự · `fire_safety` Hồ sơ phòng
+                    cháy chữa cháy · `tax_registration` Giấy đăng ký thuế · `accommodation_license` Giấy phép/công nhận cơ sở lưu trú · `signing_authorization` Giấy ủy quyền người ký · `property_ownership_or_use`
+                    Giấy tờ sở hữu hoặc quyền khai thác tòa nhà · `other` Giấy tờ khác'
+                  enum:
+                  - business_license
+                  - citizen_id
+                  - security_order
+                  - fire_safety
+                  - tax_registration
+                  - accommodation_license
+                  - signing_authorization
+                  - property_ownership_or_use
+                  - other
+                building_id:
+                  type: integer
+                  nullable: true
+                  description: Mã toà nhà (phải tồn tại trong `categories`)
+                name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Tên
+                document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Document number
+                issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Issuer
+                issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Issued at
+                expires_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Expires at (≥ `issued_at`)
+                is_required:
+                  type: boolean
+                  description: Có required hay không
+                file:
+                  type: string
+                  format: binary
+                  description: 'Tệp giấy tờ (PDF/JPG/PNG/WEBP, tối đa 10 MB). Với CCCD: ảnh MẶT TRƯỚC.'
+                file_back:
+                  type: string
+                  format: binary
+                  description: 'CCCD: ảnh MẶT SAU (JPG/PNG/WEBP, tối đa 10 MB). Thêm mới CCCD phải đủ 2 mặt; ảnh phải đọc được mã QR.'
+                dkkd_business_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Tên doanh nghiệp/hộ kinh doanh — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Mã số doanh nghiệp — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay.
+                dkkd_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp/cơ quan cấp — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_business_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa chỉ kinh doanh — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_business_lines:
+                  type: string
+                  nullable: true
+                  maxLength: 2000
+                  description: Ngành, nghề kinh doanh — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_legal_representative:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Người đại diện theo pháp luật — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_representative_id_number:
+                  type: string
+                  nullable: true
+                  pattern: ^[0-9]{9}([0-9]{3})?$
+                  description: Số định danh cá nhân — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_phone:
+                  type: string
+                  nullable: true
+                  pattern: ^(0|\+84)[0-9]{9}$
+                  description: Số điện thoại — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                antt_document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Số giấy chứng nhận — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay.
+                antt_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp/cơ quan cấp — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_business_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Tên cơ sở kinh doanh — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_business_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa chỉ kinh doanh — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_responsible_person:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Người chịu trách nhiệm — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_responsible_id_number:
+                  type: string
+                  nullable: true
+                  pattern: ^[0-9]{9}([0-9]{3})?$
+                  description: Số định danh cá nhân/cccd — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                pccc_document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Số văn bản — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay.
+                pccc_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp/cơ quan cấp — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_investor:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Chủ đầu tư/chủ phương tiện — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_representative:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Người đại diện — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_representative_title:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Chức danh — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_site_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa điểm xây dựng / kinh doanh — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                cccd_document_number:
+                  type: string
+                  nullable: true
+                  pattern: ^[0-9]{9}([0-9]{3})?$
+                  description: Số cccd — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_full_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Họ và tên — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_dob:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày sinh — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_gender:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Giới tính — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Nơi thường trú — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+              required:
+              - type
+              - file
+      responses:
+        '201':
+          description: Đã thêm giấy tờ (ví dụ thật, hồ sơ review_exempt).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/LegalDocument'
+              example:
+                message: Đã thêm giấy tờ.
+                data:
+                  id: a32647a6-354e-4cee-a27b-9bfb8cd5486e
+                  partner_id: a32647a6-29a6-4de2-a1b6-d419a6e58763
+                  building_id: null
+                  building: null
+                  type: tax_registration
+                  type_label: Giấy đăng ký thuế
+                  name: null
+                  document_number: '1801234567'
+                  issuer: Cục Thuế TP Cần Thơ
+                  issued_at: '2024-03-01'
+                  expires_at: null
+                  fields: []
+                  fire_safety_stage: null
+                  is_expired: false
+                  is_required: false
+                  status: approved
+                  status_label: Đã duyệt
+                  review_note: null
+                  submitted_at: '2026-11-05T10:07:41+07:00'
+                  reviewed_at: '2026-11-05T10:07:41+07:00'
+                  reviewed_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    name: ADMIN 365 HOME
+                  file:
+                    name: dang-ky-thue.pdf
+                    mime_type: application/pdf
+                    size: 44
+                    download_url: https://365home.vn/api/admin/partners/a32647a6-29a6-4de2-a1b6-d419a6e58763/legal-documents/a32647a6-354e-4cee-a27b-9bfb8cd5486e/download
+                  needs_back_side: false
+                  file_back: null
+                  created_at: '2026-11-05T10:07:41+07:00'
+                  updated_at: '2026-11-05T10:07:41+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường tệp là bắt buộc.
+                errors:
+                  file:
+                  - Trường tệp là bắt buộc.
+  /admin/partners/{partner}/legal-documents/{document}:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerLegalDocumentsByDocument
+      x-changes:
+      - "Hồ sơ `review_exempt` + Super Admin: không còn `409` với giấy tờ đã duyệt / chờ duyệt."
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Sửa giấy tờ — hồ sơ review_exempt sửa được cả giấy đã duyệt'
+      description: |-
+        ### Mục đích
+        Sửa một giấy tờ pháp lý (multipart; gửi trường nào sửa trường đó).
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/legal-documents/{document}`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt` + Super Admin: **không còn `409`** với giấy tờ đã duyệt / chờ duyệt.
+
+        ### Mô tả nghiệp vụ
+        Trước đây sửa giấy tờ `pending_review` / `approved` bị chặn `409`. Nay hồ sơ `review_exempt` + Super Admin sửa được mọi giấy tờ; lưu xong giấy tờ được duyệt lại ngay (`status = approved`). Hồ sơ thường và chủ đối tác: vẫn `409` như cũ.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị. Super Admin, hoặc chủ đối tác với hồ sơ của mình (như trước). Hành vi "duyệt ngay" chỉ áp dụng khi **Super Admin** thao tác trên hồ sơ `review_exempt = true`.
+
+        ### Dữ liệu đầu vào
+        multipart/form-data — xem schema (không đổi).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `409`, `422`.
+      security:
+      - partnerAdminAuth: []
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - name: document
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Văn bản
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  description: 'Loại giấy tờ: `business_license` Giấy phép kinh doanh · `citizen_id` Căn cước công dân (CCCD) · `security_order` Giấy chứng nhận an ninh, trật tự · `fire_safety` Hồ sơ phòng
+                    cháy chữa cháy · `tax_registration` Giấy đăng ký thuế · `accommodation_license` Giấy phép/công nhận cơ sở lưu trú · `signing_authorization` Giấy ủy quyền người ký · `property_ownership_or_use`
+                    Giấy tờ sở hữu hoặc quyền khai thác tòa nhà · `other` Giấy tờ khác'
+                  enum:
+                  - business_license
+                  - citizen_id
+                  - security_order
+                  - fire_safety
+                  - tax_registration
+                  - accommodation_license
+                  - signing_authorization
+                  - property_ownership_or_use
+                  - other
+                building_id:
+                  type: integer
+                  nullable: true
+                  description: Mã toà nhà (phải tồn tại trong `categories`)
+                name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Tên
+                document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Document number
+                issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Issuer
+                issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Issued at
+                expires_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Expires at (≥ `issued_at`)
+                is_required:
+                  type: boolean
+                  description: Có required hay không
+                file:
+                  type: string
+                  format: binary
+                  description: 'Tệp giấy tờ (PDF/JPG/PNG/WEBP, tối đa 10 MB). Với CCCD: ảnh MẶT TRƯỚC.'
+                file_back:
+                  type: string
+                  format: binary
+                  description: 'CCCD: ảnh MẶT SAU (JPG/PNG/WEBP, tối đa 10 MB). Thêm mới CCCD phải đủ 2 mặt; ảnh phải đọc được mã QR.'
+                dkkd_business_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Tên doanh nghiệp/hộ kinh doanh — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Mã số doanh nghiệp — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay.
+                dkkd_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp/cơ quan cấp — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_business_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa chỉ kinh doanh — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_business_lines:
+                  type: string
+                  nullable: true
+                  maxLength: 2000
+                  description: Ngành, nghề kinh doanh — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_legal_representative:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Người đại diện theo pháp luật — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_representative_id_number:
+                  type: string
+                  nullable: true
+                  pattern: ^[0-9]{9}([0-9]{3})?$
+                  description: Số định danh cá nhân — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                dkkd_phone:
+                  type: string
+                  nullable: true
+                  pattern: ^(0|\+84)[0-9]{9}$
+                  description: Số điện thoại — chỉ dùng khi `type = business_license` (Giấy phép kinh doanh); gửi kèm loại khác bị bỏ qua.
+                antt_document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Số giấy chứng nhận — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay.
+                antt_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp/cơ quan cấp — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_business_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Tên cơ sở kinh doanh — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_business_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa chỉ kinh doanh — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_responsible_person:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Người chịu trách nhiệm — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                antt_responsible_id_number:
+                  type: string
+                  nullable: true
+                  pattern: ^[0-9]{9}([0-9]{3})?$
+                  description: Số định danh cá nhân/cccd — chỉ dùng khi `type = security_order` (Giấy chứng nhận an ninh, trật tự); gửi kèm loại khác bị bỏ qua.
+                pccc_document_number:
+                  type: string
+                  nullable: true
+                  maxLength: 100
+                  description: Số văn bản — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay.
+                pccc_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp/cơ quan cấp — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_investor:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Chủ đầu tư/chủ phương tiện — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_representative:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Người đại diện — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_representative_title:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Chức danh — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                pccc_site_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Địa điểm xây dựng / kinh doanh — chỉ dùng khi `type = fire_safety` (Hồ sơ phòng cháy chữa cháy); gửi kèm loại khác bị bỏ qua.
+                cccd_document_number:
+                  type: string
+                  nullable: true
+                  pattern: ^[0-9]{9}([0-9]{3})?$
+                  description: Số cccd — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_full_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Họ và tên — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_dob:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày sinh — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_gender:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Giới tính — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_address:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Nơi thường trú — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_issued_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Ngày cấp — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Không được sau hôm nay. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+                cccd_issuer:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Nơi cấp — chỉ dùng khi `type = citizen_id` (CCCD); gửi kèm loại khác bị bỏ qua. Với CCCD, giá trị đọc từ mã QR trên thẻ ghi đè giá trị gửi lên.
+              required:
+              - type
+              - file
+      responses:
+        '200':
+          description: Đã cập nhật (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/LegalDocument'
+              example:
+                message: Đã cập nhật giấy tờ.
+                data:
+                  id: a32647a6-354e-4cee-a27b-9bfb8cd5486e
+                  partner_id: a32647a6-29a6-4de2-a1b6-d419a6e58763
+                  building_id: null
+                  building: null
+                  type: tax_registration
+                  type_label: Giấy đăng ký thuế
+                  name: null
+                  document_number: '1801234567'
+                  issuer: Chi cục Thuế Ninh Kiều
+                  issued_at: '2024-03-01'
+                  expires_at: null
+                  fields: []
+                  fire_safety_stage: null
+                  is_expired: false
+                  is_required: false
+                  status: approved
+                  status_label: Đã duyệt
+                  review_note: null
+                  submitted_at: '2026-11-05T10:07:41+07:00'
+                  reviewed_at: '2026-11-05T10:07:41+07:00'
+                  reviewed_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    name: ADMIN 365 HOME
+                  file:
+                    name: dang-ky-thue.pdf
+                    mime_type: application/pdf
+                    size: 44
+                    download_url: https://365home.vn/api/admin/partners/a32647a6-29a6-4de2-a1b6-d419a6e58763/legal-documents/a32647a6-354e-4cee-a27b-9bfb8cd5486e/download
+                  needs_back_side: false
+                  file_back: null
+                  created_at: '2026-11-05T10:07:41+07:00'
+                  updated_at: '2026-11-05T10:07:41+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Hồ sơ thường / chủ đối tác sửa giấy tờ đang chờ duyệt hoặc đã duyệt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không thể sửa giấy tờ đang chờ duyệt hoặc đã duyệt. Hãy tạo bản giấy tờ mới.
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    delete:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: deleteAdminPartnersByPartnerLegalDocumentsByDocument
+      x-changes:
+      - "Hồ sơ `review_exempt` + Super Admin: không còn `409` với giấy tờ đã duyệt."
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Xoá giấy tờ — hồ sơ review_exempt xoá được cả giấy đã duyệt'
+      description: |-
+        ### Mục đích
+        Xoá một giấy tờ pháp lý.
+
+        ### Endpoint
+        `DELETE /admin/partners/{partner}/legal-documents/{document}`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt` + Super Admin: **không còn `409`** với giấy tờ đã duyệt.
+
+        ### Mô tả nghiệp vụ
+        Hồ sơ `review_exempt` + Super Admin xoá được mọi giấy tờ (kể cả đã duyệt). Hồ sơ thường và chủ đối tác: chỉ xoá được giấy tờ nháp / bị từ chối / cần bổ sung.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị. Super Admin, hoặc chủ đối tác với hồ sơ của mình (như trước). Hành vi "duyệt ngay" chỉ áp dụng khi **Super Admin** thao tác trên hồ sơ `review_exempt = true`.
+
+        ### Dữ liệu đầu vào
+        path `partner`, `document`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `409`.
+      security:
+      - partnerAdminAuth: []
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - name: document
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Văn bản
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Đã xoá.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đã xóa giấy tờ.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Hồ sơ thường / chủ đối tác xoá giấy tờ đã duyệt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ được xóa giấy tờ nháp, bị từ chối hoặc cần bổ sung.
+  /admin/partners/{partner}/legal-documents/submit:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerLegalDocumentsSubmit
+      x-changes:
+      - "Hồ sơ `review_exempt` + Super Admin: `message` = \"Hồ sơ không cần duyệt — đã duyệt các giấy tờ còn nháp.\"; trạng thái hồ sơ giữ `approved`."
+      - "`verification.review_exempt` trong response."
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Gửi hồ sơ xét duyệt — hồ sơ review_exempt duyệt luôn giấy nháp'
+      description: |-
+        ### Mục đích
+        Gửi các giấy tờ nháp để Super Admin xét duyệt.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/legal-documents/submit`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt` + Super Admin: `message` = "Hồ sơ không cần duyệt — đã duyệt các giấy tờ còn nháp."; trạng thái hồ sơ giữ `approved`.
+        - `verification.review_exempt` trong response.
+
+        ### Mô tả nghiệp vụ
+        Hồ sơ `review_exempt` + Super Admin: không còn bước gửi duyệt — API duyệt luôn các giấy tờ còn nháp (có đủ tệp) và **không** đổi trạng thái hồ sơ. Client không cần gọi API này cho hồ sơ `review_exempt`. Hồ sơ thường: như cũ.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị. Super Admin, hoặc chủ đối tác với hồ sơ của mình (như trước). Hành vi "duyệt ngay" chỉ áp dụng khi **Super Admin** thao tác trên hồ sơ `review_exempt = true`.
+
+        ### Dữ liệu đầu vào
+        path `partner`. Không có body.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - partnerAdminAuth: []
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Kết quả.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  verification:
+                    $ref: '#/components/schemas/LegalVerification'
+              examples:
+                review_exempt:
+                  summary: Hồ sơ Super Admin tạo (ví dụ thật)
+                  value:
+                    message: Hồ sơ không cần duyệt — đã duyệt các giấy tờ còn nháp.
+                    verification:
+                      status: approved
+                      review_exempt: true
+                      submitted_at: null
+                      verified_at: '2026-11-05T10:07:41+07:00'
+                      readiness:
+                        ready: true
+                        approved: 1
+                        required: 0
+                        problems: []
+                      can_create_contract: true
+                thuong:
+                  summary: Hồ sơ thường (không đổi)
+                  value:
+                    message: Đã gửi hồ sơ pháp lý để Super Admin xét duyệt.
+                    verification:
+                      status: pending
+                      review_exempt: false
+                      submitted_at: '2026-11-05T10:20:00+07:00'
+                      verified_at: null
+                      readiness:
+                        ready: false
+                        approved: 0
+                        required: 1
+                        problems:
+                        - Giấy phép kinh doanh chưa được duyệt hoặc đã hết hạn.
+                      can_create_contract: false
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Không có giấy tờ mới để gửi duyệt (hồ sơ thường).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không có giấy tờ mới để gửi duyệt.
+                errors:
+                  documents:
+                  - Không có giấy tờ mới để gửi duyệt.
+  /admin/partners/{partner}/legal-documents/{document}/review:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerLegalDocumentsByDocumentReview
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn chuyển `verification_status` về `pending` khi từ chối / yêu cầu bổ sung giấy tờ."
+      summary: '[SUPER_ADMIN] Xét duyệt từng giấy tờ — hồ sơ review_exempt không bị đưa về chờ duyệt'
+      description: |-
+        ### Mục đích
+        Super Admin duyệt / yêu cầu bổ sung / từ chối một giấy tờ.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/legal-documents/{document}/review`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn chuyển `verification_status` về `pending` khi từ chối / yêu cầu bổ sung giấy tờ.
+
+        ### Mô tả nghiệp vụ
+        Tham số và response **không đổi**. Hồ sơ `review_exempt`: `status = changes_requested | rejected` chỉ đổi trạng thái giấy tờ đó, **không** đưa hồ sơ về `pending` (trước đây có).
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        JSON: `status` (`approved` | `changes_requested` | `rejected`), `review_note` (bắt buộc khi khác `approved`), `is_required` — không đổi.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - name: document
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Văn bản
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - approved
+                  - changes_requested
+                  - rejected
+                  description: Trạng thái
+                review_note:
+                  type: string
+                  nullable: true
+                  maxLength: 2000
+                  description: Review note
+                is_required:
+                  type: boolean
+                  description: Có required hay không
+              required:
+              - status
+            example:
+              status: approved
+              review_note: string
+              is_required: true
+      responses:
+        '200':
+          description: Đã cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/LegalDocument'
+              example:
+                message: Đã cập nhật kết quả xét duyệt.
+                data:
+                  …: giấy tờ sau khi xét duyệt
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /admin/partners/{partner}/legal-documents/approve-dossier:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerLegalDocumentsApproveDossier
+      x-changes:
+      - "Hồ sơ `review_exempt`: `422` \"Hồ sơ do Super Admin tạo không có bước duyệt — dùng \\\"Tạm dừng hồ sơ\\\" nếu cần ngừng hợp tác.\""
+      summary: '[SUPER_ADMIN] Phê duyệt hồ sơ — trả 422 với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Phê duyệt hồ sơ pháp lý của đối tác.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/legal-documents/approve-dossier`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: **`422`** "Hồ sơ do Super Admin tạo không có bước duyệt — dùng \"Tạm dừng hồ sơ\" nếu cần ngừng hợp tác."
+
+        ### Mô tả nghiệp vụ
+        Hồ sơ thường: không đổi. Hồ sơ `review_exempt = true` **không có bước duyệt** → trả `422` (field `status`). Muốn ngừng hợp tác dùng `POST /admin/partners/{partner}/suspend` (không đổi).
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        approve: JSON `note` (tuỳ chọn). reject: JSON `reason` (bắt buộc). Không đổi.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  nullable: true
+                  maxLength: 2000
+                  description: Ghi chú
+            example:
+              note: string
+      responses:
+        '200':
+          description: 'Hồ sơ thường: đã xử lý.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  verification:
+                    $ref: '#/components/schemas/LegalVerification'
+              example:
+                message: Đã phê duyệt hồ sơ pháp lý.
+                verification:
+                  …: trạng thái mới (hồ sơ thường)
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Hồ sơ `review_exempt` (ví dụ thật), hoặc hồ sơ thường chưa đủ điều kiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Hồ sơ do Super Admin tạo không có bước duyệt — dùng "Tạm dừng hồ sơ" nếu cần ngừng hợp tác.
+                errors:
+                  status:
+                  - Hồ sơ do Super Admin tạo không có bước duyệt — dùng "Tạm dừng hồ sơ" nếu cần ngừng hợp tác.
+  /admin/partners/{partner}/legal-documents/reject-dossier:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerLegalDocumentsRejectDossier
+      x-changes:
+      - "Hồ sơ `review_exempt`: `422` \"Hồ sơ do Super Admin tạo không có bước duyệt — dùng \\\"Tạm dừng hồ sơ\\\" nếu cần ngừng hợp tác.\""
+      summary: '[SUPER_ADMIN] Từ chối hồ sơ — trả 422 với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Từ chối hồ sơ pháp lý của đối tác.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/legal-documents/reject-dossier`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: **`422`** "Hồ sơ do Super Admin tạo không có bước duyệt — dùng \"Tạm dừng hồ sơ\" nếu cần ngừng hợp tác."
+
+        ### Mô tả nghiệp vụ
+        Hồ sơ thường: không đổi. Hồ sơ `review_exempt = true` **không có bước duyệt** → trả `422` (field `status`). Muốn ngừng hợp tác dùng `POST /admin/partners/{partner}/suspend` (không đổi).
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        approve: JSON `note` (tuỳ chọn). reject: JSON `reason` (bắt buộc). Không đổi.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 2000
+                  description: Lý do
+              required:
+              - reason
+            example:
+              reason: string
+      responses:
+        '200':
+          description: 'Hồ sơ thường: đã xử lý.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  verification:
+                    $ref: '#/components/schemas/LegalVerification'
+              example:
+                message: Đã từ chối hồ sơ.
+                verification:
+                  …: trạng thái mới (hồ sơ thường)
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Hồ sơ `review_exempt` (ví dụ thật), hoặc hồ sơ thường chưa đủ điều kiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Hồ sơ do Super Admin tạo không có bước duyệt — dùng "Tạm dừng hồ sơ" nếu cần ngừng hợp tác.
+                errors:
+                  status:
+                  - Hồ sơ do Super Admin tạo không có bước duyệt — dùng "Tạm dừng hồ sơ" nếu cần ngừng hợp tác.
+  /admin/partners/{partner}/legal-documents/from-dossier:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerLegalDocumentsFromDossier
+      x-changes:
+      - "Hồ sơ `review_exempt`: giấy tờ vừa tạo có `status = approved`."
+      summary: '[SUPER_ADMIN] Đưa bộ hồ sơ vào giấy tờ — hồ sơ review_exempt được duyệt ngay'
+      description: |-
+        ### Mục đích
+        Quét bộ hồ sơ (GPKD, CCCD 2 mặt, ANTT) và tạo các giấy tờ pháp lý tương ứng.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/legal-documents/from-dossier`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: giấy tờ vừa tạo có `status = approved`.
+
+        ### Mô tả nghiệp vụ
+        Tham số và response **không đổi**. Hồ sơ `review_exempt`: các giấy tờ **vừa tạo** từ bộ hồ sơ được duyệt ngay (`approved`) thay vì `pending_review`. Giấy tờ khác của đối tác không bị ảnh hưởng.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        multipart/form-data: `gpkd`, `cccd_front`, `cccd_back`, `antt` (ít nhất một tệp) — không đổi.
+
+        ### Kết quả
+        Mã phản hồi: `201`, `401`, `403`, `422`, `503`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                gpkd:
+                  type: string
+                  format: binary
+                  description: Gpkd (định dạng pdf,jpg,jpeg,png,webp; tối đa 10240 KB)
+                cccd_front:
+                  type: string
+                  format: binary
+                  description: Cccd front (định dạng jpg,jpeg,png,webp; tối đa 10240 KB)
+                cccd_back:
+                  type: string
+                  format: binary
+                  description: Cccd back (định dạng jpg,jpeg,png,webp; tối đa 10240 KB)
+                antt:
+                  type: string
+                  format: binary
+                  description: Antt (định dạng pdf,jpg,jpeg,png,webp; tối đa 10240 KB)
+      responses:
+        '201':
+          description: Đã tạo giấy tờ.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      created:
+                        type: object
+                        additionalProperties:
+                          type: string
+                        description: Loại giấy tờ → id giấy tờ vừa tạo
+                      skipped:
+                        type: array
+                        items:
+                          type: string
+                      warnings:
+                        type: array
+                        items:
+                          type: string
+              example:
+                message: 2 giấy tờ đã được đưa vào hồ sơ pháp lý.
+                data:
+                  created:
+                    business_license: 9f3c…
+                    citizen_id: 9f3d…
+                  skipped: []
+                  warnings: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          description: Chưa cấu hình quét giấy tờ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chức năng quét giấy tờ chưa được cấu hình (OCR.space). Vui lòng tự nhập thông tin.
+  /admin/partners/{partner}/suspend:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerSuspend
+      x-changes:
+      - "Field mới `review_exempt` trong `data`. Hành vi không đổi."
+      summary: '[SUPER_ADMIN] Tạm dừng hồ sơ — cách ngừng hợp tác với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Tạm dừng hồ sơ đối tác: khoá đối tác, tài khoản đối tác không đăng nhập được.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/suspend`
+
+        ### Thay đổi ngày 05/11/2026
+        - Field mới **`review_exempt`** trong `data`. Hành vi không đổi.
+
+        ### Mô tả nghiệp vụ
+        Hồ sơ `review_exempt` không có "Từ chối hồ sơ" → dùng API này khi cần ngừng hợp tác. `verification_status` → `suspended`. Ghi lịch sử với `note`.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        JSON `note` (tuỳ chọn, tối đa 500 ký tự).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Ghi chú
+            example:
+              note: string
+      responses:
+        '200':
+          description: Đã tạm dừng (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Partner'
+              example:
+                message: Đã tạm dừng hồ sơ.
+                data:
+                  subscription: null
+                  id: a3265274-5918-467b-a785-f9e6b16a4c14
+                  partner_type: homestay
+                  legal_name: CÔNG TY TNHH DU LỊCH HOA SEN
+                  common_name: null
+                  manual_contract_no: null
+                  tax_code: '1801234567'
+                  phone: 0912345678
+                  email: hoasen@example.com
+                  address: 25 Hai Bà Trưng, Ninh Kiều, Cần Thơ
+                  representative_name: Trần Văn Nam
+                  representative_dob: '1985-04-11T17:00:00.000000Z'
+                  representative_position: Giám đốc
+                  representative_id_number: 092090001234
+                  representative_id_issued_at: '2021-08-09T17:00:00.000000Z'
+                  representative_id_issued_place: Cục CS QLHC về TTXH
+                  business_license_date: '2020-01-14T17:00:00.000000Z'
+                  business_license_issuer: Sở KH&ĐT TP Cần Thơ
+                  verification_status: suspended
+                  contract_code: 024/2026/HĐHT-365
+                  contract_type: null
+                  contract_status: pending
+                  contract_signed_at: null
+                  contract_expires_at: null
+                  commission_rate: '20'
+                  count_in_platform_stats: true
+                  province_code: 92
+                  province_name: Thành phố Cần Thơ
+                  fee_free_until: null
+                  fee_free_active: false
+                  review_exempt: true
+                  verification:
+                    ready: true
+                    approved: 0
+                    required: 0
+                    problems: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Đã tạm dừng trước đó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hồ sơ đã ở trạng thái tạm dừng.
+  /admin/partners/{partner}/reactivate:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerReactivate
+      x-changes:
+      - "Field mới `review_exempt` trong `data`. Hành vi không đổi."
+      summary: '[SUPER_ADMIN] Mở lại hồ sơ đang tạm dừng — review_exempt về approved'
+      description: |-
+        ### Mục đích
+        Mở lại hồ sơ đang tạm dừng.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/reactivate`
+
+        ### Thay đổi ngày 05/11/2026
+        - Field mới **`review_exempt`** trong `data`. Hành vi không đổi.
+
+        ### Mô tả nghiệp vụ
+        Hồ sơ trở về trạng thái **ngay trước khi tạm dừng**. Hồ sơ `review_exempt` luôn ở `approved` trước khi tạm dừng nên mở lại là `approved` (tài khoản đối tác đăng nhập lại được).
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        JSON `note` (tuỳ chọn, tối đa 500 ký tự).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                  description: Ghi chú
+            example:
+              note: string
+      responses:
+        '200':
+          description: Đã mở lại (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Partner'
+              example:
+                message: Đã mở lại hồ sơ.
+                data:
+                  subscription: null
+                  id: a3265274-5918-467b-a785-f9e6b16a4c14
+                  partner_type: homestay
+                  legal_name: CÔNG TY TNHH DU LỊCH HOA SEN
+                  common_name: null
+                  manual_contract_no: null
+                  tax_code: '1801234567'
+                  phone: 0912345678
+                  email: hoasen@example.com
+                  address: 25 Hai Bà Trưng, Ninh Kiều, Cần Thơ
+                  representative_name: Trần Văn Nam
+                  representative_dob: '1985-04-11T17:00:00.000000Z'
+                  representative_position: Giám đốc
+                  representative_id_number: 092090001234
+                  representative_id_issued_at: '2021-08-09T17:00:00.000000Z'
+                  representative_id_issued_place: Cục CS QLHC về TTXH
+                  business_license_date: '2020-01-14T17:00:00.000000Z'
+                  business_license_issuer: Sở KH&ĐT TP Cần Thơ
+                  verification_status: approved
+                  contract_code: 024/2026/HĐHT-365
+                  contract_type: null
+                  contract_status: pending
+                  contract_signed_at: null
+                  contract_expires_at: null
+                  commission_rate: '20'
+                  count_in_platform_stats: true
+                  province_code: 92
+                  province_name: Thành phố Cần Thơ
+                  fee_free_until: null
+                  fee_free_active: false
+                  review_exempt: true
+                  verification:
+                    ready: true
+                    approved: 0
+                    required: 0
+                    problems: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Hồ sơ không đang tạm dừng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hồ sơ không ở trạng thái tạm dừng.
+  /admin/partners/{partner}/status-logs:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartnerStatusLogs
+      x-changes:
+      - "Ghi chú tạo hồ sơ mới cho hồ sơ `review_exempt` (xem trên)."
+      summary: '[SUPER_ADMIN] Lịch sử trạng thái hồ sơ — ghi chú mới khi Super Admin tạo'
+      description: |-
+        ### Mục đích
+        Lịch sử thay đổi trạng thái hồ sơ (mới nhất trước): ai đổi, lúc nào, ghi chú.
+
+        ### Endpoint
+        `GET /admin/partners/{partner}/status-logs`
+
+        ### Thay đổi ngày 05/11/2026
+        - Ghi chú tạo hồ sơ mới cho hồ sơ `review_exempt` (xem trên).
+
+        ### Mô tả nghiệp vụ
+        Hồ sơ `review_exempt` có dòng đầu tiên `from_status = null`, `to_status = "approved"` với ghi chú:
+
+        - "Super Admin tạo hồ sơ đối tác qua API — không cần duyệt." (tạo bằng `POST /admin/partners`)
+        - "Super Admin tạo hồ sơ đối tác ở trang quản trị — không cần duyệt." (tạo ở trang quản trị)
+
+        Hồ sơ thường: "Hồ sơ đối tác được tạo qua API." / "Hồ sơ đối tác được tạo ở trang quản trị." với `to_status = "pending"`.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        query `per_page` (mặc định 50, tối đa 100).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`. Phân trang chuẩn Laravel.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          nullable: true
+        description: Số bản ghi mỗi trang
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: 'Lịch sử (ví dụ thật: tạo → tạm dừng → mở lại).'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PartnerStatusLog'
+                  current_page:
+                    type: integer
+                  total:
+                    type: integer
+              example:
+                current_page: 1
+                data:
+                - id: 157
+                  from_status: suspended
+                  to_status: approved
+                  note: Mở lại hồ sơ
+                  changed_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    name: ADMIN 365 HOME
+                  created_at: '2026-11-05T10:37:55+07:00'
+                - id: 156
+                  from_status: approved
+                  to_status: suspended
+                  note: Tạm ngừng để rà soát
+                  changed_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    name: ADMIN 365 HOME
+                  created_at: '2026-11-05T10:37:55+07:00'
+                - id: 155
+                  from_status: null
+                  to_status: approved
+                  note: Super Admin tạo hồ sơ đối tác qua API — không cần duyệt.
+                  changed_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    name: ADMIN 365 HOME
+                  created_at: '2026-11-05T10:37:54+07:00'
+                first_page_url: https://365home.vn/api/admin/partners/a3265274-5918-467b-a785-f9e6b16a4c14/status-logs?page=1
+                from: 1
+                last_page: 1
+                last_page_url: https://365home.vn/api/admin/partners/a3265274-5918-467b-a785-f9e6b16a4c14/status-logs?page=1
+                links:
+                - url: null
+                  label: '&laquo; Trước'
+                  active: false
+                - url: https://365home.vn/api/admin/partners/a3265274-5918-467b-a785-f9e6b16a4c14/status-logs?page=1
+                  label: '1'
+                  active: true
+                - url: null
+                  label: Sau &raquo;
+                  active: false
+                next_page_url: null
+                path: https://365home.vn/api/admin/partners/a3265274-5918-467b-a785-f9e6b16a4c14/status-logs
+                per_page: 50
+                prev_page_url: null
+                to: 3
+                total: 3
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/partners/{partner}/contract:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartnerContract
+      x-changes:
+      - "`can_create_contract`, `can_platform_sign`, `can_confirm_hand_signed` thành `true` ngay với hồ sơ `review_exempt`."
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Thông tin hợp đồng — các cờ can_* đúng ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Trạng thái hợp đồng hiện tại và các cờ cho biết thao tác nào làm được.
+
+        ### Endpoint
+        `GET /admin/partners/{partner}/contract`
+
+        ### Thay đổi ngày 05/11/2026
+        - `can_create_contract`, `can_platform_sign`, `can_confirm_hand_signed` thành `true` ngay với hồ sơ `review_exempt`.
+
+        ### Mô tả nghiệp vụ
+        Response **không đổi cấu trúc**. Với hồ sơ `review_exempt`:
+
+        - `can_create_contract = true` ngay sau khi tạo đối tác (trước đây `false` cho tới khi duyệt).
+        - Sau khi có hợp đồng: `can_platform_sign = true` (nếu nền tảng chưa ký), `can_confirm_hand_signed = true` (nếu chưa ký đủ và chưa có hiệu lực).
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        Super Admin, hoặc chủ đối tác xem hợp đồng của mình.
+
+        ### Dữ liệu đầu vào
+        path `partner`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`.
+      security:
+      - partnerAdminAuth: []
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Thông tin hợp đồng.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ContractInfo'
+              examples:
+                chua_co_hop_dong:
+                  summary: Hồ sơ review_exempt vừa tạo, chưa có hợp đồng (ví dụ thật)
+                  value:
+                    data:
+                      partner_id: a3265274-5918-467b-a785-f9e6b16a4c14
+                      contract_status: draft
+                      can_create_contract: true
+                      version_id: null
+                      content_hash: null
+                      content: null
+                      content_body: null
+                      partner_confirmed_at: null
+                      platform_signed_at: null
+                      is_fully_signed: false
+                      platform_sign_method: usb
+                      platform_auto_sign_allowed: false
+                      otp_allowed: true
+                      awaiting_platform_sign: false
+                      awaiting_partner_sign: false
+                      can_platform_sign: false
+                      signing_order: null
+                      platform_sign_prepared_at: null
+                      platform_signing_provider_in_use: local
+                      platform_signing_is_test: true
+                      can_platform_resign: false
+                      platform_signed_method: null
+                      hand_signed: false
+                      can_confirm_hand_signed: false
+                      partner_sign_method: null
+                      partner_manual_files: []
+                      partner_certificate: null
+                      platform_certificate: null
+                da_tao_hop_dong:
+                  summary: Hồ sơ review_exempt đã tạo hợp đồng, chờ ký (ví dụ thật)
+                  value:
+                    data:
+                      partner_id: a3265274-5918-467b-a785-f9e6b16a4c14
+                      contract_status: pending
+                      can_create_contract: true
+                      version_id: 27
+                      content_hash: 4f576b9e1ebc3eec7f9eaf6ade4b9e4091b6a2d462785cd9f354aad33b76cd00
+                      content: <div class="hd-ct">… toàn văn hợp đồng (HTML) …</div>
+                      content_body: … thân hợp đồng dùng tính content_hash …
+                      partner_confirmed_at: null
+                      platform_signed_at: null
+                      is_fully_signed: false
+                      platform_sign_method: usb
+                      platform_auto_sign_allowed: false
+                      otp_allowed: true
+                      awaiting_platform_sign: true
+                      awaiting_partner_sign: false
+                      can_platform_sign: true
+                      signing_order: null
+                      platform_sign_prepared_at: null
+                      platform_signing_provider_in_use: local
+                      platform_signing_is_test: true
+                      can_platform_resign: false
+                      platform_signed_method: null
+                      hand_signed: false
+                      can_confirm_hand_signed: true
+                      partner_sign_method: null
+                      partner_manual_files: []
+                      partner_certificate: null
+                      platform_certificate: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: MiniHouse / đối tác chưa có hợp đồng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+  /admin/partners/{partner}/contract/send:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractSend
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Tạo & gửi hợp đồng ký — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Tạo phiên bản hợp đồng điện tử từ thông tin đối tác hiện tại và gửi link ký qua email đối tác.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/send`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Mỗi lần gọi tạo một phiên bản mới, link ký cũ mất hiệu lực. Mã số hợp đồng tự sinh. Đối tác ký qua link `signing_url` (trang ký công khai / API `…/partner-contracts/{signing_token}`); với hồ sơ `review_exempt` đối tác ký được ngay khi nhận link.
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        Không có body.
+
+        ### Kết quả
+        Mã phản hồi: `201`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      version_id:
+                        type: integer
+                      contract_code:
+                        type: string
+                      content_hash:
+                        nullable: true
+                      mail_sent:
+                        nullable: true
+                      email:
+                        type: string
+                      signing_url:
+                        type: string
+              example:
+                message: Đã tạo hợp đồng và xử lý gửi email.
+                data:
+                  version_id: 1
+                  contract_code: ABC123
+                  content_hash: null
+                  mail_sent: null
+                  email: khach@example.com
+                  signing_url: https://365home.vn/...
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: Không tìm thấy dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+  /admin/partners/{partner}/contract/platform-sign:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractPlatformSign
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Nền tảng ký tự động — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Nền tảng (Bên A) ký số tự động qua nhà cung cấp chữ ký số từ xa; trả về PDF đã ký.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/platform-sign`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Ký trước hay sau đối tác đều được. Khi đang cấu hình ký bằng USB token, dùng `GET …/contract/pdf-to-sign` rồi `POST …/contract/platform-upload`.
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        JSON `method` (tuỳ chọn): `auto` | `usb`; mặc định theo cấu hình.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method:
+                  type: string
+                  nullable: true
+                  description: Method
+            example:
+              method: string
+      responses:
+        '200':
+          description: Thành công — trả về file (tải xuống / xem trực tiếp)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: Không tìm thấy dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: 'Nền tảng đang ký bằng USB token: tải PDF cần ký (GET contract/pdf-to-sign), ký trên máy có USB rồi tải bản đã ký lên (POST contract/platform-upload). Muốn ký tự động hãy gửi method=auto.'
+                errors:
+                  method:
+                  - 'Nền tảng đang ký bằng USB token: tải PDF cần ký (GET contract/pdf-to-sign), ký trên máy có USB rồi tải bản đã ký lên (POST contract/platform-upload). Muốn ký tự động hãy gửi method=auto.'
+  /admin/partners/{partner}/contract/pdf-to-sign:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartnerContractPdfToSign
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Tải PDF để nền tảng ký (USB / CKS) — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Bước 1 ký bằng USB token / chữ ký số: tải PDF hợp đồng cần ký.
+
+        ### Endpoint
+        `GET /admin/partners/{partner}/contract/pdf-to-sign`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        File giữ nguyên từng byte giữa các lần tải để đối chiếu với bản đã ký. Đối tác đã ký CKS thì là file đã có chữ ký của đối tác.
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        path `partner`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Thành công — trả về file (tải xuống / xem trực tiếp)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: Không tìm thấy dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+  /admin/partners/{partner}/contract/platform-upload:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractPlatformUpload
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Tải lên PDF nền tảng đã ký — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Bước 2 ký bằng USB token / chữ ký số: tải lên PDF đã ký. Hệ thống kiểm tra chữ ký rồi lưu.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/platform-upload`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Hợp đồng hoàn tất (có hiệu lực) khi đối tác cũng đã ký.
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        multipart `signed_pdf` (bắt buộc, PDF, tối đa 20 MB).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_pdf:
+                  type: string
+                  format: binary
+                  description: Signed pdf (định dạng pdf; tối đa 20480 KB)
+              required:
+              - signed_pdf
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      is_fully_signed:
+                        type: boolean
+                      awaiting_partner_sign:
+                        type: boolean
+                      contract_status:
+                        nullable: true
+                      platform_certificate:
+                        type: object
+                        properties:
+                          subject:
+                            nullable: true
+                          organization:
+                            nullable: true
+                          issuer:
+                            nullable: true
+                          serial:
+                            nullable: true
+                          valid_from:
+                            nullable: true
+                          valid_to:
+                            nullable: true
+                          tax_code:
+                            type: string
+                          signing_time:
+                            type: string
+              example:
+                message: Đã kiểm tra chữ ký số và hoàn tất hợp đồng.
+                data:
+                  is_fully_signed: true
+                  awaiting_partner_sign: true
+                  contract_status: null
+                  platform_certificate:
+                    subject: null
+                    organization: null
+                    issuer: null
+                    serial: null
+                    valid_from: null
+                    valid_to: null
+                    tax_code: ABC123
+                    signing_time: '2026-11-04T10:00:00+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: Không tìm thấy dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường signed_pdf là bắt buộc.
+                errors:
+                  signed_pdf:
+                  - Trường signed_pdf là bắt buộc.
+  /admin/partners/{partner}/contract/platform-resign:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractPlatformResign
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Ký lại phần nền tảng (bản ký thử nghiệm) — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Ký lại phần nền tảng cho hợp đồng đã ký THỬ NGHIỆM (Local) sau khi đã cấu hình nhà cung cấp chữ ký số thật.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/platform-resign`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Chỉ thay chữ ký và PDF; không đổi trạng thái hợp đồng / luồng tiền.
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        Không có body.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Thành công — trả về file (tải xuống / xem trực tiếp)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: Không tìm thấy dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+  /admin/partners/{partner}/contract/partner-pdf-to-sign:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartnerContractPartnerPdfToSign
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Tải PDF để đối tác ký CKS (gửi hộ) — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        PDF hợp đồng CHƯA ký để đối tác ký bằng chữ ký số của họ (admin gửi hộ khi đối tác không dùng link).
+
+        ### Endpoint
+        `GET /admin/partners/{partner}/contract/partner-pdf-to-sign`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Nền tảng đã ký trước thì file là bản đã có chữ ký của nền tảng.
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        path `partner`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Thành công — trả về file (tải xuống / xem trực tiếp)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: 'Không tìm thấy dữ liệu. Các thông báo có thể gặp: "MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng)." | "Đối tác chưa có hợp đồng."'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+  /admin/partners/{partner}/contract/partner-upload:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractPartnerUpload
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Tải lên PDF đối tác đã ký CKS — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Tải lên hộ PDF đối tác đã ký bằng chữ ký số; kiểm tra như khi đối tác tự tải ở link ký.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/partner-upload`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Ghi nhận đối tác đã ký (thay cho xác nhận OTP).
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        multipart `signed_pdf` (bắt buộc, PDF, tối đa 20 MB), `signer_name` (tuỳ chọn, tối đa 255).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_pdf:
+                  type: string
+                  format: binary
+                  description: Signed pdf (định dạng pdf; tối đa 20480 KB)
+                signer_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Signer name
+              required:
+              - signed_pdf
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      partner_confirmed_at:
+                        type: string
+                      partner_sign_method:
+                        type: string
+                      partner_certificate:
+                        type: object
+                        properties:
+                          subject:
+                            nullable: true
+                          organization:
+                            nullable: true
+                          issuer:
+                            nullable: true
+                          tax_code:
+                            type: string
+                          valid_to:
+                            nullable: true
+              example:
+                message: Đã kiểm tra chữ ký số của đối tác và ghi nhận hợp đồng.
+                data:
+                  partner_confirmed_at: '2026-11-04T10:00:00+07:00'
+                  partner_sign_method: cks
+                  partner_certificate:
+                    subject: null
+                    organization: null
+                    issuer: null
+                    tax_code: ABC123
+                    valid_to: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: 'Không tìm thấy dữ liệu. Các thông báo có thể gặp: "MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng)." | "Đối tác chưa có hợp đồng."'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường signed_pdf là bắt buộc.
+                errors:
+                  signed_pdf:
+                  - Trường signed_pdf là bắt buộc.
+  /admin/partners/{partner}/contract/partner-manual-upload:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractPartnerManualUpload
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Tải lên hộ hợp đồng đối tác ký tay — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Đối tác ký tay gửi bản giấy / scan ngoài hệ thống: admin tải lên hộ.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/partner-manual-upload`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Ghi nhận như đối tác tự ký tay trên trang đăng ký.
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        multipart `signed_files[]` (bắt buộc, 1–10 tệp PDF/JPG/PNG/WEBP, mỗi tệp tối đa 20 MB), `signer_name` (bắt buộc, tối đa 255).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_files:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  description: Signed files
+                  items:
+                    type: string
+                    format: binary
+                signer_name:
+                  type: string
+                  maxLength: 255
+                  description: Signer name
+              required:
+              - signed_files
+              - signer_name
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      partner_confirmed_at:
+                        type: string
+                      partner_sign_method:
+                        type: string
+                      partner_manual_files:
+                        nullable: true
+                      is_fully_signed:
+                        type: boolean
+                      contract_status:
+                        nullable: true
+              example:
+                message: Đã ghi nhận hợp đồng đối tác ký tay.
+                data:
+                  partner_confirmed_at: '2026-11-04T10:00:00+07:00'
+                  partner_sign_method: manual
+                  partner_manual_files: null
+                  is_fully_signed: true
+                  contract_status: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: 'Không tìm thấy dữ liệu. Các thông báo có thể gặp: "MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng)." | "Đối tác chưa có hợp đồng."'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường signed_files là bắt buộc.
+                errors:
+                  signed_files:
+                  - Trường signed_files là bắt buộc.
+  /admin/partners/{partner}/contract/confirm-hand-signed:
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractConfirmHandSigned
+      x-changes:
+      - "Hồ sơ `review_exempt`: không còn `422` vì \"hồ sơ pháp lý chưa được phê duyệt\"."
+      summary: '[SUPER_ADMIN] Xác nhận hợp đồng giấy đã ký tay — dùng được ngay với hồ sơ review_exempt'
+      description: |-
+        ### Mục đích
+        Hợp đồng giấy: xác nhận hai bên ĐÃ KÝ TAY trên bản in. Coi như ký đủ.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/confirm-hand-signed`
+
+        ### Thay đổi ngày 05/11/2026
+        - Hồ sơ `review_exempt`: không còn `422` vì "hồ sơ pháp lý chưa được phê duyệt".
+
+        ### Mô tả nghiệp vụ
+        Hợp đồng có hiệu lực, luồng tiền được kích hoạt, tài khoản chủ đối tác được tạo + gửi email đăng nhập ngay (không chờ Bên A ký số).
+
+        Các endpoint hợp đồng có kiểm tra **điều kiện hồ sơ pháp lý** (`verification_status = "approved"` và giấy tờ bắt buộc đã duyệt). Với hồ sơ `review_exempt` điều kiện này **luôn thoả** ngay sau khi tạo, nên không còn lỗi `422` dưới đây; các điều kiện khác (đủ thông tin hợp đồng, trạng thái ký) giữ nguyên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.** Tài khoản đối tác / nhân viên gọi sẽ nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay**.
+
+        ### Dữ liệu đầu vào
+        multipart, mọi trường tuỳ chọn: `signed_at` (ngày ký trên bản giấy, không ở tương lai, mặc định hôm nay), `signer_name` (mặc định người đại diện), `signed_files[]` (scan/ảnh, tối đa 10 tệp, mỗi tệp 20 MB).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `422`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Mã định danh / tham số partner
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_at:
+                  type: string
+                  nullable: true
+                  format: date
+                  description: Signed at (≤ `today`)
+                signer_name:
+                  type: string
+                  nullable: true
+                  maxLength: 255
+                  description: Signer name
+                signed_files:
+                  type: array
+                  nullable: true
+                  maxItems: 10
+                  description: Signed files
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+              example:
+                message: Thao tác thành công.
+                data: {}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có quyền thực hiện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được thực hiện thao tác này.
+        '404':
+          description: Không tìm thấy dữ liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường signed_at là bắt buộc.
+                errors:
+                  signed_at:
+                  - Trường signed_at là bắt buộc.
+  /admin/partners/{partner}/contract/share-links:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartnerContractShareLinks
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Danh sách link chia sẻ hợp đồng'
+      description: |-
+        ### Mục đích
+        Liệt kê mọi link chia sẻ hợp đồng của đối tác, **mới nhất trước**, gồm cả link đã thu hồi / hết hạn / hết lượt tải.
+
+        ### Endpoint
+        `GET /admin/partners/{partner}/contract/share-links`
+
+        ### Mô tả nghiệp vụ
+        Dùng cho khu "Chia sẻ link" ở màn hình hợp đồng: hiển thị link (nút sao chép khi `state = active`), trạng thái, mật khẩu, hạn, lượt xem/tải, người tạo. Không phân trang.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị (`POST /admin/login`). **Super Admin**, hoặc **chủ đối tác** (tài khoản có `partner_id` trùng `{partner}`) với hợp đồng của chính mình. Tài khoản khác nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay** (có hợp đồng). MiniHouse và đối tác hệ thống trả `404`.
+
+        ### Dữ liệu đầu vào
+        path `partner`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`.
+      security:
+      - superAdminAuth: []
+      - partnerAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID đối tác (Homestay, có hợp đồng).
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Danh sách link (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ContractShareLink'
+              example:
+                data:
+                - id: 17
+                  url: https://365home.vn/hop-dong/chia-se/Gc1uE5Pxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+                  state: active
+                  state_label: Đang mở
+                  contract_version_id: 22
+                  version_label: Hợp đồng điện tử — 30/10/2026 08:51
+                  signature_state: unsigned
+                  has_password: false
+                  expires_at: null
+                  max_downloads: null
+                  view_count: 1
+                  download_count: 1
+                  last_accessed_at: '2026-11-05T10:07:42+07:00'
+                  revoked_at: null
+                  created_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    fullname: ADMIN 365 HOME
+                  created_at: '2026-11-05T10:07:41+07:00'
+                - id: 16
+                  url: https://365home.vn/hop-dong/chia-se/2ua7Jjdfxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+                  state: active
+                  state_label: Đang mở
+                  contract_version_id: 22
+                  version_label: Hợp đồng điện tử — 30/10/2026 08:51
+                  signature_state: unsigned
+                  has_password: true
+                  expires_at: '2026-11-12T10:07:41+07:00'
+                  max_downloads: 20
+                  view_count: 0
+                  download_count: 0
+                  last_accessed_at: null
+                  revoked_at: null
+                  created_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    fullname: ADMIN 365 HOME
+                  created_at: '2026-11-05T10:07:41+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không phải Super Admin / chủ đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền chia sẻ hợp đồng của đối tác này.
+        '404':
+          description: Không áp dụng hoặc không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              examples:
+                minihouse:
+                  summary: Đối tác MiniHouse
+                  value:
+                    message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+                khac:
+                  summary: Đối tác hệ thống / link không thuộc đối tác này
+                  value:
+                    message: ''
+    post:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: postAdminPartnersByPartnerContractShareLinks
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Tạo link chia sẻ hợp đồng'
+      description: |-
+        ### Mục đích
+        Tạo link để gửi hợp đồng cho người khác tải về như Google Drive. Ai có link đều mở được trang tải, **không cần đăng nhập**.
+
+        ### Endpoint
+        `POST /admin/partners/{partner}/contract/share-links`
+
+        ### Mô tả nghiệp vụ
+        Link gắn với **phiên bản hợp đồng mới nhất lúc tạo** (`contract_version_id`). File người nhận tải về luôn theo trạng thái ký **hiện tại** của phiên bản đó:
+
+        | `signature_state` | Ý nghĩa | File người nhận tải về |
+        |---|---|---|
+        | `fully_signed` | Đã ký đủ hai bên | PDF đã ký số đang lưu (giữ nguyên chữ ký) — `hop-dong-{mã}-da-ky.pdf` |
+        | `platform_signed` | 365 HOME đã ký, chờ đối tác | PDF có chữ ký số của 365 HOME — `…-da-ky-mot-ben.pdf` |
+        | `partner_signed` | Đối tác đã ký, chờ 365 HOME | PDF đối tác đã ký số nếu có; không thì bản dựng từ nội dung có dấu chìm |
+        | `unsigned` | Bản chưa ký | Bản dựng từ nội dung, đóng chìm **"BẢN CHƯA KÝ"** mọi trang — `…-ban-chua-ky.pdf` |
+
+        Mặc định link **không hết hạn, không mật khẩu, không giới hạn lượt tải**; thu hồi được bất cứ lúc nào (`DELETE …/share-links/{link}`). Gọi lại API để tạo thêm link (mỗi người nhận một link riêng để thu hồi riêng). Đối tác có hợp đồng phiên bản mới thì link cũ vẫn trỏ phiên bản cũ — tạo link mới để chia sẻ bản mới.
+
+        Token link dài 48 ký tự ngẫu nhiên; server chỉ tra cứu bằng hash. Mật khẩu lưu dạng hash và **không bao giờ** được trả về.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị (`POST /admin/login`). **Super Admin**, hoặc **chủ đối tác** (tài khoản có `partner_id` trùng `{partner}`) với hợp đồng của chính mình. Tài khoản khác nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay** (có hợp đồng). MiniHouse và đối tác hệ thống trả `404`.
+
+        ### Dữ liệu đầu vào
+        JSON (mọi trường tuỳ chọn): `expires_in_days`, `password`, `max_downloads`. Gửi `{}` = link không hết hạn, không mật khẩu, không giới hạn.
+
+        ### Kết quả
+        Mã phản hồi: `201`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      - partnerAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID đối tác (Homestay, có hợp đồng).
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractShareLinkCreate'
+            examples:
+              mac_dinh:
+                summary: Mặc định — không hết hạn, không mật khẩu
+                value: {}
+              day_du:
+                summary: Hết hạn 7 ngày, có mật khẩu, tối đa 20 lượt tải
+                value:
+                  expires_in_days: 7
+                  password: hs2026
+                  max_downloads: 20
+      responses:
+        '201':
+          description: Đã tạo link.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/ContractShareLink'
+              examples:
+                day_du:
+                  summary: Có hạn + mật khẩu (ví dụ thật)
+                  value:
+                    message: Đã tạo link chia sẻ hợp đồng.
+                    data:
+                      id: 16
+                      url: https://365home.vn/hop-dong/chia-se/2ua7Jjdfxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+                      state: active
+                      state_label: Đang mở
+                      contract_version_id: 22
+                      version_label: Hợp đồng điện tử — 30/10/2026 08:51
+                      signature_state: unsigned
+                      has_password: true
+                      expires_at: '2026-11-12T10:07:41+07:00'
+                      max_downloads: 20
+                      view_count: 0
+                      download_count: 0
+                      last_accessed_at: null
+                      revoked_at: null
+                      created_by:
+                        id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                        fullname: ADMIN 365 HOME
+                      created_at: '2026-11-05T10:07:41+07:00'
+                mac_dinh:
+                  summary: Mặc định (ví dụ thật)
+                  value:
+                    message: Đã tạo link chia sẻ hợp đồng.
+                    data:
+                      id: 17
+                      url: https://365home.vn/hop-dong/chia-se/Gc1uE5Pxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+                      state: active
+                      state_label: Đang mở
+                      contract_version_id: 22
+                      version_label: Hợp đồng điện tử — 30/10/2026 08:51
+                      signature_state: unsigned
+                      has_password: false
+                      expires_at: null
+                      max_downloads: null
+                      view_count: 0
+                      download_count: 0
+                      last_accessed_at: null
+                      revoked_at: null
+                      created_by:
+                        id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                        fullname: ADMIN 365 HOME
+                      created_at: '2026-11-05T10:07:41+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không phải Super Admin / chủ đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền chia sẻ hợp đồng của đối tác này.
+        '404':
+          description: Không áp dụng hoặc không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              examples:
+                minihouse:
+                  summary: Đối tác MiniHouse
+                  value:
+                    message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+                khac:
+                  summary: Đối tác hệ thống / link không thuộc đối tác này
+                  value:
+                    message: ''
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                chua_co_hop_dong:
+                  summary: Đối tác chưa có hợp đồng
+                  value:
+                    message: Đối tác chưa có hợp đồng để chia sẻ.
+                    errors:
+                      contract:
+                      - Đối tác chưa có hợp đồng để chia sẻ.
+                sai_tham_so:
+                  summary: Sai thời hạn / mật khẩu quá ngắn (ví dụ thật)
+                  value:
+                    message: Giá trị được chọn cho trường thời hạn link không hợp lệ. (and 1 more error)
+                    errors:
+                      expires_in_days:
+                      - Giá trị được chọn cho trường thời hạn link không hợp lệ.
+                      password:
+                      - Trường mật khẩu phải có ít nhất 4 ký tự.
+  /admin/partners/{partner}/contract/share-links/{link}/accesses:
+    get:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: getAdminPartnersByPartnerContractShareLinksByLinkAccesses
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Nhật ký mở / tải link chia sẻ'
+      description: |-
+        ### Mục đích
+        Xem ai đã mở / xem / tải hợp đồng qua link, lúc nào, từ IP và thiết bị nào.
+
+        ### Endpoint
+        `GET /admin/partners/{partner}/contract/share-links/{link}/accesses`
+
+        ### Mô tả nghiệp vụ
+        Trả **100 lượt gần nhất**, mới nhất trước. Mỗi lần mở trang link, xem file, tải xuống hoặc nhập sai mật khẩu đều được ghi lại — làm căn cứ khi có tranh chấp.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị (`POST /admin/login`). **Super Admin**, hoặc **chủ đối tác** (tài khoản có `partner_id` trùng `{partner}`) với hợp đồng của chính mình. Tài khoản khác nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay** (có hợp đồng). MiniHouse và đối tác hệ thống trả `404`.
+
+        ### Dữ liệu đầu vào
+        path `partner`, `link`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`.
+      security:
+      - superAdminAuth: []
+      - partnerAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID đối tác (Homestay, có hợp đồng).
+      - name: link
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: '`id` của link chia sẻ (từ API tạo / danh sách).'
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Nhật ký.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ContractShareLinkAccess'
+              example:
+                data:
+                - action: download
+                  action_label: Tải xuống
+                  ip: 113.161.72.15
+                  user_agent: Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1
+                  created_at: '2026-11-05T10:07:42+07:00'
+                - action: view
+                  action_label: Mở link
+                  ip: 113.161.72.15
+                  user_agent: Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1
+                  created_at: '2026-11-05T10:07:41+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không phải Super Admin / chủ đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền chia sẻ hợp đồng của đối tác này.
+        '404':
+          description: Không áp dụng hoặc không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              examples:
+                minihouse:
+                  summary: Đối tác MiniHouse
+                  value:
+                    message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+                khac:
+                  summary: Đối tác hệ thống / link không thuộc đối tác này
+                  value:
+                    message: ''
+  /admin/partners/{partner}/contract/share-links/{link}:
+    delete:
+      tags:
+      - 'ADMIN · 14 Đối tác, hợp đồng & gói dịch vụ'
+      operationId: deleteAdminPartnersByPartnerContractShareLinksByLink
+      summary: '[SUPER_ADMIN] [CHỦ_ĐỐI_TÁC] Thu hồi link chia sẻ'
+      description: |-
+        ### Mục đích
+        Thu hồi link: link ngừng hoạt động **ngay**, người đã nhận link mở sẽ thấy "Link chia sẻ đã bị thu hồi." (HTTP 410).
+
+        ### Endpoint
+        `DELETE /admin/partners/{partner}/contract/share-links/{link}`
+
+        ### Mô tả nghiệp vụ
+        Link vẫn nằm trong danh sách (`state = revoked`, `url = null`) và giữ nguyên nhật ký. Không mở lại được — cần chia sẻ tiếp thì tạo link mới.
+
+        ### Tài khoản và phân quyền
+        Cần Bearer token quản trị (`POST /admin/login`). **Super Admin**, hoặc **chủ đối tác** (tài khoản có `partner_id` trùng `{partner}`) với hợp đồng của chính mình. Tài khoản khác nhận `403`.
+
+        Chỉ dùng cho đối tác loại **Homestay** (có hợp đồng). MiniHouse và đối tác hệ thống trả `404`.
+
+        ### Dữ liệu đầu vào
+        path `partner`, `link`. Không có body.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`.
+      security:
+      - superAdminAuth: []
+      - partnerAdminAuth: []
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID đối tác (Homestay, có hợp đồng).
+      - name: link
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: '`id` của link chia sẻ (từ API tạo / danh sách).'
+      - $ref: '#/components/parameters/PartnerIdHeader'
+      responses:
+        '200':
+          description: Đã thu hồi (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/ContractShareLink'
+              example:
+                message: Đã thu hồi link chia sẻ.
+                data:
+                  id: 16
+                  url: null
+                  state: revoked
+                  state_label: Đã thu hồi
+                  contract_version_id: 22
+                  version_label: Hợp đồng điện tử — 30/10/2026 08:51
+                  signature_state: unsigned
+                  has_password: true
+                  expires_at: '2026-11-12T10:07:41+07:00'
+                  max_downloads: 20
+                  view_count: 0
+                  download_count: 0
+                  last_accessed_at: null
+                  revoked_at: '2026-11-05T10:07:42+07:00'
+                  created_by:
+                    id: a2977f62-2464-4c8c-a794-0419c8961f1e
+                    fullname: ADMIN 365 HOME
+                  created_at: '2026-11-05T10:07:41+07:00'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không phải Super Admin / chủ đối tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền chia sẻ hợp đồng của đối tác này.
+        '404':
+          description: Không áp dụng hoặc không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              examples:
+                minihouse:
+                  summary: Đối tác MiniHouse
+                  value:
+                    message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+                khac:
+                  summary: Đối tác hệ thống / link không thuộc đối tác này
+                  value:
+                    message: ''
+        '422':
+          description: Link đã thu hồi trước đó (ví dụ thật).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Link đã được thu hồi trước đó.
+                errors:
+                  link:
+                  - Link đã được thu hồi trước đó.
+components:
+  securitySchemes:
+    clientAuth:
+      type: http
+      scheme: bearer
+      description: CLIENT — token Sanctum của khách hàng (verify-otp / login / register).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: KHÁCH THUÊ — token Sanctum của khách thuê MiniHouse (cổng /minihouse/portal).
+    partnerAdminAuth:
+      type: http
+      scheme: bearer
+      description: ADMIN ĐỐI TÁC — token từ POST /admin/login của chủ đối tác / nhân viên đối tác.
+    superAdminAuth:
+      type: http
+      scheme: bearer
+      description: SUPER ADMIN — token từ POST /admin/login của tài khoản super_admin.
+  parameters:
+    PartnerIdHeader:
+      name: X-Partner-Id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: 'Chỉ có tác dụng với Super Admin: chỉ làm việc trong đối tác này. Tài khoản đối tác bỏ qua header này.'
+  responses:
+    Unauthenticated:
+      description: Thiếu hoặc sai token đăng nhập.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+    Forbidden:
+      description: Tài khoản không có quyền thực hiện (hoặc gói dịch vụ không bao gồm tính năng này).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthorized.
+    ValidationFailed:
+      description: Dữ liệu không hợp lệ (HTTP 422).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thao tác thành công.
+    ValidationError:
+      type: object
+      description: Lỗi validate của Laravel (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+    Readiness:
+      type: object
+      description: Mức đủ điều kiện hồ sơ pháp lý để tạo hợp đồng.
+      properties:
+        ready:
+          type: boolean
+          description: Đủ điều kiện. Luôn `true` với hồ sơ `review_exempt`.
+        approved:
+          type: integer
+          description: Số giấy tờ (bắt buộc) đã duyệt, còn hạn.
+        required:
+          type: integer
+          description: Số giấy tờ bắt buộc. `0` với hồ sơ `review_exempt`.
+        problems:
+          type: array
+          items:
+            type: string
+          description: Lý do chưa đủ điều kiện. `[]` với hồ sơ `review_exempt`.
+    Partner:
+      type: object
+      description: Dữ liệu đối tác — dùng chung cho danh sách, chi tiết, tạo, cập nhật, tạm dừng, mở lại.
+      properties:
+        subscription:
+          type: object
+          nullable: true
+          description: Gói dịch vụ hiện tại (null nếu chưa có).
+          properties:
+            plan:
+              type: object
+              properties:
+                id:
+                  type: integer
+                code:
+                  type: string
+                name:
+                  type: string
+            status:
+              type: string
+            status_label:
+              type: string
+            is_trial:
+              type: boolean
+            started_at:
+              type: string
+              format: date-time
+              nullable: true
+            expires_at:
+              type: string
+              format: date-time
+              nullable: true
+            days_left:
+              type: integer
+              nullable: true
+        id:
+          type: string
+          format: uuid
+        partner_type:
+          type: string
+          enum:
+          - homestay
+          - minihouse
+        legal_name:
+          type: string
+          description: Tên doanh nghiệp (tiếng Việt)
+        common_name:
+          type: string
+          nullable: true
+          description: Tên thường gọi
+        manual_contract_no:
+          type: string
+          nullable: true
+          description: Số hợp đồng giấy (nhập tay)
+        tax_code:
+          type: string
+          nullable: true
+          description: Mã số thuế
+        phone:
+          type: string
+          nullable: true
+          description: Số điện thoại
+        email:
+          type: string
+          nullable: true
+          description: Email liên hệ (nhận link ký hợp đồng)
+          format: email
+        address:
+          type: string
+          nullable: true
+          description: Địa chỉ
+        representative_name:
+          type: string
+          nullable: true
+          description: Người đại diện
+        representative_dob:
+          type: string
+          nullable: true
+          description: Ngày sinh người đại diện
+          format: date-time
+        representative_position:
+          type: string
+          nullable: true
+          description: Chức vụ người đại diện
+        representative_id_number:
+          type: string
+          nullable: true
+          description: Số CCCD người đại diện
+        representative_id_issued_at:
+          type: string
+          nullable: true
+          description: Ngày cấp CCCD
+          format: date-time
+        representative_id_issued_place:
+          type: string
+          nullable: true
+          description: Nơi cấp CCCD
+        business_license_date:
+          type: string
+          nullable: true
+          description: Ngày cấp giấy phép kinh doanh
+          format: date-time
+        business_license_issuer:
+          type: string
+          nullable: true
+          description: Nơi cấp giấy phép kinh doanh
+        verification_status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          - suspended
+          description: 'Trạng thái hồ sơ. Homestay do Super Admin tạo: `approved` ngay khi tạo (trước 05/11/2026 là `pending`).'
+        contract_code:
+          type: string
+          nullable: true
+          description: Mã số hợp đồng (tự sinh khi tạo hợp đồng)
+        contract_type:
+          type: string
+          nullable: true
+          description: Loại hợp đồng (`paper` khi xác nhận ký tay)
+        contract_status:
+          type: string
+          description: 'Trạng thái hợp đồng: `draft` chưa có · `pending` chờ ký · `active` có hiệu lực · `terminated` chấm dứt …'
+        contract_signed_at:
+          type: string
+          nullable: true
+          description: Ngày hợp đồng có hiệu lực
+          format: date-time
+        contract_expires_at:
+          type: string
+          nullable: true
+          description: Ngày hết hạn hợp đồng
+          format: date-time
+        commission_rate:
+          type: string
+          nullable: true
+          description: Tỷ lệ hoa hồng (%) — bắt buộc trước khi tạo hợp đồng Homestay
+        count_in_platform_stats:
+          type: boolean
+          description: Tính vào thống kê nền tảng
+        province_code:
+          type: integer
+          nullable: true
+          description: Mã tỉnh/thành của cơ sở
+        province_name:
+          type: string
+          nullable: true
+          description: Tên tỉnh/thành
+        fee_free_until:
+          type: string
+          nullable: true
+          description: Hết thời gian miễn phí tháng đầu
+          format: date-time
+        fee_free_active:
+          type: boolean
+          description: Đang trong thời gian miễn phí
+        review_exempt:
+          type: boolean
+          description: '**Mới (05/11/2026).** `true` = hồ sơ Homestay do Super Admin tạo trực tiếp: không có bước gửi duyệt / duyệt giấy tờ / phê duyệt / từ chối hồ sơ; giấy tờ không bắt buộc để tạo hợp
+            đồng. `false` = luồng duyệt cũ (hồ sơ đăng ký trên website, hồ sơ tạo trước 05/11/2026, MiniHouse).'
+        verification:
+          $ref: '#/components/schemas/Readiness'
+    PartnerStatusLog:
+      type: object
+      description: Một dòng lịch sử trạng thái hồ sơ.
+      properties:
+        id:
+          type: integer
+        from_status:
+          type: string
+          nullable: true
+          description: '`null` ở dòng tạo hồ sơ'
+        to_status:
+          type: string
+        note:
+          type: string
+          nullable: true
+        changed_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        created_at:
+          type: string
+          format: date-time
+    Certificate:
+      type: object
+      description: Thông tin chứng thư số đọc từ chữ ký.
+      properties:
+        subject:
+          type: string
+          nullable: true
+          description: Chủ thể chứng thư
+        organization:
+          type: string
+          nullable: true
+          description: Tổ chức
+        issuer:
+          type: string
+          nullable: true
+          description: Nhà cung cấp chứng thư
+        serial:
+          type: string
+          nullable: true
+          description: Số serial (chỉ có ở chữ ký nền tảng)
+        valid_from:
+          type: string
+          nullable: true
+          description: Hiệu lực từ
+        valid_to:
+          type: string
+          nullable: true
+          description: Hiệu lực đến
+        tax_code:
+          type: string
+          nullable: true
+          description: Mã số thuế trong chứng thư
+        signing_time:
+          type: string
+          nullable: true
+          description: Thời điểm ký (chỉ có ở chữ ký nền tảng)
+    ContractInfo:
+      type: object
+      description: Thông tin hợp đồng hiện tại (cấu trúc không đổi).
+      properties:
+        partner_id:
+          type: string
+          format: uuid
+        contract_status:
+          type: string
+        can_create_contract:
+          type: boolean
+          description: Tạo / gửi hợp đồng được chưa (điều kiện hồ sơ pháp lý). **`true` ngay với hồ sơ `review_exempt`.**
+        version_id:
+          type: integer
+          nullable: true
+        content_hash:
+          type: string
+          nullable: true
+          description: sha256 nội dung hợp đồng
+        content:
+          type: string
+          nullable: true
+          description: Toàn văn hợp đồng (HTML) như bản in / PDF
+        content_body:
+          type: string
+          nullable: true
+          description: Thân hợp đồng dùng tính content_hash
+        partner_confirmed_at:
+          type: string
+          nullable: true
+          description: Đối tác ký lúc
+          format: date-time
+        platform_signed_at:
+          type: string
+          nullable: true
+          description: Nền tảng ký lúc
+          format: date-time
+        is_fully_signed:
+          type: boolean
+          description: Đã ký đủ hai bên
+        platform_sign_method:
+          type: string
+          enum:
+          - auto
+          - usb
+          description: Cách nền tảng ký đang cấu hình
+        platform_auto_sign_allowed:
+          type: boolean
+          description: Cho phép ký tự động
+        otp_allowed:
+          type: boolean
+          description: Cho phép đối tác ký OTP
+        awaiting_platform_sign:
+          type: boolean
+          description: Đang chờ nền tảng ký
+        awaiting_partner_sign:
+          type: boolean
+          description: Nền tảng đã ký, chờ đối tác
+        can_platform_sign:
+          type: boolean
+          description: Nền tảng ký được chưa. **`true` với hồ sơ `review_exempt` khi đã có hợp đồng và nền tảng chưa ký.**
+        signing_order:
+          type: string
+          nullable: true
+          enum:
+          - partner_first
+          - platform_first
+          - null
+        platform_sign_prepared_at:
+          type: string
+          nullable: true
+          description: Đã tải PDF để ký USB lúc
+          format: date-time
+        platform_signing_provider_in_use:
+          type: string
+          description: Nhà cung cấp chữ ký số đang dùng (`local` = thử nghiệm)
+        platform_signing_is_test:
+          type: boolean
+          description: Đang ký thử nghiệm (Local), không có giá trị pháp lý
+        can_platform_resign:
+          type: boolean
+          description: Ký lại được phần nền tảng (bản ký thử nghiệm)
+        platform_signed_method:
+          type: string
+          nullable: true
+          description: 'Cách nền tảng đã ký: auto | usb | manual'
+        hand_signed:
+          type: boolean
+          description: Hợp đồng được xác nhận ký tay trên bản in
+        can_confirm_hand_signed:
+          type: boolean
+          description: Xác nhận ký tay được chưa. **`true` với hồ sơ `review_exempt` khi đã có hợp đồng, chưa ký đủ, chưa có hiệu lực.**
+        partner_sign_method:
+          type: string
+          nullable: true
+          description: 'Cách đối tác đã ký: otp | cks | manual'
+        partner_manual_files:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              file_name:
+                type: string
+              mime_type:
+                type: string
+              size:
+                type: integer
+        partner_certificate:
+          allOf:
+          - $ref: '#/components/schemas/Certificate'
+          nullable: true
+        platform_certificate:
+          allOf:
+          - $ref: '#/components/schemas/Certificate'
+          nullable: true
+    LegalVerification:
+      type: object
+      description: Khối trạng thái xác minh hồ sơ pháp lý.
+      properties:
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          - suspended
+        review_exempt:
+          type: boolean
+          description: '**Mới.** Giống `review_exempt` của đối tác.'
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        readiness:
+          $ref: '#/components/schemas/Readiness'
+        can_create_contract:
+          type: boolean
+          description: Tạo hợp đồng được chưa. `true` ngay với hồ sơ `review_exempt`.
+    LegalDocument:
+      type: object
+      additionalProperties: true
+      description: Giấy tờ pháp lý (cấu trúc không đổi; các field liên quan thay đổi).
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        type_label:
+          type: string
+        status:
+          type: string
+          enum:
+          - draft
+          - pending_review
+          - approved
+          - changes_requested
+          - rejected
+          description: 'Hồ sơ `review_exempt` + Super Admin thêm/sửa: `approved` ngay.'
+        status_label:
+          type: string
+        review_note:
+          type: string
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          nullable: true
+        reviewed_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+          description: 'Hồ sơ `review_exempt`: chính Super Admin đã thêm/sửa.'
+    ContractShareLinkCreate:
+      type: object
+      description: Mọi trường tuỳ chọn.
+      properties:
+        expires_in_days:
+          type: integer
+          nullable: true
+          enum:
+          - 0
+          - 1
+          - 7
+          - 30
+          - 90
+          default: 0
+          description: Thời hạn link (ngày). `0` hoặc bỏ trống = **không hết hạn**.
+        password:
+          type: string
+          nullable: true
+          minLength: 4
+          maxLength: 100
+          description: Mật khẩu người nhận phải nhập. Bỏ trống = không đặt mật khẩu.
+        max_downloads:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 10000
+          description: Số lượt xem file / tải tối đa. Bỏ trống = không giới hạn.
+    ContractShareLink:
+      type: object
+      description: Một link chia sẻ hợp đồng.
+      properties:
+        id:
+          type: integer
+          description: ID link — dùng cho API nhật ký và thu hồi.
+        url:
+          type: string
+          format: uri
+          nullable: true
+          description: Link đầy đủ để gửi đi (`…/hop-dong/chia-se/{token 48 ký tự}`). `null` khi `state` khác `active`.
+        state:
+          type: string
+          enum:
+          - active
+          - revoked
+          - expired
+          - exhausted
+          description: '`active` đang mở · `revoked` đã thu hồi · `expired` hết hạn · `exhausted` hết lượt tải.'
+        state_label:
+          type: string
+          enum:
+          - Đang mở
+          - Đã thu hồi
+          - Hết hạn
+          - Hết lượt tải
+        contract_version_id:
+          type: integer
+          description: Phiên bản hợp đồng được chia sẻ (bản mới nhất lúc tạo link).
+        version_label:
+          type: string
+          nullable: true
+          description: Tên phiên bản hợp đồng.
+        signature_state:
+          type: string
+          nullable: true
+          enum:
+          - fully_signed
+          - platform_signed
+          - partner_signed
+          - unsigned
+          description: Trạng thái ký hiện tại của phiên bản — quyết định file người nhận tải về.
+        has_password:
+          type: boolean
+          description: Link có mật khẩu. Mật khẩu không bao giờ được trả về.
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Hết hạn lúc; `null` = không hết hạn.
+        max_downloads:
+          type: integer
+          nullable: true
+          description: Giới hạn lượt tải; `null` = không giới hạn.
+        view_count:
+          type: integer
+          description: Số lần mở trang link.
+        download_count:
+          type: integer
+          description: Số lần xem file + tải xuống.
+        last_accessed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Lần mở / tải gần nhất.
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Thời điểm thu hồi.
+        created_by:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            fullname:
+              type: string
+          description: Người tạo link.
+        created_at:
+          type: string
+          format: date-time
+    ContractShareLinkAccess:
+      type: object
+      description: Một lượt truy cập link.
+      properties:
+        action:
+          type: string
+          enum:
+          - view
+          - preview
+          - download
+          - password_failed
+          description: '`view` mở trang · `preview` xem file trên trình duyệt · `download` tải xuống · `password_failed` nhập sai mật khẩu.'
+        action_label:
+          type: string
+          enum:
+          - Mở link
+          - Xem file
+          - Tải xuống
+          - Nhập sai mật khẩu
+        ip:
+          type: string
+          nullable: true
+        user_agent:
+          type: string
+          nullable: true
+          description: Trình duyệt / thiết bị (tối đa 490 ký tự).
+        created_at:
+          type: string
+          format: date-time

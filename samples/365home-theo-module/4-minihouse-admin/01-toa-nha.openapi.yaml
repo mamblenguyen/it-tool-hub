@@ -1,0 +1,534 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Tòa nhà
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Tòa nhà** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/minihouse/buildings` — Danh sách tòa nhà
+    - `POST /admin/minihouse/buildings` — Tạo tòa nhà
+    - `GET /admin/minihouse/buildings/{id}` — Chi tiết tòa nhà
+    - `PUT /admin/minihouse/buildings/{id}` — Cập nhật tòa nhà
+    - `DELETE /admin/minihouse/buildings/{id}` — Xóa tòa nhà
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Tòa nhà
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/buildings:
+    get:
+      tags:
+      - Minihouse Admin · Tòa nhà
+      operationId: getAdminMinihouseBuildings
+      summary: Danh sách tòa nhà
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem toà nhà.
+      x-route-name: api.admin.minihouse.buildings.index
+    post:
+      tags:
+      - Minihouse Admin · Tòa nhà
+      operationId: postAdminMinihouseBuildings
+      summary: Tạo tòa nhà
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                province:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                ward:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                electric_unit_price:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                water_unit_price:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                payment_method:
+                  type: string
+                  nullable: true
+                billing_cycle_type:
+                  type: string
+                  nullable: true
+                fixed_due_day:
+                  type: integer
+                  minimum: 1
+                  maximum: 28
+                  nullable: true
+                payment_reminder_days_before:
+                  type: integer
+                  minimum: 0
+                  maximum: 30
+                  nullable: true
+                owner_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                owner_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                owner_id_card_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                owner_id_card_issued_date:
+                  type: string
+                  format: date
+                  nullable: true
+                owner_id_card_issued_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                owner_email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                  nullable: true
+                owner_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                owner_bank_bin:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                owner_bank_account_number:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                owner_bank_account_holder:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                payos_client_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                payos_api_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                payos_checksum_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                momo_partner_code:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                momo_access_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                momo_secret_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                vnpay_tmn_code:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                vnpay_hash_secret:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+              required:
+              - name
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền tạo toà nhà.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.buildings.store
+  /admin/minihouse/buildings/{id}:
+    get:
+      tags:
+      - Minihouse Admin · Tòa nhà
+      operationId: getAdminMinihouseBuildingsById
+      summary: Chi tiết tòa nhà
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy toà nhà.
+      x-route-name: api.admin.minihouse.buildings.show
+    put:
+      tags:
+      - Minihouse Admin · Tòa nhà
+      operationId: putAdminMinihouseBuildingsById
+      summary: Cập nhật tòa nhà
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                province:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                ward:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                electric_unit_price:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                water_unit_price:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                payment_method:
+                  type: string
+                  nullable: true
+                billing_cycle_type:
+                  type: string
+                  nullable: true
+                fixed_due_day:
+                  type: integer
+                  minimum: 1
+                  maximum: 28
+                  nullable: true
+                payment_reminder_days_before:
+                  type: integer
+                  minimum: 0
+                  maximum: 30
+                  nullable: true
+                owner_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                owner_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                owner_id_card_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                owner_id_card_issued_date:
+                  type: string
+                  format: date
+                  nullable: true
+                owner_id_card_issued_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                owner_email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                  nullable: true
+                owner_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                owner_bank_bin:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                owner_bank_account_number:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                owner_bank_account_holder:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                payos_client_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                payos_api_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                payos_checksum_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                momo_partner_code:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                momo_access_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                momo_secret_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                vnpay_tmn_code:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                vnpay_hash_secret:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+              required:
+              - name
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy toà nhà.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.buildings.update
+    delete:
+      tags:
+      - Minihouse Admin · Tòa nhà
+      operationId: deleteAdminMinihouseBuildingsById
+      summary: Xóa tòa nhà
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá toà nhà.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy toà nhà.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.buildings.destroy

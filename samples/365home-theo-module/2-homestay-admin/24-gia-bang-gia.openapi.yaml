@@ -1,0 +1,1367 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Giá - Bảng giá
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Giá - Bảng giá** của API 365home-cms — 14 endpoint.
+
+    - `GET /admin/price-boards` — Danh sách bảng giá
+    - `POST /admin/price-boards` — Tạo bảng giá (có giá theo thứ)
+    - `GET /admin/price-boards/options` — Danh sách bảng giá (có giá theo thứ)
+    - `GET /admin/price-boards/presets` — Danh sách mẫu cấu hình
+    - `GET /admin/price-boards/presets/{code}` — Chi tiết mẫu cấu hình
+    - `POST /admin/price-boards/presets/{code}/use` — Sử dụng mẫu cấu hình
+    - `POST /admin/price-boards/preview` — Xem trước bảng giá
+    - `GET /admin/price-boards/{id}` — Chi tiết bảng giá
+    - `PUT /admin/price-boards/{id}` — Cập nhật bảng giá (PUT)
+    - `PATCH /admin/price-boards/{id}` — Cập nhật bảng giá (PATCH)
+    - `DELETE /admin/price-boards/{id}` — Xóa bảng giá
+    - `POST /admin/price-boards/{id}/apply` — Áp dụng bảng giá
+    - `POST /admin/price-boards/{id}/duplicate` — Nhân bản bảng giá
+    - `GET /admin/price-boards/{id}/rooms` — Danh sách phòng (thuộc bảng giá)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Giá - Bảng giá
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+    WeekdayPrices:
+      type: object
+      nullable: true
+      description: |
+        Giá một đêm theo từng thứ, đủ 7 khoá "1" đến "7" theo chuẩn ISO
+        (1 = Thứ 2, 2 = Thứ 3, 3 = Thứ 4, 4 = Thứ 5, 5 = Thứ 6, 6 = Thứ 7, 7 = Chủ nhật). Mỗi giá là số nguyên >= 0 (VND).
+        null = một giá cho mọi ngày.
+      required:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+      - '5'
+      - '6'
+      - '7'
+      properties:
+        '1':
+          type: integer
+          minimum: 0
+          example: 300000
+        '2':
+          type: integer
+          minimum: 0
+          example: 310000
+        '3':
+          type: integer
+          minimum: 0
+          example: 320000
+        '4':
+          type: integer
+          minimum: 0
+          example: 330000
+        '5':
+          type: integer
+          minimum: 0
+          example: 400000
+        '6':
+          type: integer
+          minimum: 0
+          example: 450000
+        '7':
+          type: integer
+          minimum: 0
+          example: 420000
+    PriceSheetInput:
+      type: object
+      description: Một bộ giá trong sheets[]. Chỉ liệt kê trường liên quan; các trường khác của bảng giá giữ nguyên như API bảng giá v2.
+      properties:
+        id:
+          type: integer
+          description: Id bộ giá đã có (khi sửa).
+          example: 1272
+        name:
+          type: string
+          example: Theo ngày
+        room_style:
+          type: integer
+          description: 2 = theo ngày (đặt theo đêm). weekday_prices chỉ dùng cho giá trị này.
+          example: 2
+        is_default:
+          type: boolean
+          example: true
+        price:
+          type: number
+          nullable: true
+          description: Giá một đêm cho mọi ngày. Bị bỏ qua khi gửi weekday_prices (hệ thống đặt bằng giá thấp nhất trong tuần).
+        weekday_prices:
+          $ref: '#/components/schemas/WeekdayPrices'
+    PriceSheet:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1272
+        name:
+          type: string
+          example: Theo ngày
+        room_style:
+          type: integer
+          example: 2
+        is_default:
+          type: boolean
+          example: true
+        price:
+          type: integer
+          nullable: true
+          description: Có giá theo thứ thì là giá thấp nhất trong tuần; không có thì là giá một đêm cho mọi ngày.
+          example: 300000
+        weekday_prices:
+          $ref: '#/components/schemas/WeekdayPrices'
+        default_checkin:
+          type: string
+          nullable: true
+        default_checkout:
+          type: string
+          nullable: true
+        rooms_count:
+          type: integer
+          example: 1
+    PriceBoard:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1179
+        name:
+          type: string
+          example: Bảng giá theo thứ
+        scope:
+          type: string
+          example: rooms
+        is_active:
+          type: boolean
+          example: true
+        approval_status:
+          type: string
+          example: approved
+        sheets:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceSheet'
+    PriceBoardItem:
+      type: object
+      description: Giá đã sinh cho từng phòng.
+      properties:
+        product_id:
+          type: string
+          example: 01m6077eyns605qmd4gzkkyzg3
+        room_name:
+          type: string
+          example: Phòng Hoa Sen
+        styles:
+          type: integer
+          example: 2
+        price:
+          type: integer
+          example: 300000
+        weekday_prices:
+          $ref: '#/components/schemas/WeekdayPrices'
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token hết hạn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+paths:
+  /admin/price-boards:
+    get:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: getAdminPriceBoards
+      summary: Danh sách bảng giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - board
+          - template
+          nullable: true
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          nullable: true
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - pending
+          - expired
+          - inactive
+          nullable: true
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          nullable: true
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  meta:
+                    type: object
+                    properties:
+                      kind:
+                        type: string
+                      total: {}
+                      phase: {}
+              example:
+                meta:
+                  kind: template
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.price-boards.index
+    post:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: createPriceBoard
+      summary: Tạo bảng giá (có giá theo thứ)
+      description: |
+        Chỉ mô tả phần thêm vào bộ giá trong `sheets[]`; các trường còn lại của bảng giá giữ nguyên như API bảng giá v2.
+
+        **Hai cách nhập giá của bộ giá theo ngày (room_style = 2):**
+        - Một giá cho mọi ngày: gửi `price` (và `weekday_prices` = null hoặc bỏ trống).
+        - Giá theo từng thứ: gửi `weekday_prices` đủ 7 thứ, không cần `price`. Hệ thống tự đặt `price` bằng giá thấp nhất trong tuần (dùng làm "giá từ").
+
+        **Quy tắc:** thứ của một đêm là thứ của ngày nhận phòng của đêm đó. Ngày đặc biệt ở lịch phòng luôn thắng giá theo thứ.
+        Ngoài khoảng ngày của bảng hoặc khi bảng tắt, phòng dùng giá gốc. Chỉ dùng cho `room_style = 2` và `pricing_mode = override`.
+
+        ⚠ Giá theo thứ chỉ hoạt động khi bật giai đoạn 2 (`PRICE_BOARDS_PHASE2=true`), và bật cờ này đổi cách tính tiền của mọi đơn MỚI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Bảng giá theo thứ
+                scope:
+                  type: string
+                  example: rooms
+                product_ids:
+                  type: array
+                  items:
+                    type: string
+                is_active:
+                  type: boolean
+                sheets:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PriceSheetInput'
+            example:
+              name: Bảng giá theo thứ
+              scope: rooms
+              product_ids:
+              - 01m6077eyns605qmd4gzkkyzg3
+              is_active: true
+              sheets:
+              - name: Theo ngày
+                room_style: 2
+                is_default: true
+                weekday_prices:
+                  '1': 300000
+                  '2': 310000
+                  '3': 320000
+                  '4': 330000
+                  '5': 400000
+                  '6': 450000
+                  '7': 420000
+      responses:
+        '201':
+          description: Đã tạo bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/PriceBoard'
+              example:
+                message: Đã tạo bảng giá.
+                data:
+                  id: 1179
+                  name: Bảng giá theo thứ
+                  scope: rooms
+                  is_active: true
+                  approval_status: approved
+                  sheets:
+                  - id: 1272
+                    name: Theo ngày
+                    room_style: 2
+                    is_default: true
+                    price: 300000
+                    weekday_prices:
+                      '1': 300000
+                      '2': 310000
+                      '3': 320000
+                      '4': 330000
+                      '5': 400000
+                      '6': 450000
+                      '7': 420000
+                    default_checkin: null
+                    default_checkout: null
+                    rooms_count: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: weekday_prices thiếu một thứ, khoá ngoài 1-7, giá không phải số nguyên hoặc âm; gửi cho bộ giá không phải theo ngày (room_style khác 2) hoặc bộ giá điều chỉnh; hoặc gửi khi chưa bật PRICE_BOARDS_PHASE2.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Dữ liệu không hợp lệ.
+                errors:
+                  sheets.0.weekday_prices.5:
+                  - Thiếu giá Thứ 6.
+      security:
+      - bearerAuth: []
+      x-curated: true
+  /admin/price-boards/options:
+    get:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: listPriceBoardOptions
+      summary: Danh sách bảng giá (có giá theo thứ)
+      description: Trả thêm `sheets[].weekday_prices` ở danh sách bảng giá. `null` nghĩa là bộ giá dùng một giá cho mọi ngày.
+      responses:
+        '200':
+          description: Danh sách bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PriceBoard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - bearerAuth: []
+      x-curated: true
+  /admin/price-boards/presets:
+    get:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: getAdminPriceBoardsPresets
+      summary: Danh sách mẫu cấu hình
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  meta:
+                    type: object
+                    properties:
+                      phase: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.price-boards.presets
+  /admin/price-boards/presets/{code}:
+    get:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: getAdminPriceBoardsPresetsByCode
+      summary: Chi tiết mẫu cấu hình
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá dựng sẵn.
+      x-route-name: api.admin.price-boards.presets.show
+  /admin/price-boards/presets/{code}/use:
+    post:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: postAdminPriceBoardsPresetsByCodeUse
+      summary: Sử dụng mẫu cấu hình
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá dựng sẵn.
+      x-route-name: api.admin.price-boards.presets.use
+  /admin/price-boards/preview:
+    post:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: postAdminPriceBoardsPreview
+      summary: Xem trước bảng giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                note:
+                  type: string
+                  nullable: true
+                scope:
+                  type: string
+                  nullable: true
+                branch_id:
+                  type: integer
+                  nullable: true
+                branch_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                product_ids:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                start_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                end_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                days_of_week:
+                  type: array
+                  items: {}
+                  nullable: true
+                priority:
+                  type: integer
+                  nullable: true
+                pricing_mode:
+                  type: string
+                  nullable: true
+                adjustment_type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                  nullable: true
+                adjustment_value:
+                  type: number
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      product_id:
+                        type: string
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      full_booking_discount:
+                        type: string
+                        maxLength: 50
+                        nullable: true
+                      bulk_discount_rules:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            slots:
+                              type: integer
+                              minimum: 1
+                            discount:
+                              type: number
+                              minimum: 0.0
+                              maximum: 100.0
+                          required:
+                          - slots
+                          - discount
+                        nullable: true
+                      room_config:
+                        type: array
+                        items: {}
+                        nullable: true
+                        properties:
+                          max_free_guests:
+                            type: integer
+                            minimum: 0
+                            nullable: true
+                          extra_guest_fee:
+                            type: number
+                            minimum: 0.0
+                            nullable: true
+                      price:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+                      default_checkin:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      default_checkout:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      deposit_min_nights:
+                        type: integer
+                        minimum: 1
+                        nullable: true
+                      deposit_multi_night:
+                        type: integer
+                        minimum: 0
+                        maximum: 100
+                        nullable: true
+                      time_slots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            timeslot_id:
+                              type: integer
+                            price:
+                              type: integer
+                              minimum: 0
+                            over_night:
+                              type: boolean
+                              nullable: true
+                            status:
+                              type: string
+                              maxLength: 30
+                              nullable: true
+                          required:
+                          - timeslot_id
+                          - price
+                        nullable: true
+                  nullable: true
+                sheets:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        nullable: true
+                      name:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                      pricing_mode:
+                        type: string
+                        nullable: true
+                      room_style:
+                        type: integer
+                        enum:
+                        - 1
+                        - 2
+                        nullable: true
+                      is_default:
+                        type: boolean
+                        nullable: true
+                      sort_order:
+                        type: integer
+                        nullable: true
+                      product_ids:
+                        type: array
+                        items:
+                          type: string
+                        nullable: true
+                      time_slots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            timeslot_id:
+                              type: integer
+                              nullable: true
+                            start_time:
+                              type: string
+                              nullable: true
+                              description: Định dạng ngày/giờ PHP `H:i`
+                            end_time:
+                              type: string
+                              nullable: true
+                              description: Định dạng ngày/giờ PHP `H:i`
+                            price:
+                              type: integer
+                              minimum: 0
+                              nullable: true
+                            over_night:
+                              type: boolean
+                              nullable: true
+                            status:
+                              type: string
+                              maxLength: 30
+                              nullable: true
+                        nullable: true
+                      price:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+                      weekday_prices:
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 0
+                          maximum: 999999999
+                          nullable: true
+                        nullable: true
+                      default_checkin:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      default_checkout:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      deposit_min_nights:
+                        type: integer
+                        minimum: 1
+                        nullable: true
+                      deposit_multi_night:
+                        type: integer
+                        minimum: 0
+                        maximum: 100
+                        nullable: true
+                      full_booking_discount:
+                        type: string
+                        maxLength: 50
+                        nullable: true
+                      bulk_discount_rules:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            slots:
+                              type: integer
+                              minimum: 1
+                            discount:
+                              type: number
+                              minimum: 0.0
+                              maximum: 100.0
+                          required:
+                          - slots
+                          - discount
+                        nullable: true
+                      room_config:
+                        type: array
+                        items: {}
+                        nullable: true
+                        properties:
+                          max_free_guests:
+                            type: integer
+                            minimum: 0
+                            nullable: true
+                          extra_guest_fee:
+                            type: number
+                            minimum: 0.0
+                            nullable: true
+                      adjustment_type:
+                        type: string
+                        enum:
+                        - percentage
+                        - fixed
+                        nullable: true
+                      adjustment_value:
+                        type: number
+                        nullable: true
+                      adjustment_timeslot_ids:
+                        type: array
+                        items:
+                          type: integer
+                        nullable: true
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.price-boards.preview
+  /admin/price-boards/{id}:
+    get:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: getPriceBoard
+      summary: Chi tiết bảng giá
+      description: Mỗi bộ giá theo ngày trả thêm `weekday_prices` (null nếu một giá). Danh sách `items[]` (giá đã sinh cho từng phòng) cũng có `weekday_prices`.
+      responses:
+        '200':
+          description: Chi tiết bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - $ref: '#/components/schemas/PriceBoard'
+                    - type: object
+                      properties:
+                        items:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/PriceBoardItem'
+              example:
+                data:
+                  id: 1179
+                  name: Bảng giá theo thứ
+                  scope: rooms
+                  is_active: true
+                  approval_status: approved
+                  sheets:
+                  - id: 1272
+                    name: Theo ngày
+                    room_style: 2
+                    is_default: true
+                    price: 300000
+                    weekday_prices:
+                      '1': 300000
+                      '2': 310000
+                      '3': 320000
+                      '4': 330000
+                      '5': 400000
+                      '6': 450000
+                      '7': 420000
+                    default_checkin: null
+                    default_checkout: null
+                    rooms_count: 1
+                  items:
+                  - product_id: 01m6077eyns605qmd4gzkkyzg3
+                    room_name: Phòng Hoa Sen
+                    styles: 2
+                    price: 300000
+                    weekday_prices:
+                      '1': 300000
+                      '2': 310000
+                      '3': 320000
+                      '4': 330000
+                      '5': 400000
+                      '6': 450000
+                      '7': 420000
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id bảng giá.
+        schema:
+          type: integer
+        example: 1179
+      security:
+      - bearerAuth: []
+      x-curated: true
+    put:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: updatePriceBoard
+      summary: Cập nhật bảng giá (PUT)
+      description: |
+        Nhận thêm `sheets[].weekday_prices`. Muốn **quay về một giá cho mọi ngày**: gửi lại bộ giá với id cũ, `weekday_prices = null` kèm `price`;
+        giá theo thứ cũ được xoá khỏi bộ giá và khỏi các phòng. Cũng nhận `PATCH` với cùng nội dung.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sheets:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PriceSheetInput'
+            example:
+              sheets:
+              - id: 1272
+                weekday_prices: null
+                price: 350000
+      responses:
+        '200':
+          description: Đã cập nhật bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/PriceBoard'
+              example:
+                message: Đã cập nhật bảng giá.
+                data:
+                  id: 1179
+                  name: Bảng giá theo thứ
+                  scope: rooms
+                  is_active: true
+                  approval_status: approved
+                  sheets:
+                  - id: 1272
+                    name: Theo ngày
+                    room_style: 2
+                    is_default: true
+                    price: 350000
+                    weekday_prices: null
+                    default_checkin: null
+                    default_checkout: null
+                    rooms_count: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Dữ liệu không hợp lệ (xem API tạo bảng giá).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id bảng giá.
+        schema:
+          type: integer
+        example: 1179
+      security:
+      - bearerAuth: []
+      x-curated: true
+    patch:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: patchPriceBoard
+      summary: Cập nhật bảng giá (PATCH)
+      description: Giống `PUT`. Nhận thêm `sheets[].weekday_prices` (null = về một giá cho mọi ngày).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sheets:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PriceSheetInput'
+            example:
+              sheets:
+              - id: 1272
+                weekday_prices: null
+                price: 350000
+      responses:
+        '200':
+          description: Đã cập nhật bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/PriceBoard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Dữ liệu không hợp lệ (xem API tạo bảng giá).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id bảng giá.
+        schema:
+          type: integer
+        example: 1179
+      security:
+      - bearerAuth: []
+      x-curated: true
+    delete:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: deleteAdminPriceBoardsById
+      summary: Xóa bảng giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá bảng giá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá.
+      x-route-name: api.admin.price-boards.destroy
+  /admin/price-boards/{id}/apply:
+    post:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: postAdminPriceBoardsByIdApply
+      summary: Áp dụng bảng giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                branch_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                product_ids:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  applied: {}
+                  skipped: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Bảng giá chưa được 365home duyệt nên chưa áp dụng được.
+      x-route-name: api.admin.price-boards.apply
+  /admin/price-boards/{id}/duplicate:
+    post:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: postAdminPriceBoardsByIdDuplicate
+      summary: Nhân bản bảng giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                start_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                end_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                is_active:
+                  type: boolean
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.price-boards.duplicate
+  /admin/price-boards/{id}/rooms:
+    get:
+      tags:
+      - Homestay Admin · Giá - Bảng giá
+      operationId: getAdminPriceBoardsByIdRooms
+      summary: Danh sách phòng (thuộc bảng giá)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          nullable: true
+      - name: sheet_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          nullable: true
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - applied
+          - waiting
+          - blocked
+          - overridden
+          - unmatched
+          nullable: true
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          nullable: true
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá.
+      x-route-name: api.admin.price-boards.rooms

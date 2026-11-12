@@ -1,0 +1,521 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Khai báo lưu trú
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Khai báo lưu trú** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/minihouse/residence-declarations` — Danh sách khai báo lưu trú
+    - `POST /admin/minihouse/residence-declarations` — Tạo khai báo lưu trú
+    - `GET /admin/minihouse/residence-declarations/{id}` — Chi tiết khai báo lưu trú
+    - `PUT /admin/minihouse/residence-declarations/{id}` — Cập nhật khai báo lưu trú
+    - `DELETE /admin/minihouse/residence-declarations/{id}` — Xóa khai báo lưu trú
+    - `POST /admin/minihouse/residence-declarations/{id}/mark-declared` — Đánh dấu đã khai báo khai báo lưu trú
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Khai báo lưu trú
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/residence-declarations:
+    get:
+      tags:
+      - Minihouse Admin · Khai báo lưu trú
+      operationId: getAdminMinihouseResidenceDeclarations
+      summary: Danh sách khai báo lưu trú
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: contract_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: declared
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem khai báo lưu trú.
+      x-route-name: api.admin.minihouse.residence-declarations.index
+    post:
+      tags:
+      - Minihouse Admin · Khai báo lưu trú
+      operationId: postAdminMinihouseResidenceDeclarations
+      summary: Tạo khai báo lưu trú
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contract_id:
+                  type: integer
+                  description: Phải tồn tại trong `minihouse_contracts`.
+                tenant_id:
+                  type: integer
+                  description: Phải tồn tại trong `minihouse_tenants`.
+                full_name:
+                  type: string
+                  maxLength: 255
+                date_of_birth:
+                  type: string
+                  format: date
+                  nullable: true
+                gender:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                cccd_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                nationality:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                document_type:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                phone_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                checked_in_at:
+                  type: string
+                  format: date
+                  nullable: true
+                checked_out_at:
+                  type: string
+                  format: date
+                  nullable: true
+                room_number:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                stay_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                reason_for_stay:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                custom_reason:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                current_residence:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                residence_type:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                province:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                ward:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                address_detail:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+              required:
+              - contract_id
+              - tenant_id
+              - full_name
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền tạo khai báo lưu trú.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.residence-declarations.store
+  /admin/minihouse/residence-declarations/{id}:
+    get:
+      tags:
+      - Minihouse Admin · Khai báo lưu trú
+      operationId: getAdminMinihouseResidenceDeclarationsById
+      summary: Chi tiết khai báo lưu trú
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem khai báo lưu trú.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khai báo lưu trú.
+      x-route-name: api.admin.minihouse.residence-declarations.show
+    put:
+      tags:
+      - Minihouse Admin · Khai báo lưu trú
+      operationId: putAdminMinihouseResidenceDeclarationsById
+      summary: Cập nhật khai báo lưu trú
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                  maxLength: 255
+                date_of_birth:
+                  type: string
+                  format: date
+                  nullable: true
+                gender:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                cccd_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                nationality:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                document_type:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                phone_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                checked_in_at:
+                  type: string
+                  format: date
+                  nullable: true
+                checked_out_at:
+                  type: string
+                  format: date
+                  nullable: true
+                room_number:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                stay_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                reason_for_stay:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                custom_reason:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                current_residence:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                residence_type:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                province:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                ward:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                address_detail:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa khai báo lưu trú.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khai báo lưu trú.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.residence-declarations.update
+    delete:
+      tags:
+      - Minihouse Admin · Khai báo lưu trú
+      operationId: deleteAdminMinihouseResidenceDeclarationsById
+      summary: Xóa khai báo lưu trú
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá khai báo lưu trú.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xoá khai báo lưu trú.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khai báo lưu trú.
+      x-route-name: api.admin.minihouse.residence-declarations.destroy
+  /admin/minihouse/residence-declarations/{id}/mark-declared:
+    post:
+      tags:
+      - Minihouse Admin · Khai báo lưu trú
+      operationId: postAdminMinihouseResidenceDeclarationsByIdMarkDeclared
+      summary: Đánh dấu đã khai báo khai báo lưu trú
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền cập nhật khai báo lưu trú.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khai báo lưu trú.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Còn thiếu dữ liệu bắt buộc, chưa đánh dấu "đã khai báo" được.
+      x-route-name: api.admin.minihouse.residence-declarations.mark-declared

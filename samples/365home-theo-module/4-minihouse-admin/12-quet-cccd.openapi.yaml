@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Quét CCCD
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Quét CCCD** của API 365home-cms — 1 endpoint.
+
+    - `POST /admin/minihouse/cccd/scan-qr` — Quét 1 ảnh CCCD mặt có mã QR cho form Khách thuê
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Quét CCCD
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/cccd/scan-qr:
+    post:
+      tags:
+      - Minihouse Admin · Quét CCCD
+      operationId: postAdminMinihouseCccdScanQr
+      summary: Quét 1 ảnh CCCD mặt có mã QR cho form Khách thuê
+      description: |-
+        Quét 1 ảnh CCCD mặt có mã QR cho form Khách thuê — endpoint TUỲ CHỌN, thêm mới: không lưu
+        ảnh, không tạo/sửa khách thuê nào, không thay đổi TenantController (vẫn nhận id_card_front +
+        id_card_back và tự quét ngầm khi lưu qua TenantObserver như cũ). Chỉ đọc QR, không OCR.
+
+        Trả thêm tenant_fields — dữ liệu đã map sẵn sang đúng tên/định dạng field của
+        POST /api/admin/minihouse/tenants để FE điền thẳng vào form.
+
+        Không đọc được QR KHÔNG coi là lỗi request — trả 200 scanned=false kèm warnings để nhân viên
+        nhập tay. Quyền: tạo hoặc sửa khách thuê.
+
+        Tuổi KHÔNG chặn (khách thuê có thể là trẻ ở cùng cha mẹ) — trả age/min_age/under_age để FE
+        tự cảnh báo, mốc tham khảo CccdScanMapper::TENANT_MIN_AGE.
+
+        Body (multipart/form-data):
+         - cccd_qr_image : file ảnh mặt có mã QR (bắt buộc) — JPG/PNG/WEBP, tối đa 10MB
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Giới hạn tần suất theo cấu hình `cccd-scan-admin`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cccd_qr_image:
+                  description: file ảnh mặt có mã QR (bắt buộc) — JPG/PNG/WEBP, tối đa 10MB
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scanned: {}
+                  data: {}
+                  warnings: {}
+                  tenant_fields: {}
+                  age: {}
+                  min_age: {}
+                  under_age: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền quét CCCD khách thuê.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.cccd.scan-qr

@@ -1,0 +1,1017 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Ký quỹ (Escrow)
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Ký quỹ (Escrow)** của API 365home-cms — 14 endpoint.
+
+    - `GET /admin/escrow-settings` — Xem cấu hình ký quỹ
+    - `PUT /admin/escrow-settings` — Cập nhật cấu hình ký quỹ
+    - `GET /admin/partners/{partner}/escrow` — Danh sách ký quỹ (thuộc đối tác)
+    - `POST /admin/partners/{partner}/escrow/chargebacks` — Tạo hoàn tiền ngược (thuộc ký quỹ)
+    - `GET /admin/partners/{partner}/escrow/deductions` — Danh sách khoản khấu trừ (thuộc ký quỹ)
+    - `POST /admin/partners/{partner}/escrow/deductions` — Tạo khoản khấu trừ (thuộc ký quỹ)
+    - `POST /admin/partners/{partner}/escrow/deductions/{deduction}/accept` — Chấp nhận khoản khấu trừ
+    - `POST /admin/partners/{partner}/escrow/deductions/{deduction}/dispute` — Tạo tranh chấp (thuộc khoản khấu trừ)
+    - `POST /admin/partners/{partner}/escrow/deductions/{deduction}/resolve` — Xử lý khoản khấu trừ
+    - `POST /admin/partners/{partner}/escrow/deposit-link` — Tạo link đặt cọc ký quỹ
+    - `GET /admin/partners/{partner}/escrow/deposits` — Danh sách tiền cọc (thuộc ký quỹ)
+    - `GET /admin/partners/{partner}/escrow/entries` — Danh sách bút toán (thuộc ký quỹ)
+    - `POST /admin/partners/{partner}/escrow/entries` — type=deposit
+    - `PUT /admin/partners/{partner}/escrow/settings` — Cập nhật cài đặt (thuộc ký quỹ)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Ký quỹ (Escrow)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/escrow-settings:
+    get:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: getAdminEscrowSettings
+      summary: Xem cấu hình ký quỹ
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.escrow-settings.show
+    put:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: putAdminEscrowSettings
+      summary: Cập nhật cấu hình ký quỹ
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                free_trial_enabled:
+                  type: boolean
+                free_trial_months:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                guarantee_vnd:
+                  type: integer
+                  minimum: 100000
+                  maximum: 100000000
+                immediate_province_codes:
+                  type: array
+                  items:
+                    type: integer
+                reminder_days:
+                  type: array
+                  items:
+                    type: integer
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã lưu cấu hình miễn phí tháng đầu.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.escrow-settings.update
+  /admin/partners/{partner}/escrow:
+    get:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: getAdminPartnersByPartnerEscrow
+      summary: Danh sách ký quỹ (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.escrow.show
+  /admin/partners/{partner}/escrow/chargebacks:
+    post:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: postAdminPartnersByPartnerEscrowChargebacks
+      summary: Tạo hoàn tiền ngược (thuộc ký quỹ)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_code:
+                  type: string
+                  maxLength: 50
+                amount:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000000000
+                  nullable: true
+                reference:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                reason:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                is_urgent:
+                  type: boolean
+                evidence:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 5
+              required:
+              - order_code
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      deduction: {}
+                      escrow: {}
+              example:
+                message: Đã ghi nhận chargeback và lập đề xuất trừ ký quỹ.
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn của đối tác này.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.escrow.chargebacks.store
+  /admin/partners/{partner}/escrow/deductions:
+    get:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: getAdminPartnersByPartnerEscrowDeductions
+      summary: Danh sách khoản khấu trừ (thuộc ký quỹ)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.escrow.deductions.index
+    post:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: postAdminPartnersByPartnerEscrowDeductions
+      summary: Tạo khoản khấu trừ (thuộc ký quỹ)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                case_code:
+                  type: string
+                  nullable: true
+                amount:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000000000
+                reason:
+                  type: string
+                  maxLength: 2000
+                order_code:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                reference:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                is_urgent:
+                  type: boolean
+                evidence:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 5
+              required:
+              - type
+              - amount
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data:
+                    type: object
+                    properties:
+                      deduction: {}
+                      escrow: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.escrow.deductions.store
+  /admin/partners/{partner}/escrow/deductions/{deduction}/accept:
+    post:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: postAdminPartnersByPartnerEscrowDeductionsByDeductionAccept
+      summary: Chấp nhận khoản khấu trừ
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: deduction
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      deduction: {}
+                      escrow: {}
+              example:
+                message: Đã đồng ý khoản trừ.
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.escrow.deductions.accept
+  /admin/partners/{partner}/escrow/deductions/{deduction}/dispute:
+    post:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: postAdminPartnersByPartnerEscrowDeductionsByDeductionDispute
+      summary: Tạo tranh chấp (thuộc khoản khấu trừ)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: deduction
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 2000
+                evidence:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 5
+              required:
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      deduction: {}
+              example:
+                message: Đã gửi khiếu nại — 365home sẽ xem xét và phản hồi.
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.escrow.deductions.dispute
+  /admin/partners/{partner}/escrow/deductions/{deduction}/resolve:
+    post:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: postAdminPartnersByPartnerEscrowDeductionsByDeductionResolve
+      summary: Xử lý khoản khấu trừ
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: deduction
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolution:
+                  type: string
+                final_amount:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                note:
+                  type: string
+                  maxLength: 2000
+              required:
+              - resolution
+              - note
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      deduction:
+                        type: integer
+                      escrow: {}
+              example:
+                message: Đã chốt đề xuất trừ.
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.escrow.deductions.resolve
+  /admin/partners/{partner}/escrow/deposit-link:
+    post:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: postAdminPartnersByPartnerEscrowDepositLink
+      summary: Tạo link đặt cọc ký quỹ
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+        - Giới hạn 10 request / 1 phút.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  maximum: 100000000000
+              required:
+              - amount
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.escrow.deposit-link
+  /admin/partners/{partner}/escrow/deposits:
+    get:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: getAdminPartnersByPartnerEscrowDeposits
+      summary: Danh sách tiền cọc (thuộc ký quỹ)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.escrow.deposits.index
+  /admin/partners/{partner}/escrow/entries:
+    get:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: getAdminPartnersByPartnerEscrowEntries
+      summary: Danh sách bút toán (thuộc ký quỹ)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      - name: month
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+        description: Định dạng ngày/giờ PHP `Y-m`
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.escrow.entries.index
+    post:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: postAdminPartnersByPartnerEscrowEntries
+      summary: type=deposit
+      description: |-
+        type=deposit  : amount, reason, evidence[] (bắt buộc — chứng từ khoản chuyển khoản ngoài), reference?
+          type=reversal : entry_id (bút toán ghi sai), reason
+          type=withdraw : amount, reason, reference?, evidence[]? — hoàn ký quỹ khi chấm dứt, sau quyết toán
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                amount:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000000000
+                  nullable: true
+                entry_id:
+                  type: integer
+                  nullable: true
+                reason:
+                  type: string
+                  maxLength: 2000
+                reference:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                evidence:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 5
+              required:
+              - type
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      entry: {}
+                      escrow: {}
+              example:
+                message: Đã ghi bút toán ký quỹ.
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.escrow.entries.store
+  /admin/partners/{partner}/escrow/settings:
+    put:
+      tags:
+      - Super Admin · Ký quỹ (Escrow)
+      operationId: putAdminPartnersByPartnerEscrowSettings
+      summary: Cập nhật cài đặt (thuộc ký quỹ)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                min_amount:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000000
+                  nullable: true
+                enforce_from:
+                  type: string
+                  format: date
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã cập nhật mức ký quỹ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.escrow.settings

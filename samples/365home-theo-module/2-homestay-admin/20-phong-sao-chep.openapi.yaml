@@ -1,0 +1,366 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Phòng - Sao chép
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Phòng - Sao chép** của API 365home-cms — 2 endpoint.
+
+    - `POST /admin/rooms/{id}/copy` — Sao chép phòng thành N phòng mới
+    - `GET /admin/rooms/{id}/copy/preview` — Xem trước tên phòng sẽ tạo
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Phòng - Sao chép
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+    RoomRef:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Id phòng (ULID).
+          example: 01m602r557nrrcn8k6fw06ht4y
+        name:
+          type: string
+          example: Deluxe 101
+    RoomCopy:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Id phòng mới.
+          example: 01m602r58pd2n7wsgfdc4tgbb4
+        name:
+          type: string
+          description: Tên phòng mới.
+          example: Deluxe 102
+        slug:
+          type: string
+          description: Đường dẫn của phòng mới, duy nhất trên hệ thống.
+          example: deluxe-102
+        partner_id:
+          type: string
+          description: Id đối tác sở hữu phòng (giống phòng gốc).
+          example: 9e3650de-0000-4000-8000-000000000001
+        status:
+          type: boolean
+          description: Phòng đang bật hay tắt (thừa hưởng từ phòng gốc).
+          example: true
+        approval_status:
+          type: string
+          description: Trạng thái duyệt, ở đây luôn là approved.
+          example: approved
+        image_main:
+          type: string
+          nullable: true
+          description: URL ảnh bìa của phòng mới; null nếu phòng gốc không có ảnh bìa.
+        categories:
+          type: array
+          description: Chi nhánh của phòng mới (giống phòng gốc).
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 668
+              name:
+                type: string
+                example: Chi nhánh Quận 1
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token hết hạn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+    ForbiddenSuperAdmin:
+      description: Không phải Super Admin.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Chỉ Super Admin được sao chép phòng.
+    RoomNotFound:
+      description: Không tìm thấy phòng (không tồn tại, hoặc phòng chưa thuộc chi nhánh nào).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Không tìm thấy phòng.
+paths:
+  /admin/rooms/{id}/copy:
+    post:
+      tags:
+      - Homestay Admin · Phòng - Sao chép
+      operationId: copyRoom
+      summary: Sao chép phòng thành N phòng mới
+      description: |
+        Sao chép phòng gốc thành N phòng mới. Chỉ Super Admin; mỗi lần tối đa 50 phòng, mỗi đối tác chỉ chạy một lượt sao chép cùng lúc.
+
+        ⚠ **Phòng mới có hiệu lực ngay**: phòng gốc đang bật thì phòng mới cũng bật và hiện cho khách. Kiểm tra lại số phòng, khoá cửa trước khi mở bán.
+        Nên gọi API xem trước trước. Gửi `start_number` thì hệ thống **không kiểm tra trùng tên** (slug vẫn duy nhất).
+
+        **Phòng mới nhận từ phòng gốc:** nội dung phòng, chi nhánh, thẻ (tiện ích), dịch vụ bổ sung, giá và khung giờ (kèm khuyến mãi, mã giảm giá),
+        vị trí trong các bảng giá, toàn bộ ảnh (mỗi phòng có file ảnh riêng).
+
+        **Không sao chép** (gắn với phòng vật lý): khoá TTLock, mật mã thủ công, khoá khẩn cấp, ngày bị chặn lịch, đánh giá, đơn đặt, nhật ký dọn phòng.
+        Trạng thái dọn phòng luôn là "available", approval_status là approved.
+
+        Các phòng được tạo lần lượt, mỗi phòng một giao dịch. Nếu lỗi giữa chừng, API trả 500 kèm `created` là các phòng đã tạo (được giữ lại); kiểm tra rồi gọi lại phần còn thiếu.
+        Nên sao chép từng đợt vài chục phòng và đặt timeout đủ lớn. Chưa có API hoàn tác: xoá từng phòng bằng `DELETE /api/admin/products/{id}`.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id phòng gốc.
+        schema:
+          type: string
+        example: 01m602r557nrrcn8k6fw06ht4y
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                  description: Số phòng muốn tạo, từ 1 đến 50.
+                  example: 2
+                start_number:
+                  type: integer
+                  minimum: 0
+                  maximum: 999999
+                  description: Số bắt đầu đánh số. Bỏ trống để tự lấy số kế tiếp chưa dùng. Gửi số thì không kiểm tra trùng tên.
+                  example: 301
+            example:
+              quantity: 2
+      responses:
+        '201':
+          description: Đã sao chép.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: Thông báo kết quả, hiện được cho Super Admin.
+                  data:
+                    type: object
+                    properties:
+                      source:
+                        $ref: '#/components/schemas/RoomRef'
+                      copies:
+                        type: array
+                        description: Các phòng mới, theo thứ tự tạo.
+                        items:
+                          $ref: '#/components/schemas/RoomCopy'
+              example:
+                message: Đã sao chép 2 phòng.
+                data:
+                  source:
+                    id: 01m602r557nrrcn8k6fw06ht4y
+                    name: Deluxe 101
+                  copies:
+                  - id: 01m602r58pd2n7wsgfdc4tgbb4
+                    name: Deluxe 102
+                    slug: deluxe-102
+                    partner_id: 9e3650de-0000-4000-8000-000000000001
+                    status: true
+                    approval_status: approved
+                    image_main: null
+                    categories:
+                    - id: 668
+                      name: Chi nhánh Quận 1
+                  - id: 01m602r5ah734ttwc7pag3rkm8
+                    name: Deluxe 103
+                    slug: deluxe-103
+                    partner_id: 9e3650de-0000-4000-8000-000000000001
+                    status: true
+                    approval_status: approved
+                    image_main: null
+                    categories:
+                    - id: 668
+                      name: Chi nhánh Quận 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenSuperAdmin'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '409':
+          description: Đang có một lượt sao chép khác của cùng đối tác chưa xong, thử lại sau ít phút.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: quantity thiếu hoặc ngoài khoảng 1 đến 50; start_number nhỏ hơn 0, lớn hơn 999999 hoặc không phải số nguyên.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường quantity là bắt buộc.
+                errors:
+                  quantity:
+                  - Trường quantity là bắt buộc.
+        '500':
+          description: Lỗi giữa chừng (ví dụ đầy ổ đĩa). `created` là các phòng đã tạo, các phòng đó được giữ lại.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  created:
+                    type: array
+                    items:
+                      type: string
+      security:
+      - bearerAuth: []
+      x-curated: true
+  /admin/rooms/{id}/copy/preview:
+    get:
+      tags:
+      - Homestay Admin · Phòng - Sao chép
+      operationId: previewRoomCopy
+      summary: Xem trước tên phòng sẽ tạo
+      description: |
+        Trả về tên các phòng sẽ được tạo nếu sao chép với số lượng và số bắt đầu đã chọn. **Không tạo hay sửa dữ liệu.**
+        App dùng để hiện bước xem trước trước khi gọi API sao chép. Chỉ Super Admin.
+
+        Cách đặt tên: tăng dần theo số ở cuối tên phòng gốc ("Deluxe 101" → "Deluxe 102", "Deluxe 103"...).
+        Số có chữ số 0 đầu được giữ độ dài ("Room 009" → "Room 010"). Tên gốc không có số ở cuối thì phòng mới là "Standard 2", "Standard 3"...
+        Không gửi `start_number` thì hệ thống tự lấy số kế tiếp sau số lớn nhất mà các phòng cùng đối tác, cùng phần tên đang dùng.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id phòng gốc.
+        schema:
+          type: string
+        example: 01m602r557nrrcn8k6fw06ht4y
+      - name: quantity
+        in: query
+        required: true
+        description: Số phòng muốn tạo, từ 1 đến 50.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+        example: 3
+      - name: start_number
+        in: query
+        required: false
+        description: Số bắt đầu đánh số, từ 0 đến 999999. Bỏ trống để tự lấy số kế tiếp chưa dùng.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        example: 201
+      responses:
+        '200':
+          description: Danh sách tên phòng sẽ được tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      source:
+                        $ref: '#/components/schemas/RoomRef'
+                      quantity:
+                        type: integer
+                        description: Số phòng sẽ tạo (đúng như đã gửi).
+                      start_number:
+                        type: integer
+                        nullable: true
+                        description: Số bắt đầu đã gửi; null nếu để hệ thống tự chọn.
+                      names:
+                        type: array
+                        description: Tên các phòng sẽ được tạo, theo thứ tự.
+                        items:
+                          type: string
+              example:
+                data:
+                  source:
+                    id: 01m602r557nrrcn8k6fw06ht4y
+                    name: Deluxe 101
+                  quantity: 3
+                  start_number: null
+                  names:
+                  - Deluxe 102
+                  - Deluxe 103
+                  - Deluxe 104
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenSuperAdmin'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '422':
+          description: quantity thiếu, không phải số nguyên hoặc ngoài khoảng 1 đến 50; start_number không phải số nguyên hoặc ngoài khoảng 0 đến 999999.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường quantity không được lớn hơn 50.
+                errors:
+                  quantity:
+                  - Trường quantity không được lớn hơn 50.
+      security:
+      - bearerAuth: []
+      x-curated: true

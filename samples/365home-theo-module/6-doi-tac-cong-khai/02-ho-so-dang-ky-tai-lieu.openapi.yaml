@@ -1,0 +1,296 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)
+  version: 1.0.0
+  description: |-
+    Module **Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)** của API 365home-cms — 5 endpoint.
+
+    - `POST /public/partner-onboarding/{token}/documents` — Tạo tài liệu (thuộc đăng ký hợp tác)
+    - `POST /public/partner-onboarding/{token}/documents/scan` — Tạo quét giấy tờ (thuộc tài liệu)
+    - `POST /public/partner-onboarding/{token}/documents/{document}` — Cập nhật tài liệu (thuộc đăng ký hợp tác)
+    - `DELETE /public/partner-onboarding/{token}/documents/{document}` — Xóa tài liệu (thuộc đăng ký hợp tác)
+    - `GET /public/partner-onboarding/{token}/documents/{document}/download` — Tải xuống tài liệu
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /public/partner-onboarding/{token}/documents:
+    post:
+      tags:
+      - Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)
+      operationId: postPublicPartnerOnboardingByTokenDocuments
+      summary: Tạo tài liệu (thuộc đăng ký hợp tác)
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file: {}
+                file_back: {}
+      security: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã nộp giấy tờ.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.documents.store
+  /public/partner-onboarding/{token}/documents/scan:
+    post:
+      tags:
+      - Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)
+      operationId: postPublicPartnerOnboardingByTokenDocumentsScan
+      summary: Tạo quét giấy tờ (thuộc tài liệu)
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.documents.scan
+  /public/partner-onboarding/{token}/documents/{document}:
+    post:
+      tags:
+      - Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)
+      operationId: postPublicPartnerOnboardingByTokenDocumentsByDocument
+      summary: Cập nhật tài liệu (thuộc đăng ký hợp tác)
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: document
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file: {}
+                file_back: {}
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã cập nhật giấy tờ.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.documents.update
+    delete:
+      tags:
+      - Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)
+      operationId: deletePublicPartnerOnboardingByTokenDocumentsByDocument
+      summary: Xóa tài liệu (thuộc đăng ký hợp tác)
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: document
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá giấy tờ.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.documents.destroy
+  /public/partner-onboarding/{token}/documents/{document}/download:
+    get:
+      tags:
+      - Đối tác (công khai) · Hồ sơ đăng ký (tài liệu)
+      operationId: getPublicPartnerOnboardingByTokenDocumentsByDocumentDownload
+      summary: Tải xuống tài liệu
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: document
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy tệp.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.documents.download

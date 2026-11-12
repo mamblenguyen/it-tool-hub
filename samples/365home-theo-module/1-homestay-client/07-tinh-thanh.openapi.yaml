@@ -1,0 +1,264 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Tỉnh/thành
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Tỉnh/thành** của API 365home-cms — 6 endpoint.
+
+    - `GET /v1/guest/provinces/{id}` — Chi tiết tỉnh/thành
+    - `GET /v1/provinces` — Danh sách tỉnh/thành
+    - `GET /v1/provinces/detect` — Nhận diện tỉnh/thành
+    - `GET /v1/provinces/select` — Chọn tỉnh/thành
+    - `POST /v1/provinces/select` — Chọn tỉnh/thành
+    - `GET /v1/provinces/{id}` — Chi tiết tỉnh/thành
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Tỉnh/thành
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /v1/guest/provinces/{id}:
+    get:
+      tags:
+      - Homestay Client · Tỉnh/thành
+      operationId: getV1GuestProvincesById
+      summary: Chi tiết tỉnh/thành
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  slug: {}
+                  code: {}
+                  division_type: {}
+                  codename: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.guest.provinces.show
+  /v1/provinces:
+    get:
+      tags:
+      - Homestay Client · Tỉnh/thành
+      operationId: getV1Provinces
+      summary: Danh sách tỉnh/thành
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: with_default_branches
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  provinces:
+                    type: integer
+      x-route-name: api.v1.provinces.index
+  /v1/provinces/detect:
+    get:
+      tags:
+      - Homestay Client · Tỉnh/thành
+      operationId: getV1ProvincesDetect
+      summary: Nhận diện tỉnh/thành
+      parameters:
+      - name: lat
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: lng
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  province:
+                    nullable: true
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Thiếu tọa độ lat/lng.
+      x-route-name: api.v1.provinces.detect
+  /v1/provinces/select:
+    get:
+      tags:
+      - Homestay Client · Tỉnh/thành
+      operationId: getV1ProvincesSelect
+      summary: Chọn tỉnh/thành
+      parameters:
+      - name: device_token
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  slug: {}
+                  code: {}
+                  division_type: {}
+                  codename: {}
+      x-route-name: api.v1.provinces.select.get
+    post:
+      tags:
+      - Homestay Client · Tỉnh/thành
+      operationId: postV1ProvincesSelect
+      summary: Chọn tỉnh/thành
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                province_id:
+                  type: integer
+                  description: Phải tồn tại trong `provinces`.
+              required:
+              - province_id
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.v1.provinces.select
+  /v1/provinces/{id}:
+    get:
+      tags:
+      - Homestay Client · Tỉnh/thành
+      operationId: getV1ProvincesById
+      summary: Chi tiết tỉnh/thành
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  province:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      slug: {}
+                      wards: {}
+              example:
+                province: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Province not found.
+      x-route-name: api.v1.provinces.show

@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Phản hồi
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Phản hồi** của API 365home-cms — 2 endpoint.
+
+    - `GET /minihouse/portal/feedback` — Danh sách phản hồi
+    - `POST /minihouse/portal/feedback` — Tạo phản hồi
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Phản hồi
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/feedback:
+    get:
+      tags:
+      - Minihouse Client · Phản hồi
+      operationId: getMinihousePortalFeedback
+      summary: Danh sách phản hồi
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+                  meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.feedback.index
+    post:
+      tags:
+      - Minihouse Client · Phản hồi
+      operationId: postMinihousePortalFeedback
+      summary: Tạo phản hồi
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                images: {}
+      security:
+      - tenantAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      images: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.feedback.store

@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Thiết bị (FCM)
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Thiết bị (FCM)** của API 365home-cms — 2 endpoint.
+
+    - `POST /auth/device-token` — Lưu FCM device token
+    - `DELETE /auth/device-token` — Xoá FCM device token
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Thiết bị (FCM)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /auth/device-token:
+    post:
+      tags:
+      - Homestay Client · Thiết bị (FCM)
+      operationId: saveDeviceToken
+      summary: Lưu FCM device token
+      description: App gọi sau khi đăng nhập hoặc khi Firebase cấp token mới. Token được Firebase xác nhận trước khi lưu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - token
+              properties:
+                token:
+                  type: string
+                  maxLength: 512
+                  example: fcm_token_string_from_firebase
+            example:
+              token: fcm_token_string_from_firebase
+      responses:
+        '200':
+          description: Đã lưu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Token đã được lưu.
+        '401':
+          description: Chưa đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Tài khoản đã bị vô hiệu hóa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Token không hợp lệ hoặc không được Firebase xác nhận.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Token không hợp lệ hoặc không được Firebase xác nhận.
+                errors:
+                  token:
+                  - Token không hợp lệ.
+      security:
+      - bearerAuth: []
+      x-curated: true
+    delete:
+      tags:
+      - Homestay Client · Thiết bị (FCM)
+      operationId: deleteDeviceToken
+      summary: Xoá FCM device token
+      description: Gọi khi đăng xuất hoặc khi khách tắt thông báo.
+      responses:
+        '200':
+          description: Đã xoá.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Token đã được xóa.
+        '401':
+          description: Chưa đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Tài khoản đã bị vô hiệu hóa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      security:
+      - bearerAuth: []
+      x-curated: true

@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Chặn phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Chặn phòng** của API 365home-cms — 2 endpoint.
+
+    - `POST /admin/rooms/{id}/block` — styles=1
+    - `DELETE /admin/rooms/{id}/block` — Cùng body shape với block()
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Chặn phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/rooms/{id}/block:
+    post:
+      tags:
+      - Homestay Admin · Chặn phòng
+      operationId: postAdminRoomsByIdBlock
+      summary: styles=1
+      description: |-
+        styles=1 — body: room_time_slot_ids[] (id của room_time_slots, PHẢI thuộc đúng phòng),
+                   date_from, date_to (Y-m-d, date_to >= date_from).
+        styles=2 — body: date_from, date_to (không cần room_time_slot_ids).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+      x-route-name: api.admin.rooms.block
+    delete:
+      tags:
+      - Homestay Admin · Chặn phòng
+      operationId: deleteAdminRoomsByIdBlock
+      summary: Cùng body shape với block()
+      description: |-
+        Cùng body shape với block() — gỡ đúng phần đã khoá khớp với các giá trị truyền vào.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+      x-route-name: api.admin.rooms.block.release

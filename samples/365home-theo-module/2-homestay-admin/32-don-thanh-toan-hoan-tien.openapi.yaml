@@ -1,0 +1,535 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Đơn - Thanh toán & hoàn tiền
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Đơn - Thanh toán & hoàn tiền** của API 365home-cms — 5 endpoint.
+
+    - `POST /admin/orders/{order_code}/extra` — Admin đặt thêm dịch vụ/tăng số khách đi cùng/thêm khung giờ-ngày hộ khách trên đơn ĐÃ
+    - `POST /admin/orders/{order_code}/extra-charge-qr` — Tạo lại QR cho khoản phát sinh (extra_charge_amount) đang chờ thanh toán trên đơn ĐÃ 'paid'
+    - `POST /admin/orders/{order_code}/refund` — Admin huỷ đơn ĐÃ THANH TOÁN (paid/deposit) và ghi nhận ĐÃ hoàn tiền cho khách
+    - `POST /admin/orders/{order_code}/remaining-payment` — Admin tạo QR thanh toán phần còn lại cho đơn đặt cọc
+    - `POST /admin/orders/{order_code}/retry-payment` — Admin tạo lại QR PayOS cho đơn thanh toán THẤT BẠI/ĐÃ HUỶ (status "failed" hoặc
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Đơn - Thanh toán & hoàn tiền
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/orders/{order_code}/extra:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Thanh toán & hoàn tiền
+      operationId: postAdminOrdersByOrderCodeExtra
+      summary: Admin đặt thêm dịch vụ/tăng số khách đi cùng/thêm khung giờ-ngày hộ khách trên đơn ĐÃ
+      description: |-
+        Admin đặt thêm dịch vụ/tăng số khách đi cùng/thêm khung giờ-ngày hộ khách trên đơn ĐÃ
+        thanh toán (paid/deposit) — áp dụng cho CẢ đơn theo khung giờ (slot) lẫn theo ngày (daily).
+
+        Tái sử dụng cơ chế "đặt thêm" (services/room-addition/CCCD/giảm giá) của
+        OrderExtraBookingService — phần đó KHÔNG có bug, khớp 100% cách tính giá lúc đặt đơn mới.
+        Riêng QR "số tiền còn lại" cho đơn deposit thì KHÔNG dùng QR service đó trả về (nó gọi
+        ExtraChargeService::createRemainingPayOS() dùng chung với khách hàng) — admin tự tính lại
+        và tạo QR riêng qua createRemainingPayOSForAdmin() để đảm bảo đúng số tiền, tách biệt hoàn
+        toàn khỏi phía khách hàng.
+
+        Trả kèm 'charge' ngay trong response — CHÍNH LÀ mã QR cần thanh toán:
+         - Đơn đang 'deposit': charge.type = "deposit_remaining" — QR cho TOÀN BỘ phần còn lại
+           (đã cộng dồn thêm phần vừa đặt thêm, tính bởi admin — xem ghi chú trên).
+         - Đơn đang 'paid': charge.type = "extra_paid" — QR riêng cho đúng phần chênh lệch vừa đặt
+           thêm (tạo bởi ExtraChargeService::createExtraChargePayOS(), không dính bug nêu trên).
+         - Không phát sinh thêm tiền (vd chỉ giảm bớt) -> charge = null.
+
+        Body (multipart/form-data nếu có CCCD khách đi cùng cho phần đặt thêm qua đêm):
+         - services[]              : [{service_id, quantity}] — CỘNG DỒN thêm, không thay thế dịch vụ cũ
+         - guest_count              : SỐ KHÁCH THÊM (cộng dồn vào guest_count hiện có), không phải tổng mới
+         - room_addition[type]      : slot|daily
+         - room_addition[product_id]: tuỳ chọn, mặc định dùng lại đúng phòng hiện tại của đơn
+         - room_addition[slots][]   : bắt buộc nếu type=slot — [{timeslot_id, date (d-m-Y)}]
+         - room_addition[checkin_date]/[checkout_date] : bắt buộc nếu type=daily (d-m-Y)
+         - guests[{guest_index}][front|back] : CCCD khách đi cùng nếu phần đặt thêm qua đêm
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                guest_count:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                  description: SỐ KHÁCH THÊM (cộng dồn vào guest_count hiện có), không phải tổng mới
+                room_addition:
+                  type: array
+                  items: {}
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - slot
+                      - daily
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    product_id:
+                      type: string
+                    slots:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          timeslot_id:
+                            type: integer
+                            description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                          date:
+                            type: string
+                            description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      minItems: 1
+                      description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    checkin_date:
+                      type: string
+                      description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                    checkout_date:
+                      type: string
+                      description: Định dạng ngày/giờ PHP `d-m-Y` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                guests:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      front:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+                      back:
+                        type: string
+                        format: binary
+                        nullable: true
+                        description: 'Định dạng: jpg,jpeg,png,webp'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.extra
+  /admin/orders/{order_code}/extra-charge-qr:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Thanh toán & hoàn tiền
+      operationId: postAdminOrdersByOrderCodeExtraChargeQr
+      summary: Tạo lại QR cho khoản phát sinh (extra_charge_amount) đang chờ thanh toán trên đơn ĐÃ 'paid'
+      description: |-
+        Tạo lại QR cho khoản phát sinh (extra_charge_amount) đang chờ thanh toán trên đơn ĐÃ 'paid'
+        — dùng khi QR cũ tạo từ .../extra đã hết hạn (15 phút) mà khách chưa kịp thanh toán. Đơn
+        đang 'deposit' dùng lại .../remaining-payment ở trên (đã gồm cả phần phát sinh).
+
+        Nhánh 'paid' dùng ExtraChargeService::createExtraChargePayOS() — không dính bug nêu ở
+        docblock class (bug chỉ nằm ở createRemainingPayOS(), riêng cho đơn deposit).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.extra-charge-qr
+  /admin/orders/{order_code}/refund:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Thanh toán & hoàn tiền
+      operationId: postAdminOrdersByOrderCodeRefund
+      summary: Admin huỷ đơn ĐÃ THANH TOÁN (paid/deposit) và ghi nhận ĐÃ hoàn tiền cho khách
+      description: |-
+        Admin huỷ đơn ĐÃ THANH TOÁN (paid/deposit) và ghi nhận ĐÃ hoàn tiền cho khách. Logic thật nằm
+        ở App\Services\OrderRefundService — dùng CHUNG với action "Hoàn tiền đơn hàng" trên trang admin
+        Filament (OrderResource\Pages\EditOrder), đảm bảo web và API luôn ghi đúng cùng 1 bộ dữ liệu
+        (trước đây web chỉ có dropdown đổi status, không hỏi amount/method/reason).
+
+        Body:
+         - amount : bắt buộc, số tiền đã hoàn (VNĐ)
+         - method : bắt buộc, 'cash' | 'transfer'
+         - reason : tuỳ chọn, lý do huỷ/hoàn tiền
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+                  description: bắt buộc, số tiền đã hoàn (VNĐ)
+                method:
+                  type: string
+                  enum:
+                  - cash
+                  - transfer
+                  description: bắt buộc, 'cash' | 'transfer'
+                reason:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                  description: tuỳ chọn, lý do huỷ/hoàn tiền
+                fault:
+                  type: string
+                  enum:
+                  - partner
+                  - platform
+                  nullable: true
+              required:
+              - amount
+              - method
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  order_code: {}
+                  status: {}
+                  refund_amount: {}
+                  refund_method: {}
+                  refunded_at: {}
+              example:
+                message: Đã hoàn tiền đơn hàng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.refund
+  /admin/orders/{order_code}/remaining-payment:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Thanh toán & hoàn tiền
+      operationId: postAdminOrdersByOrderCodeRemainingPayment
+      summary: Admin tạo QR thanh toán phần còn lại cho đơn đặt cọc
+      description: |-
+        Admin tạo QR thanh toán phần còn lại cho đơn đặt cọc — dùng khi khách đến thanh toán số tiền
+        còn lại (không đặt thêm gì cả, chỉ tất toán phần cọc ban đầu). Khác với POST .../extra (bên
+        dưới) — chỗ đó dành cho khi khách ĐẶT THÊM dịch vụ/khách trước.
+
+        Áp dụng cho đơn đang "deposit" LẪN "pending" — đơn PayOS mới tạo luôn ở "pending" (kể cả đơn
+        đặt cọc) và CHỈ tự chuyển "deposit" khi PayOS xác nhận thanh toán qua webhook thật (xem
+        GuestBookingController::paymentStatus()); "pending" không phải lỗi, chỉ là "chưa ai trả tiền
+        qua QR ban đầu". depositDueAmount()/full_amount đã đủ dữ kiện để tính đúng số còn lại ngay cả
+        khi status vẫn "pending", nên không cần bước xác nhận trung gian nào khác — gọi thẳng
+        endpoint này là đủ cho cả 2 trường hợp.
+
+        Body:
+         - payment_method : "PayOS" (mặc định, trả QR để khách chuyển khoản) | "cod" (khách trả tiền
+           mặt tại quầy — admin xác nhận luôn, không tạo QR, đơn chuyển thẳng sang "paid").
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payment_method:
+                  type: string
+                  enum:
+                  - PayOS
+                  - cod
+                  description: '"PayOS" (mặc định, trả QR để khách chuyển khoản) | "cod" (khách trả tiền mặt tại quầy — admin xác nhận luôn, không tạo QR, đơn chuyển thẳng sang "paid").'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  order_code: {}
+                  amount: {}
+                  status: {}
+                  access_code: {}
+              example:
+                message: Đã xác nhận thu tiền mặt phần còn lại.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ áp dụng cho đơn đang đặt cọc hoặc chờ thanh toán ban đầu.
+      x-route-name: api.admin.orders.remaining-payment
+  /admin/orders/{order_code}/retry-payment:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Thanh toán & hoàn tiền
+      operationId: postAdminOrdersByOrderCodeRetryPayment
+      summary: Admin tạo lại QR PayOS cho đơn thanh toán THẤT BẠI/ĐÃ HUỶ (status "failed" hoặc
+      description: |-
+        Admin tạo lại QR PayOS cho đơn thanh toán THẤT BẠI/ĐÃ HUỶ (status "failed" hoặc
+        "cancelled_payment") để gửi khách thanh toán lại — đơn tự động chuyển về "pending" ngay khi
+        tạo QR mới thành công. Khi khách quét & trả tiền, webhook thanh toán chung tự động chuyển
+        đơn sang "paid"/"deposit" như bình thường (không cần xử lý gì thêm ở đây).
+
+        Huỷ link PayOS cũ (nếu có current_payos_code) trước khi tạo link mới với 1 orderCode PayOS
+        MỚI (không dùng lại order_code cũ) — PayOS không cho tạo trùng orderCode chưa được huỷ/hết
+        hạn, đơn failed/cancelled gần như chắc chắn đã có 1 link cũ từ lần thử trước. Tự tính đúng số
+        tiền cần thu qua depositDueAmount() (đơn cọc chỉ thu lại đúng % cọc, không phải full_amount).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                return_url: {}
+                cancel_url: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  order_code: {}
+                  status: {}
+                  qr_code: {}
+                  expired_at: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ áp dụng cho đơn thanh toán thất bại hoặc đã huỷ.
+        '500':
+          description: Lỗi máy chủ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Cổng thanh toán chưa được cấu hình.
+      x-route-name: api.admin.orders.retry-payment

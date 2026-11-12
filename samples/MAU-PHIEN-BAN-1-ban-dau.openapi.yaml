@@ -1,0 +1,123 @@
+# =====================================================================================
+# BỘ MẪU PHIÊN BẢN · BƯỚC 1/5 — BẢN ĐẦU TIÊN CỦA MODULE (v1.0.0)
+# -------------------------------------------------------------------------------------
+# Import lần lượt 5 file MAU-PHIEN-BAN-1 → 5 (cách import: "Thêm mới và cập nhật").
+# Hệ thống tự nhận biết:
+#   • MODULE  = tag của endpoint (ở đây: "Mẫu phiên bản · Đối tác").
+#   • VERSION = x-version của endpoint → x-version của tag → info.version (theo thứ tự ưu tiên).
+#   • Endpoint được nhận diện bằng METHOD + PATH.
+#
+# Bước này: module chưa có → 5 endpoint được tạo, tất cả thuộc v1.0.0.
+#   - Nếu phiên bản API đang trống (lần nạp đầu) → không gắn nhãn gì (bản gốc).
+#   - Nếu phiên bản API đã có dữ liệu từ trước → 5 endpoint mang nhãn "Mới".
+# Các file mẫu dùng path /demo/... nên import thử không đụng tới API thật. Xóa nhóm sau khi thử xong.
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: Mẫu phiên bản — Đối tác
+  version: 1.0.0            # ← VERSION của cả file
+servers:
+  - url: https://api.example.com
+    description: Máy chủ ví dụ
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+security:
+  - bearerAuth: []
+tags:
+  - name: Mẫu phiên bản · Đối tác      # ← MODULE: "Phần · Tên module" (phần trước " · " là mục lớn ở sidebar)
+    description: Quản lý đối tác (file mẫu minh họa phiên bản)
+paths:
+  /demo/partners:
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoListPartners
+      summary: Danh sách đối tác
+      parameters:
+        - { name: page, in: query, schema: { type: integer, example: 1 }, description: Trang (bắt đầu từ 1) }
+      responses:
+        "200":
+          description: Danh sách đối tác
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        status: { type: string, enum: [pending, approved] }
+              example:
+                data: [{ id: 1, name: "Homestay Hoa Mai", status: approved }]
+    post:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoCreatePartner
+      summary: Tạo đối tác
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: Tên đối tác }
+                phone: { type: string, description: Số điện thoại liên hệ }
+            example: { name: "Homestay Hoa Mai", phone: "0901234567" }
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  status: { type: string, enum: [pending, approved] }
+              example: { id: 1, status: pending }
+  /demo/partners/{partner}:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoGetPartner
+      summary: Chi tiết đối tác
+      responses:
+        "200":
+          description: Thông tin đối tác
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  name: { type: string }
+                  phone: { type: string }
+              example: { id: 1, name: "Homestay Hoa Mai", phone: "0901234567" }
+        "404": { description: Không tìm thấy đối tác }
+    delete:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoDeletePartner
+      summary: Xóa đối tác
+      responses:
+        "204": { description: Đã xóa }
+  /demo/partners/{partner}/contracts:
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoListContracts
+      summary: Danh sách hợp đồng của đối tác
+      parameters:
+        - { name: partner, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Danh sách hợp đồng
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, properties: { id: { type: integer }, file_url: { type: string } } }
+              example: [{ id: 10, file_url: "https://cdn.example.com/hd-10.pdf" }]

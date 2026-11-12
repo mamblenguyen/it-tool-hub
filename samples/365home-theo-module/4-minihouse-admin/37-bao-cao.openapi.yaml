@@ -1,0 +1,341 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Báo cáo
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Báo cáo** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/minihouse/reports/contracts` — Danh sách hợp đồng
+    - `GET /admin/minihouse/reports/debts` — Xem công nợ
+    - `GET /admin/minihouse/reports/financial` — Xem thông tin tài chính
+    - `GET /admin/minihouse/reports/occupancy` — Xem tỷ lệ lấp đầy
+    - `GET /admin/minihouse/reports/overview` — Xem tổng quan
+    - `GET /admin/minihouse/reports/rankings` — Xem xếp hạng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Báo cáo
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/minihouse/reports/contracts:
+    get:
+      tags:
+      - Minihouse Admin · Báo cáo
+      operationId: getAdminMinihouseReportsContracts
+      summary: Danh sách hợp đồng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: expiring_soon_days
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      period: {}
+                      summary:
+                        type: object
+                        properties:
+                          active_contracts:
+                            type: integer
+                          new_contracts:
+                            type: integer
+                          ended_contracts:
+                            type: integer
+                          cancelled_contracts:
+                            type: integer
+                          expiring_soon:
+                            type: array
+                            items: {}
+              example:
+                data:
+                  summary:
+                    active_contracts: 0
+                    new_contracts: 0
+                    ended_contracts: 0
+                    cancelled_contracts: 0
+                    expiring_soon: []
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem báo cáo.
+      x-route-name: api.admin.minihouse.reports.contracts
+  /admin/minihouse/reports/debts:
+    get:
+      tags:
+      - Minihouse Admin · Báo cáo
+      operationId: getAdminMinihouseReportsDebts
+      summary: Xem công nợ
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: boolean
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem báo cáo.
+      x-route-name: api.admin.minihouse.reports.debts
+  /admin/minihouse/reports/financial:
+    get:
+      tags:
+      - Minihouse Admin · Báo cáo
+      operationId: getAdminMinihouseReportsFinancial
+      summary: Xem thông tin tài chính
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem báo cáo.
+      x-route-name: api.admin.minihouse.reports.financial
+  /admin/minihouse/reports/occupancy:
+    get:
+      tags:
+      - Minihouse Admin · Báo cáo
+      operationId: getAdminMinihouseReportsOccupancy
+      summary: Xem tỷ lệ lấp đầy
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      total_rooms:
+                        type: integer
+                      by_status:
+                        type: array
+                        items: {}
+                      by_building:
+                        type: array
+                        items: {}
+              example:
+                data:
+                  total_rooms: 0
+                  by_status: []
+                  by_building: []
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem báo cáo.
+      x-route-name: api.admin.minihouse.reports.occupancy
+  /admin/minihouse/reports/overview:
+    get:
+      tags:
+      - Minihouse Admin · Báo cáo
+      operationId: getAdminMinihouseReportsOverview
+      summary: Xem tổng quan
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      period:
+                        type: object
+                        properties:
+                          start_date: {}
+                          end_date: {}
+                      financial:
+                        type: object
+                        properties:
+                          collected:
+                            type: integer
+                          expense:
+                            type: integer
+                          profit:
+                            type: integer
+                          uncollected:
+                            type: integer
+                      occupancy_rate:
+                        type: integer
+                      total_debt:
+                        type: integer
+                      expiring_soon_count:
+                        type: integer
+              example:
+                data:
+                  period: {}
+                  financial:
+                    collected: 0
+                    expense: 0
+                    profit: 0
+                    uncollected: 0
+                  occupancy_rate: 0
+                  total_debt: 0
+                  expiring_soon_count: 0
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem báo cáo.
+      x-route-name: api.admin.minihouse.reports.overview
+  /admin/minihouse/reports/rankings:
+    get:
+      tags:
+      - Minihouse Admin · Báo cáo
+      operationId: getAdminMinihouseReportsRankings
+      summary: Xem xếp hạng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      period: {}
+                      top_rooms:
+                        type: array
+                        items: {}
+                      top_tenants:
+                        type: array
+                        items: {}
+              example:
+                data:
+                  top_rooms: []
+                  top_tenants: []
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem báo cáo.
+      x-route-name: api.admin.minihouse.reports.rankings

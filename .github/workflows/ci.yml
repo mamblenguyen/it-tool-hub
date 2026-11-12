@@ -1,0 +1,72 @@
+name: CI
+
+# Runs on every push and pull request: the quality gate (lint, types, unit + integration tests against a real
+# PostgreSQL, production build, HTTP security/visibility smoke tests).
+# Production is deployed only when this workflow passes on main: see deploy-vercel.yml (and deploy-vps.yml).
+# Other branches / pull requests get Vercel Preview deployments directly from Vercel's Git integration.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/it_tool_hub
+      SITE_URL: http://localhost:3000
+      CI: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create database and apply migrations
+        run: |
+          node prisma/ensure-db.mjs
+          npx prisma generate
+          npx prisma migrate deploy
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Tests (unit + integration)
+        run: npm test
+
+      - name: Build (same command Vercel uses, minus migrations)
+        run: npm run build
+
+      - name: HTTP smoke tests (throwaway database)
+        run: npm run smoke

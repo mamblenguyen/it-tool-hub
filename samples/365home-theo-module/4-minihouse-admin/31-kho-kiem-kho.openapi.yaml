@@ -1,0 +1,356 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Kho - Kiểm kho
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Kho - Kiểm kho** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/minihouse/warehouse-stock-checks` — Danh sách phiếu kiểm kho
+    - `POST /admin/minihouse/warehouse-stock-checks` — Tạo phiếu kiểm kho
+    - `GET /admin/minihouse/warehouse-stock-checks/{id}` — Chi tiết phiếu kiểm kho
+    - `PUT /admin/minihouse/warehouse-stock-checks/{id}` — Cập nhật phiếu kiểm kho
+    - `DELETE /admin/minihouse/warehouse-stock-checks/{id}` — Xóa phiếu kiểm kho
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Kho - Kiểm kho
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/warehouse-stock-checks:
+    get:
+      tags:
+      - Minihouse Admin · Kho - Kiểm kho
+      operationId: getAdminMinihouseWarehouseStockChecks
+      summary: Danh sách phiếu kiểm kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem phiếu kiểm kê.
+      x-route-name: api.admin.minihouse.warehouse-stock-checks.index
+    post:
+      tags:
+      - Minihouse Admin · Kho - Kiểm kho
+      operationId: postAdminMinihouseWarehouseStockChecks
+      summary: Tạo phiếu kiểm kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                building_id:
+                  type: integer
+                checked_at:
+                  type: string
+                  format: date
+                note:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      warehouse_item_id:
+                        type: integer
+                        description: Phải tồn tại trong `minihouse_warehouse_items`.
+                      actual_quantity:
+                        type: number
+                        minimum: 0.0
+                      note:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                    required:
+                    - warehouse_item_id
+                    - actual_quantity
+                  minItems: 1
+              required:
+              - building_id
+              - checked_at
+              - items
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền tạo phiếu kiểm kê.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.warehouse-stock-checks.store
+  /admin/minihouse/warehouse-stock-checks/{id}:
+    get:
+      tags:
+      - Minihouse Admin · Kho - Kiểm kho
+      operationId: getAdminMinihouseWarehouseStockChecksById
+      summary: Chi tiết phiếu kiểm kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem phiếu kiểm kê.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.warehouse-stock-checks.show
+    put:
+      tags:
+      - Minihouse Admin · Kho - Kiểm kho
+      operationId: putAdminMinihouseWarehouseStockChecksById
+      summary: Cập nhật phiếu kiểm kho
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                checked_at:
+                  type: string
+                  format: date
+                note:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      warehouse_item_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `minihouse_warehouse_items`.
+                      actual_quantity:
+                        type: number
+                        minimum: 0.0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      note:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                  minItems: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa phiếu kiểm kê.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.warehouse-stock-checks.update
+    delete:
+      tags:
+      - Minihouse Admin · Kho - Kiểm kho
+      operationId: deleteAdminMinihouseWarehouseStockChecksById
+      summary: Xóa phiếu kiểm kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá phiếu kiểm kê.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xoá phiếu kiểm kê.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.warehouse-stock-checks.destroy

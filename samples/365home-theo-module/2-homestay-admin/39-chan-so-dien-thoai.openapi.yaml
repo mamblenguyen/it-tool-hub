@@ -1,0 +1,436 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Chặn số điện thoại
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Chặn số điện thoại** của API 365home-cms — 6 endpoint.
+
+    - `POST /admin/customers/{id}/branch-blocks` — Tạo branch blocks (thuộc khách hàng)
+    - `GET /admin/phone-blocks` — Danh sách chặn số điện thoại
+    - `POST /admin/phone-blocks` — Tạo chặn số điện thoại
+    - `POST /admin/phone-blocks/delete-batch` — Xóa hàng loạt chặn số điện thoại
+    - `POST /admin/phone-blocks/{id}` — Cập nhật chặn số điện thoại
+    - `DELETE /admin/phone-blocks/{id}` — Xóa chặn số điện thoại
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Chặn số điện thoại
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/customers/{id}/branch-blocks:
+    post:
+      tags:
+      - Homestay Admin · Chặn số điện thoại
+      operationId: postAdminCustomersByIdBranchBlocks
+      summary: Tạo branch blocks (thuộc khách hàng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                branch_ids:
+                  type: array
+                  items:
+                    type: integer
+                categories:
+                  type: string
+                  nullable: true
+                reason:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  customer: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách hàng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Cần gửi branch_ids[] hoặc categories.
+                errors:
+                  branch_ids:
+                  - Cần gửi branch_ids[] hoặc categories.
+      x-route-name: api.admin.customers.branch-blocks
+  /admin/phone-blocks:
+    get:
+      tags:
+      - Homestay Admin · Chặn số điện thoại
+      operationId: getAdminPhoneBlocks
+      summary: Danh sách chặn số điện thoại
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.phone-blocks.index
+    post:
+      tags:
+      - Homestay Admin · Chặn số điện thoại
+      operationId: postAdminPhoneBlocks
+      summary: Tạo chặn số điện thoại
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      phones:
+                        type: array
+                        items:
+                          type: string
+                          maxLength: 30
+                        minItems: 1
+                      branch_ids:
+                        type: array
+                        items:
+                          type: integer
+                      categories:
+                        type: string
+                        nullable: true
+                      reason:
+                        type: string
+                        maxLength: 500
+                        nullable: true
+                    required:
+                    - phones
+                  minItems: 1
+              required:
+              - items
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  saved: {}
+              example:
+                message: Đã lưu  lượt chặn (SĐT × chi nhánh).
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Dữ liệu không hợp lệ.
+      x-route-name: api.admin.phone-blocks.store
+  /admin/phone-blocks/delete-batch:
+    post:
+      tags:
+      - Homestay Admin · Chặn số điện thoại
+      operationId: postAdminPhoneBlocksDeleteBatch
+      summary: Xóa hàng loạt chặn số điện thoại
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                phones:
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 30
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                branch_ids:
+                  type: array
+                  items:
+                    type: integer
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  deleted: {}
+              example:
+                message: Đã bỏ chặn  lượt.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.phone-blocks.delete-batch
+  /admin/phone-blocks/{id}:
+    post:
+      tags:
+      - Homestay Admin · Chặn số điện thoại
+      operationId: postAdminPhoneBlocksById
+      summary: Cập nhật chặn số điện thoại
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category_id:
+                  type: integer
+                  description: Không được trùng với giá trị đã có.
+                reason:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  phone_block:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.phone-blocks.update
+    delete:
+      tags:
+      - Homestay Admin · Chặn số điện thoại
+      operationId: deleteAdminPhoneBlocksById
+      summary: Xóa chặn số điện thoại
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã bỏ chặn.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.phone-blocks.destroy

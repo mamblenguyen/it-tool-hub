@@ -1,0 +1,488 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Đối tác (công khai) · Ký hợp đồng đối tác (link)
+  version: 1.0.0
+  description: |-
+    Module **Đối tác (công khai) · Ký hợp đồng đối tác (link)** của API 365home-cms — 6 endpoint.
+
+    - `GET /partner-contracts/{token}` — Chi tiết hợp đồng đối tác
+    - `POST /partner-contracts/{token}/confirm` — Xác nhận hợp đồng đối tác
+    - `POST /partner-contracts/{token}/confirm-cks` — Xác nhận chữ ký số hợp đồng đối tác
+    - `POST /partner-contracts/{token}/confirm-manual` — Xác nhận thủ công hợp đồng đối tác
+    - `POST /partner-contracts/{token}/otp` — Tạo OTP (thuộc hợp đồng đối tác)
+    - `GET /partner-contracts/{token}/pdf` — Xuất PDF hợp đồng đối tác
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Đối tác (công khai) · Ký hợp đồng đối tác (link)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /partner-contracts/{token}:
+    get:
+      tags:
+      - Đối tác (công khai) · Ký hợp đồng đối tác (link)
+      operationId: getPartnerContractsByToken
+      summary: Chi tiết hợp đồng đối tác
+      description: '- Giới hạn 30 request / 1 phút.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      version_id:
+                        type: integer
+                      partner_name:
+                        type: string
+                      content: {}
+                      content_body: {}
+                      content_hash: {}
+                      can_confirm:
+                        type: boolean
+                      partner_confirmed_at:
+                        type: string
+                      platform_signed_at:
+                        type: string
+                      can_sign_cks:
+                        type: boolean
+                      can_sign_manual:
+                        type: boolean
+                      sign_methods: {}
+                      partner_sign_method:
+                        type: boolean
+                      partner_certificate:
+                        type: boolean
+              example:
+                data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-contracts.show
+  /partner-contracts/{token}/confirm:
+    post:
+      tags:
+      - Đối tác (công khai) · Ký hợp đồng đối tác (link)
+      operationId: postPartnerContractsByTokenConfirm
+      summary: Xác nhận hợp đồng đối tác
+      description: '- Giới hạn 30 request / 1 phút.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                otp:
+                  type: string
+                signer_name:
+                  type: string
+                  maxLength: 255
+                agree:
+                  type: boolean
+              required:
+              - otp
+              - signer_name
+              - agree
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      partner_confirmed_at:
+                        type: string
+                      is_fully_signed:
+                        type: boolean
+                      contract_status: {}
+              example:
+                message: Đã xác nhận hợp đồng.
+                data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '409':
+          description: Xung đột dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hồ sơ pháp lý chưa đủ điều kiện ký.
+        '410':
+          description: Không còn khả dụng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: 'Hợp đồng được ký bằng chữ ký số: tải PDF về, ký rồi tải bản đã ký lên (POST confirm-cks).'
+                code: OTP_DISABLED
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: OTP không đúng hoặc đã hết hạn.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-contracts.confirm
+  /partner-contracts/{token}/confirm-cks:
+    post:
+      tags:
+      - Đối tác (công khai) · Ký hợp đồng đối tác (link)
+      operationId: postPartnerContractsByTokenConfirmCks
+      summary: Xác nhận chữ ký số hợp đồng đối tác
+      description: '- Giới hạn 30 request / 1 phút.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_pdf:
+                  type: string
+                  format: binary
+                  description: 'Định dạng: pdf'
+                signer_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                agree:
+                  type: boolean
+              required:
+              - signed_pdf
+              - agree
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      partner_confirmed_at:
+                        type: string
+                      partner_sign_method:
+                        type: string
+                      partner_certificate:
+                        type: object
+                        properties:
+                          subject: {}
+                          organization: {}
+                          issuer: {}
+                          tax_code: {}
+                          valid_to: {}
+              example:
+                message: Đã kiểm tra chữ ký số và ghi nhận hợp đồng.
+                data:
+                  partner_sign_method: cks
+                  partner_certificate: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-contracts.confirm-cks
+  /partner-contracts/{token}/confirm-manual:
+    post:
+      tags:
+      - Đối tác (công khai) · Ký hợp đồng đối tác (link)
+      operationId: postPartnerContractsByTokenConfirmManual
+      summary: Xác nhận thủ công hợp đồng đối tác
+      description: '- Giới hạn 30 request / 1 phút.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 10
+                signer_name:
+                  type: string
+                  maxLength: 255
+                agree:
+                  type: boolean
+              required:
+              - signed_files
+              - signer_name
+              - agree
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      partner_confirmed_at:
+                        type: string
+                      partner_sign_method:
+                        type: string
+                      is_fully_signed:
+                        type: boolean
+                      contract_status: {}
+              example:
+                message: Đã nhận hợp đồng ký tay.
+                data:
+                  partner_sign_method: manual
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-contracts.confirm-manual
+  /partner-contracts/{token}/otp:
+    post:
+      tags:
+      - Đối tác (công khai) · Ký hợp đồng đối tác (link)
+      operationId: postPartnerContractsByTokenOtp
+      summary: Tạo OTP (thuộc hợp đồng đối tác)
+      description: '- Giới hạn 30 request / 1 phút.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      email: {}
+              example:
+                message: Đã gửi OTP.
+                data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '409':
+          description: Xung đột dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hồ sơ pháp lý chưa đủ điều kiện ký.
+        '410':
+          description: Không còn khả dụng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: 'Hợp đồng được ký bằng chữ ký số: tải PDF về, ký rồi tải bản đã ký lên (POST confirm-cks).'
+                code: OTP_DISABLED
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đối tác chưa có email nhận OTP.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Vui lòng chờ trước khi yêu cầu mã mới.
+        '503':
+          description: Lỗi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không gửi được OTP qua email. Vui lòng kiểm tra cấu hình SMTP và thử lại.
+      x-route-name: api.partner-contracts.otp
+  /partner-contracts/{token}/pdf:
+    get:
+      tags:
+      - Đối tác (công khai) · Ký hợp đồng đối tác (link)
+      operationId: getPartnerContractsByTokenPdf
+      summary: Xuất PDF hợp đồng đối tác
+      description: '- Giới hạn 30 request / 1 phút.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-contracts.pdf

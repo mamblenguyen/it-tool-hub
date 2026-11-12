@@ -1,0 +1,615 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Camera
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Camera** của API 365home-cms — 9 endpoint.
+
+    - `GET /admin/cameras` — ?status=1|0
+    - `POST /admin/cameras` — Y HỆT hành vi CreateCamera (Filament)
+    - `GET /admin/cameras/{id}` — Lấy lại ĐÚNG 1 camera kèm ws_url MỚI (token cũ hết hạn sau 12 tiếng
+    - `PUT /admin/cameras/{id}` — Y HỆT hành vi EditCamera (Filament)
+    - `DELETE /admin/cameras/{id}` — Dọn go2rtc tự động qua Camera::booted() (static::deleted)
+    - `POST /admin/cameras/{id}/health-check` — Tạo kiểm tra sức khỏe camera (thuộc camera)
+    - `GET /admin/cameras/{id}/latest-image-url` — Lấy URL ảnh mới nhất camera
+    - `GET /admin/cameras/{id}/live-options` — Lấy tùy chọn xem trực tiếp camera
+    - `POST /admin/cameras/{id}/sync-source` — Đồng bộ nguồn camera
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Camera
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/cameras:
+    get:
+      tags:
+      - Homestay Admin · Camera
+      operationId: getAdminCameras
+      summary: ?status=1|0
+      description: |-
+        ?status=1|0 — lọc theo đang bật/tắt (mặc định: chỉ trả camera đang bật, giống trang "Xem
+        camera" trên CMS). Truyền status=all để lấy cả camera đang tắt.
+        ?branch_id= — lọc thêm đúng 1 chi nhánh cụ thể (phải nằm trong phạm vi tài khoản).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.cameras.index
+    post:
+      tags:
+      - Homestay Admin · Camera
+      operationId: postAdminCameras
+      summary: Y HỆT hành vi CreateCamera (Filament)
+      description: |-
+        Y HỆT hành vi CreateCamera (Filament) — "rtsp_url" chỉ điền khi camera CHƯA có sẵn trong
+        Frigate; nếu có điền, tự động khai báo nguồn với server go2rtc (App\Services\Go2RtcClient).
+        Lỗi kết nối go2rtc KHÔNG chặn việc tạo — camera vẫn được lưu, trả kèm cảnh báo để app tự báo
+        người dùng thử lại "Khai báo với go2rtc" sau (chưa có API riêng cho việc thử lại — xem ghi
+        chú ở cuối file).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                stream_key:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                frigate_camera_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                rtsp_url:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                provider:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                source_type:
+                  type: string
+                  nullable: true
+                source_url:
+                  type: string
+                  maxLength: 4000
+                  nullable: true
+                external_device_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                external_channel:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                branch_id:
+                  type: integer
+                status:
+                  type: boolean
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+              required:
+              - name
+              - stream_key
+              - branch_id
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  warning: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền tạo camera cho chi nhánh này.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.cameras.store
+  /admin/cameras/{id}:
+    get:
+      tags:
+      - Homestay Admin · Camera
+      operationId: getAdminCamerasById
+      summary: Lấy lại ĐÚNG 1 camera kèm ws_url MỚI (token cũ hết hạn sau 12 tiếng
+      description: |-
+        Lấy lại ĐÚNG 1 camera kèm ws_url MỚI (token cũ hết hạn sau 12 tiếng — app gọi lại API này
+        để làm mới token thay vì phải tải lại toàn bộ danh sách).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.show
+    put:
+      tags:
+      - Homestay Admin · Camera
+      operationId: putAdminCamerasById
+      summary: Y HỆT hành vi EditCamera (Filament)
+      description: |-
+        Y HỆT hành vi EditCamera (Filament): đổi "stream_key" thì tự xoá nguồn CŨ khỏi go2rtc trước
+        khi khai báo nguồn MỚI (tránh tồn đọng 1 nguồn "mồ côi" không ai dùng trên server go2rtc).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                stream_key:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                frigate_camera_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                rtsp_url:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                provider:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                source_type:
+                  type: string
+                source_url:
+                  type: string
+                  maxLength: 4000
+                  nullable: true
+                external_device_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                external_channel:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                branch_id:
+                  type: integer
+                status:
+                  type: boolean
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  warning: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền chuyển camera sang chi nhánh này.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.cameras.update
+    delete:
+      tags:
+      - Homestay Admin · Camera
+      operationId: deleteAdminCamerasById
+      summary: Dọn go2rtc tự động qua Camera::booted() (static::deleted)
+      description: |-
+        Dọn go2rtc tự động qua Camera::booted() (static::deleted) — CHỈ khi camera có rtsp_url (do
+        chính web này khai báo nguồn); camera tham chiếu nguồn có sẵn trong Frigate (rtsp_url trống)
+        xoá bản ghi ở đây KHÔNG được phép động tới go2rtc, xem chú thích trong App\Models\Camera.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá camera.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.destroy
+  /admin/cameras/{id}/health-check:
+    post:
+      tags:
+      - Homestay Admin · Camera
+      operationId: postAdminCamerasByIdHealthCheck
+      summary: Tạo kiểm tra sức khỏe camera (thuộc camera)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.health
+  /admin/cameras/{id}/latest-image-url:
+    get:
+      tags:
+      - Homestay Admin · Camera
+      operationId: getAdminCamerasByIdLatestImageUrl
+      summary: Lấy URL ảnh mới nhất camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      url: {}
+                      expires_in: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '502':
+          description: Dịch vụ bên thứ ba lỗi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.cameras.latest-image-url
+  /admin/cameras/{id}/live-options:
+    get:
+      tags:
+      - Homestay Admin · Camera
+      operationId: getAdminCamerasByIdLiveOptions
+      summary: Lấy tùy chọn xem trực tiếp camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.live-options
+  /admin/cameras/{id}/sync-source:
+    post:
+      tags:
+      - Homestay Admin · Camera
+      operationId: postAdminCamerasByIdSyncSource
+      summary: Đồng bộ nguồn camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {}
+                  message:
+                    type: boolean
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.sync-source

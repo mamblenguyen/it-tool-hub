@@ -1,0 +1,144 @@
+# =====================================================================================
+# BỘ MẪU PHIÊN BẢN · BƯỚC 2/5 — THÊM MỚI + CẬP NHẬT (v1.1.0)
+# -------------------------------------------------------------------------------------
+# File chỉ cần chứa những endpoint MỚI hoặc ĐÃ ĐỔI. Endpoint không có trong file giữ nguyên.
+# Kết quả mong đợi khi import sau bước 1:
+#   • 2 MỚI       POST/GET /demo/partners/{partner}/share-links           → nhãn "Mới", thuộc v1.1.0
+#   • 1 CẬP NHẬT  GET  /demo/partners  — response thêm field review_exempt → nhãn "Cập nhật" (không phá vỡ)
+#   • 1 CẬP NHẬT  POST /demo/partners  — body thêm field BẮT BUỘC "type"   → nhãn "Cập nhật" + "Breaking"
+#   • 1 KHÔNG ĐỔI GET  /demo/partners/{partner} — gửi lại y hệt bước 1      → giữ nguyên ở v1.0.0
+# Endpoint cập nhật: bản v1.0.0 được lưu lại (xem lại bằng dropdown phiên bản hoặc dòng "Các phiên bản"), danh sách thay đổi được liệt kê TỰ ĐỘNG.
+# Sidebar: 4 endpoint trên có chip MỚI v1.1.0 / SỬA v1.1.0 ngay trong module; dòng module ghi "2 mới · 2 sửa · 1 !".
+# Changelog: mục v1.1.0 gồm Breaking (POST /demo/partners), Thêm mới (2), Thay đổi (GET /demo/partners).
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: Mẫu phiên bản — Đối tác
+  version: 1.1.0            # ← phiên bản mới của file
+servers:
+  - url: https://api.example.com
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+security:
+  - bearerAuth: []
+tags:
+  - name: Mẫu phiên bản · Đối tác
+paths:
+  /demo/partners:
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoListPartners
+      summary: Danh sách đối tác
+      # x-changes: ghi chú viết tay (tùy chọn), hiện ĐẦU danh sách thay đổi, trước phần hệ thống tự phát hiện.
+      x-changes:
+        - "Hồ sơ do Super Admin tạo có review_exempt = true: ẩn nút Gửi duyệt / Duyệt hồ sơ."
+      parameters:
+        - { name: page, in: query, schema: { type: integer, example: 1 }, description: Trang (bắt đầu từ 1) }
+      responses:
+        "200":
+          description: Danh sách đối tác
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        status: { type: string, enum: [pending, approved] }
+                        review_exempt: { type: boolean, description: "true = hồ sơ không cần bước duyệt" }   # ← MỚI
+              example:
+                data: [{ id: 1, name: "Homestay Hoa Mai", status: approved, review_exempt: true }]
+    post:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoCreatePartner
+      summary: Tạo đối tác
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]          # ← "type" giờ BẮT BUỘC → thay đổi phá vỡ (Breaking)
+              properties:
+                name: { type: string, description: Tên đối tác }
+                phone: { type: string, description: Số điện thoại liên hệ }
+                type: { type: string, enum: [homestay, minihouse], description: Loại đối tác }
+            example: { name: "Homestay Hoa Mai", phone: "0901234567", type: homestay }
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  status: { type: string, enum: [pending, approved] }
+              example: { id: 1, status: pending }
+  /demo/partners/{partner}:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:                                # ← y hệt bước 1 → "không đổi"
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoGetPartner
+      summary: Chi tiết đối tác
+      responses:
+        "200":
+          description: Thông tin đối tác
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  name: { type: string }
+                  phone: { type: string }
+              example: { id: 1, name: "Homestay Hoa Mai", phone: "0901234567" }
+        "404": { description: Không tìm thấy đối tác }
+  /demo/partners/{partner}/share-links:           # ← ENDPOINT MỚI
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoListShareLinks
+      summary: Danh sách link chia sẻ hợp đồng
+      responses:
+        "200":
+          description: Danh sách link
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    url: { type: string }
+                    expires_at: { type: string, format: date-time, nullable: true }
+              example: [{ id: 5, url: "https://example.com/hop-dong/chia-se/abc123", expires_at: null }]
+    post:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoCreateShareLink
+      summary: Tạo link chia sẻ hợp đồng
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expires_in_days: { type: integer, description: "Số ngày hiệu lực (bỏ trống = không hết hạn)" }
+                password: { type: string, description: Mật khẩu mở link (tùy chọn) }
+            example: { expires_in_days: 7 }
+      responses:
+        "201":
+          description: Đã tạo link
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: integer }, url: { type: string } } }
+              example: { id: 5, url: "https://example.com/hop-dong/chia-se/abc123" }

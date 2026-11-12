@@ -1,0 +1,180 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Cấu hình & trang chủ
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Cấu hình & trang chủ** của API 365home-cms — 5 endpoint.
+
+    - `GET /check-domain` — Danh sách check domain
+    - `GET /v1/config` — Xem cấu hình
+    - `GET /v1/config/map` — Danh sách map
+    - `GET /v1/home` — Xem trang chủ
+    - `GET /v1/popups` — Danh sách ảnh popup theo đúng thứ tự đã sắp xếp trên admin
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Cấu hình & trang chủ
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /check-domain:
+    get:
+      tags:
+      - Homestay Client · Cấu hình & trang chủ
+      operationId: getCheckDomain
+      summary: Danh sách check domain
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+  /v1/config:
+    get:
+      tags:
+      - Homestay Client · Cấu hình & trang chủ
+      operationId: getV1Config
+      summary: Xem cấu hình
+      description: '- Giới hạn tần suất theo cấu hình `config`.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  map: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.config
+  /v1/config/map:
+    get:
+      tags:
+      - Homestay Client · Cấu hình & trang chủ
+      operationId: getV1ConfigMap
+      summary: Danh sách map
+      description: '- Giới hạn tần suất theo cấu hình `config`.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  map: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.config.map
+  /v1/home:
+    get:
+      tags:
+      - Homestay Client · Cấu hình & trang chủ
+      operationId: getV1Home
+      summary: Xem trang chủ
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      parameters:
+      - name: tab
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  home:
+                    type: object
+                    properties:
+                      page: {}
+                      room_types: {}
+                      sections: {}
+              example:
+                home: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Home page not found.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.home
+  /v1/popups:
+    get:
+      tags:
+      - Homestay Client · Cấu hình & trang chủ
+      operationId: getV1Popups
+      summary: Danh sách ảnh popup theo đúng thứ tự đã sắp xếp trên admin
+      description: |-
+        Danh sách ảnh popup theo đúng thứ tự đã sắp xếp trên admin — dùng cho cả app và website.
+
+        - Giới hạn tần suất theo cấu hình `public-api`.
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.popups.index

@@ -1,0 +1,26 @@
+node_modules
+.next
+.env
+.env.local
+src/generated
+uploads
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+*.log
+coverage
+.claude
+.DS_Store
+Thumbs.db
+
+# Python bytecode (scripts/)
+__pycache__/
+*.pyc
+
+# PostgreSQL chạy trên máy (npm run db:local)
+.pgdata
+.dev.log
+.build.log
+
+# Gói phát hành VPS (npm run package:vps)
+dist/

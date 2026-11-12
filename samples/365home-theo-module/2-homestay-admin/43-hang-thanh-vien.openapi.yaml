@@ -1,0 +1,916 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Hạng thành viên
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Hạng thành viên** của API 365home-cms — 7 endpoint.
+
+    - `GET /admin/membership-tiers` — Query params
+    - `POST /admin/membership-tiers` — Tạo hạng thành viên
+    - `GET /admin/membership-tiers/{id}` — Chi tiết hạng thành viên
+    - `POST /admin/membership-tiers/{id}` — Cập nhật hạng thành viên
+    - `PUT /admin/membership-tiers/{id}` — Cập nhật hạng thành viên
+    - `DELETE /admin/membership-tiers/{id}` — Chặn xoá nếu còn khách hàng đang giữ hạng này
+    - `POST /admin/membership-tiers/{id}/sync-vouchers` — Nút "Đồng bộ" (giống hệt Filament EditMembershipTier)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Hạng thành viên
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/membership-tiers:
+    get:
+      tags:
+      - Homestay Admin · Hạng thành viên
+      operationId: getAdminMembershipTiers
+      summary: Query params
+      description: |-
+        Query params: ?search= (tên/slug), ?is_active=, ?per_page= (mặc định 20, truyền 0 = lấy hết
+        không phân trang — dùng cho dropdown chọn hạng)
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.membership-tiers.index
+    post:
+      tags:
+      - Homestay Admin · Hạng thành viên
+      operationId: postAdminMembershipTiers
+      summary: Tạo hạng thành viên
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                slug:
+                  type: string
+                  maxLength: 50
+                  description: Không được trùng với giá trị đã có.
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                color:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                icon:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp,avif'
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                min_spending:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                welcome_coupon_prefix:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                welcome_coupon_type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                  nullable: true
+                welcome_coupon_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                welcome_coupon_days:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                welcome_coupon_usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_enabled:
+                  type: boolean
+                  nullable: true
+                auto_issue_interval_days:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_coupon_type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                  nullable: true
+                auto_issue_coupon_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                auto_issue_coupon_value_max:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                auto_issue_coupon_days:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_coupon_usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_notify_title:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                auto_issue_notify_body:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                auto_issue_notify_url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                checkin_reminder_enabled:
+                  type: boolean
+                  nullable: true
+                checkin_reminder_times:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                voucher_templates:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      template_id:
+                        type: integer
+                        nullable: true
+                        description: Phải tồn tại trong `coupons`.
+                      prefix:
+                        type: string
+                        maxLength: 20
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      type:
+                        type: string
+                        enum:
+                        - percentage
+                        - fixed
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      value:
+                        type: number
+                        minimum: 0.0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      min_order_value:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+                      validity_days:
+                        type: integer
+                        minimum: 1
+                        maximum: 365
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      usage_limit:
+                        type: integer
+                        minimum: 1
+                        nullable: true
+                      is_exclusive:
+                        type: boolean
+                        nullable: true
+                      category_ids:
+                        type: array
+                        items:
+                          type: integer
+                        nullable: true
+                coupon_ids:
+                  type: array
+                  items:
+                    type: integer
+              required:
+              - name
+              - slug
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.membership-tiers.store
+  /admin/membership-tiers/{id}:
+    get:
+      tags:
+      - Homestay Admin · Hạng thành viên
+      operationId: getAdminMembershipTiersById
+      summary: Chi tiết hạng thành viên
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hạng thành viên.
+      x-route-name: api.admin.membership-tiers.show
+    post:
+      tags:
+      - Homestay Admin · Hạng thành viên
+      operationId: postAdminMembershipTiersById
+      summary: Cập nhật hạng thành viên
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                slug:
+                  type: string
+                  maxLength: 50
+                  description: Không được trùng với giá trị đã có.
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                color:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                icon:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp,avif'
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                min_spending:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                welcome_coupon_prefix:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                welcome_coupon_type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                  nullable: true
+                welcome_coupon_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                welcome_coupon_days:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                welcome_coupon_usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_enabled:
+                  type: boolean
+                  nullable: true
+                auto_issue_interval_days:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_coupon_type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                  nullable: true
+                auto_issue_coupon_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                auto_issue_coupon_value_max:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                auto_issue_coupon_days:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_coupon_usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_notify_title:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                auto_issue_notify_body:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                auto_issue_notify_url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                checkin_reminder_enabled:
+                  type: boolean
+                  nullable: true
+                checkin_reminder_times:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                voucher_templates:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      template_id:
+                        type: integer
+                        nullable: true
+                        description: Phải tồn tại trong `coupons`.
+                      prefix:
+                        type: string
+                        maxLength: 20
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      type:
+                        type: string
+                        enum:
+                        - percentage
+                        - fixed
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      value:
+                        type: number
+                        minimum: 0.0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      min_order_value:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+                      validity_days:
+                        type: integer
+                        minimum: 1
+                        maximum: 365
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      usage_limit:
+                        type: integer
+                        minimum: 1
+                        nullable: true
+                      is_exclusive:
+                        type: boolean
+                        nullable: true
+                      category_ids:
+                        type: array
+                        items:
+                          type: integer
+                        nullable: true
+                coupon_ids:
+                  type: array
+                  items:
+                    type: integer
+              required:
+              - name
+              - slug
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hạng thành viên.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.membership-tiers.update.post
+    put:
+      tags:
+      - Homestay Admin · Hạng thành viên
+      operationId: putAdminMembershipTiersById
+      summary: Cập nhật hạng thành viên
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                slug:
+                  type: string
+                  maxLength: 50
+                  description: Không được trùng với giá trị đã có.
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                color:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                icon:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                image:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: jpg,jpeg,png,webp,avif'
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                min_spending:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                welcome_coupon_prefix:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                welcome_coupon_type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                  nullable: true
+                welcome_coupon_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                welcome_coupon_days:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                welcome_coupon_usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_enabled:
+                  type: boolean
+                  nullable: true
+                auto_issue_interval_days:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_coupon_type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                  nullable: true
+                auto_issue_coupon_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                auto_issue_coupon_value_max:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                auto_issue_coupon_days:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_coupon_usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                auto_issue_notify_title:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                auto_issue_notify_body:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                auto_issue_notify_url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                checkin_reminder_enabled:
+                  type: boolean
+                  nullable: true
+                checkin_reminder_times:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                voucher_templates:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      template_id:
+                        type: integer
+                        nullable: true
+                        description: Phải tồn tại trong `coupons`.
+                      prefix:
+                        type: string
+                        maxLength: 20
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      type:
+                        type: string
+                        enum:
+                        - percentage
+                        - fixed
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      value:
+                        type: number
+                        minimum: 0.0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      min_order_value:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+                      validity_days:
+                        type: integer
+                        minimum: 1
+                        maximum: 365
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      usage_limit:
+                        type: integer
+                        minimum: 1
+                        nullable: true
+                      is_exclusive:
+                        type: boolean
+                        nullable: true
+                      category_ids:
+                        type: array
+                        items:
+                          type: integer
+                        nullable: true
+                coupon_ids:
+                  type: array
+                  items:
+                    type: integer
+              required:
+              - name
+              - slug
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hạng thành viên.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.membership-tiers.update
+    delete:
+      tags:
+      - Homestay Admin · Hạng thành viên
+      operationId: deleteAdminMembershipTiersById
+      summary: Chặn xoá nếu còn khách hàng đang giữ hạng này
+      description: |-
+        Chặn xoá nếu còn khách hàng đang giữ hạng này — tránh mất cấu hình hạng đang được dùng (dù
+        FK cho phép NULL tự động, xoá ngầm sẽ khiến khách "rơi" khỏi mọi hạng mà không ai biết).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá hạng thành viên.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hạng thành viên.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không thể xoá — đang có khách hàng giữ hạng này.
+      x-route-name: api.admin.membership-tiers.destroy
+  /admin/membership-tiers/{id}/sync-vouchers:
+    post:
+      tags:
+      - Homestay Admin · Hạng thành viên
+      operationId: postAdminMembershipTiersByIdSyncVouchers
+      summary: Nút "Đồng bộ" (giống hệt Filament EditMembershipTier)
+      description: |-
+        Nút "Đồng bộ" (giống hệt Filament EditMembershipTier) — rà lại khách ĐANG giữ hạng này, cấp
+        bù voucher nào (nguồn 'auto' — theo đúng cấu hình 'voucher_templates' hiện tại) khách đang
+        thiếu. Không đụng tới mã gắn tay ('coupon_ids'/nguồn 'manual'). An toàn gọi lại nhiều lần —
+        không cấp trùng cho khách đã có sẵn.
+
+        Body tuỳ chọn 'remove_coupon_keys' (mảng string, lấy từ GET .../{id} →
+        removable_orphan_coupons[].key): gỡ bớt mã khuyến mãi MỒ CÔI (không thuộc voucher_templates/
+        coupon_ids, vd mã còn sót từ cơ chế welcome_coupon cũ) và CHƯA khách nào dùng, khỏi mọi khách
+        đang giữ hạng — chạy TRƯỚC bước cấp bù ở trên. Không truyền/truyền [] = chỉ cấp bù như bình
+        thường, không gỡ gì.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                remove_coupon_keys: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hạng thành viên.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.membership-tiers.sync-vouchers

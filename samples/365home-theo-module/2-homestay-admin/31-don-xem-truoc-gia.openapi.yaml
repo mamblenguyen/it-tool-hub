@@ -1,0 +1,276 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Đơn - Xem trước giá
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Đơn - Xem trước giá** của API 365home-cms — 2 endpoint.
+
+    - `POST /admin/orders/preview` — Tính giá cho 1 đơn MỚI (chưa tạo)
+    - `POST /admin/orders/{order_code}/preview` — Tính lại giá cho 1 đơn ĐANG SỬA (đổi phòng/khung giờ/khách/dịch vụ)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Đơn - Xem trước giá
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/orders/preview:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Xem trước giá
+      operationId: postAdminOrdersPreview
+      summary: Tính giá cho 1 đơn MỚI (chưa tạo)
+      description: |-
+        Tính giá cho 1 đơn MỚI (chưa tạo) — body GIỐNG HỆT POST /api/admin/orders (type, room_id,
+        guest_count, slots[]/checkin_date+checkout_date, services[], payment_type) nhưng KHÔNG tạo
+        đơn, KHÔNG giữ chỗ (không ghi order/order_items nào) — dùng cho FE hiển thị giá trước khi bấm
+        "Xác nhận đặt". Gọi lại được liên tục, kể cả khung giờ/dữ liệu không đổi (idempotent, không có
+        tác dụng phụ) — dùng lại NGUYÊN engine tính giá của store() (xem BuildsRoomBooking) nên số
+        luôn khớp với đơn thật nếu submit ngay sau đó (trừ khi khung giờ vừa bị người khác đặt mất
+        giữa 2 lần gọi — vẫn còn tự kiểm tra trùng lịch bên trong buildSlotItems/buildDailyItems nên
+        trả lỗi 422 thay vì giá sai, không phải lỗi của preview).
+
+        Response CHỈ gồm các khối đã có sẵn ở response tạo đơn — không có 'order'/'room'/CCCD (không
+        có đơn nào được tạo để trả về các field đó):
+          summary { slots_total, promotion_discount, system_discount, discount_amount, slots_final,
+                    guest_surcharge, services_total, total_after_discount, final_amount }
+          guest_surcharge, system_discount, deposit — cùng cấu trúc với response tạo đơn.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - slot
+                  - monthly
+                  - daily
+                room_id:
+                  type: string
+                guest_count:
+                  type: integer
+                  minimum: 1
+                payment_method:
+                  type: string
+                  enum:
+                  - PayOS
+                  - cod
+                payment_type:
+                  type: string
+                  enum:
+                  - full
+                  - deposit
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+              required:
+              - type
+              - room_id
+              - guest_count
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền đặt phòng của đối tác khác.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại hoặc đã ngừng hoạt động.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.preview
+  /admin/orders/{order_code}/preview:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Xem trước giá
+      operationId: postAdminOrdersByOrderCodePreview
+      summary: Tính lại giá cho 1 đơn ĐANG SỬA (đổi phòng/khung giờ/khách/dịch vụ)
+      description: |-
+        Tính lại giá cho 1 đơn ĐANG SỬA (đổi phòng/khung giờ/khách/dịch vụ) — body GIỐNG HỆT phần
+        "Đổi khung giờ/ngày" của PUT|POST /api/admin/orders/{order_code} (type, room_id, guest_count,
+        slots[]/checkin_date+checkout_date, services[], payment_type) nhưng KHÔNG ghi gì vào DB (không
+        xoá/tạo lại order_items, không đổi Order) — dùng cho FE hiển thị giá mới trước khi bấm "Lưu".
+        Gọi lại liên tục không có tác dụng phụ (idempotent).
+
+        Khác update() ở đúng 2 điểm để tính đúng SỐ mà không cần đụng DB:
+          - room_id/guest_count vẫn tuỳ chọn, mặc định lấy theo phòng/số khách HIỆN CÓ của đơn giống
+            update() — nhưng 'type' + slots[]/checkin_date+checkout_date LUÔN bắt buộc (không suy được
+            lịch cũ ngược lại thành slots[] một cách an toàn cho mọi trường hợp phòng đổi cấu hình khung
+            giờ), khác update() vốn cho bỏ qua 'type' để giữ nguyên lịch — preview chỉ dùng khi FE đang
+            đổi lịch, không dùng để xem giá không đổi gì.
+          - Kiểm tra trùng khung giờ (trong buildSlotItems/buildDailyItems) tự loại trừ chính order_items
+            hiện có của đơn này (xem BuildsRoomBooking::computeBookingPreview $excludeOrderId) — vì
+            preview KHÔNG xoá items cũ trước như update() thật, nếu không loại trừ sẽ luôn báo trùng
+            với chính lịch hiện tại của đơn khi FE gửi lại y hệt slot cũ.
+          - payment_type=deposit xét theo payment_method THẬT của đơn (không đổi được qua API sửa đơn),
+            không phải theo request — giống hệt update().
+
+        Response CHỈ gồm các khối đã có sẵn ở response tạo/sửa đơn — không có 'order' (không ghi gì để
+        trả lại toàn bộ đơn):
+          summary { slots_total, promotion_discount, system_discount, discount_amount, slots_final,
+                    guest_surcharge, services_total, total_after_discount, final_amount }
+          guest_surcharge, system_discount, deposit — cùng cấu trúc với response tạo/sửa đơn.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - slot
+                  - daily
+                  - monthly
+                room_id:
+                  type: string
+                guest_count:
+                  type: integer
+                  minimum: 1
+                payment_type:
+                  type: string
+                  enum:
+                  - full
+                  - deposit
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+              required:
+              - type
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền chuyển sang phòng của đối tác khác.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.order-preview

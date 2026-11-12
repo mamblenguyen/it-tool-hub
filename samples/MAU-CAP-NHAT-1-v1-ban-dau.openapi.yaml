@@ -1,0 +1,88 @@
+# =====================================================================================
+# MẪU CẬP NHẬT MODULE · FILE 1/2 — BẢN BAN ĐẦU (v1.0.0)
+# -------------------------------------------------------------------------------------
+# Luồng chuẩn (giống 365home-v1 → v2):
+#   1. Import file này vào phiên bản API (lần đầu: phiên bản trống hoặc "Thay thế toàn bộ").
+#   2. Khi API đổi: viết file 2 (MAU-CAP-NHAT-2-v2-cap-nhat) chỉ chứa endpoint MỚI hoặc ĐỔI,
+#      info.version lớn hơn (2.0.0), CÙNG tag module → import bằng "Thêm mới và cập nhật".
+# Quy tắc:
+#   • MODULE  = tag. Viết tag GIỐNG HỆT ở mọi file của module (kể cả dấu câu).
+#   • VERSION = info.version (hoặc x-version ở tag / endpoint).
+#   • Endpoint nhận diện bằng METHOD + PATH: giữ nguyên path và tên tham số path ({partner}) giữa các bản.
+# Thay "Mẫu cập nhật · Hợp đồng" và path /demo/... bằng module / path thật của bạn.
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: Mẫu cập nhật — Hợp đồng đối tác
+  version: 1.0.0
+  description: Bản ban đầu của module hợp đồng.
+servers:
+  - url: https://api.example.com
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+security:
+  - bearerAuth: []
+tags:
+  - name: Mẫu cập nhật · Hợp đồng
+    description: Hợp đồng đối tác (file mẫu)
+paths:
+  /demo/partners/{partner}/contract:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoGetContract
+      summary: '[SUPER_ADMIN] Xem hợp đồng của đối tác'
+      description: |-
+        ### Mục đích
+        Lấy thông tin hợp đồng hiện tại của đối tác.
+      responses:
+        "200":
+          description: Hợp đồng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      status: { type: string, enum: [draft, sent, signed] }
+                      can_create_contract: { type: boolean }
+              example: { data: { id: 10, status: draft, can_create_contract: false } }
+        "404": { description: Đối tác chưa có hợp đồng }
+  /demo/partners/{partner}/contract/send:
+    post:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoSendContract
+      summary: '[SUPER_ADMIN] Gửi hợp đồng cho đối tác ký'
+      parameters:
+        - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message: { type: string, description: Lời nhắn kèm email }
+            example: { message: "Mời anh/chị ký hợp đồng" }
+      responses:
+        "200":
+          description: Đã gửi
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { status: { type: string } } } } }
+              example: { data: { status: sent } }
+        "422": { description: Hồ sơ pháp lý chưa được duyệt }
+  /demo/partners/{partner}/contract/platform-sign:
+    post:
+      tags: [Mẫu cập nhật · Hợp đồng]
+      operationId: demoPlatformSign
+      summary: '[SUPER_ADMIN] Nền tảng ký hợp đồng'
+      parameters:
+        - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+      responses:
+        "200": { description: Đã ký }
+        "422": { description: Hồ sơ pháp lý chưa được duyệt }

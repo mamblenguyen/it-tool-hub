@@ -1,0 +1,1054 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Phòng** của API 365home-cms — 8 endpoint.
+
+    - `GET /admin/products` — Danh sách phòng
+    - `POST /admin/products` — Tạo phòng (sản phẩm)
+    - `POST /admin/products/discount-settings` — Thiết lập điều kiện giảm giá áp dụng cho 1 hoặc nhiều phòng cùng lúc
+    - `GET /admin/products/{id}` — Chi tiết phòng đầy đủ
+    - `POST /admin/products/{id}` — PHP không tự parse multipart cho method PUT thật)
+    - `PUT /admin/products/{id}` — PHP không tự parse multipart cho method PUT thật)
+    - `DELETE /admin/products/{id}` — Chặn xoá nếu phòng còn đơn đặt phòng gắn vào (order_items)
+    - `GET /admin/rooms` — Danh sách phòng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/products:
+    get:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: getAdminProducts
+      summary: Danh sách phòng
+      description: |-
+        Danh sách phòng — ảnh chính, tên, chi nhánh (categories), giá, trạng thái. Field 'price' xem
+        docblock toListItem()/firstSlotPriceMap() — styles=1 lấy giá khung giờ đầu tiên trong ngày,
+        styles=2 lấy thẳng products.price.
+        Query params:
+         - category_id      : lọc theo 1 chi nhánh/khu vực (gồm cả khu vực con nếu truyền chi nhánh gốc)
+         - categories       : slug của 1 chi nhánh CHA (parent_id=null, category_type=product — giống
+                              GET /api/admin/rooms?categories=) — lọc theo chi nhánh đó (gồm khu vực
+                              con). Dùng độc lập hoặc CÙNG lúc với category_id (kết hợp AND); slug
+                              không khớp chi nhánh nào -> trả rỗng thay vì bỏ qua filter.
+         - search           : lọc theo tên phòng HOẶC tên chi nhánh
+         - room_type_id     : lọc theo Danh mục phòng (products.room_type_id)
+         - styles           : 1 = phòng theo khung giờ, 2 = phòng theo ngày
+         - occupancy_status : lọc theo trạng thái sử dụng phòng tại ngày tham chiếu — 1 hoặc nhiều giá
+                              trị trong empty|upcoming|staying|overtime|deposit (mảng occupancy_status[]=
+                              hoặc chuỗi phân tách dấu phẩy). Xem resolveOccupancyStatuses() để biết logic.
+                              ĐỘC LẬP với 'room_clean' bên dưới — phòng 'overtime' (hết giờ) vẫn giữ
+                              nguyên occupancy_status='overtime' dù housekeeping_status đã chuyển
+                              'cleaning' (không gộp 2 khái niệm này làm 1).
+         - front_desk_status : lọc theo 1 trong 4 chỉ số widget "LỄ TÂN" — checked_in (đã nhận trong
+                              ngày tham chiếu) | checked_out (đã trả trong ngày tham chiếu) | has_guest
+                              (đang có khách — ảnh chụp tức thời, KHÔNG theo ngày tham chiếu) |
+                              needs_cleaning (housekeeping_status='cleaning', đang cần dọn). Dùng CÙNG
+                              'date' bên dưới cho checked_in/checked_out; kết hợp AND với occupancy_status
+                              nếu truyền cả 2 (2 filter độc lập, không loại trừ nhau).
+         - date             : ngày tham chiếu (Y-m-d) cho occupancy_status. Nếu vắng, ghép từ day/month/
+                              year (phần nào thiếu lấy theo hôm nay); nếu không truyền gì → mặc định hôm nay.
+         - per_page         : mặc định 20
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: approval_status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: category_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo 1 chi nhánh/khu vực (gồm cả khu vực con nếu truyền chi nhánh gốc)
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: slug của 1 chi nhánh CHA (parent_id=null, category_type=product — giống GET /api/admin/rooms?categories=) — lọc theo chi nhánh đó (gồm khu vực con). Dùng độc lập hoặc CÙNG lúc với category_id (kết hợp AND); slug không khớp chi nhánh nào -> trả rỗng thay vì bỏ qua filter.
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo tên phòng HOẶC tên chi nhánh
+      - name: room_type_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo Danh mục phòng (products.room_type_id)
+      - name: styles
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 1 = phòng theo khung giờ, 2 = phòng theo ngày
+      - name: front_desk_status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo 1 trong 4 chỉ số widget "LỄ TÂN" — checked_in (đã nhận trong ngày tham chiếu) | checked_out (đã trả trong ngày tham chiếu) | has_guest (đang có khách — ảnh chụp tức thời, KHÔNG theo ngày tham chiếu) | needs_cleaning (housekeeping_status='cleaning', đang cần dọn). Dùng CÙNG 'date' bên dưới cho checked_in/checked_out; kết hợp AND với occupancy_status nếu truyền cả 2 (2 filter độc lập, không loại trừ nhau).
+      - name: occupancy_status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo trạng thái sử dụng phòng tại ngày tham chiếu — 1 hoặc nhiều giá trị trong empty|upcoming|staying|overtime|deposit (mảng occupancy_status[]= hoặc chuỗi phân tách dấu phẩy). Xem resolveOccupancyStatuses() để biết logic. ĐỘC LẬP với 'room_clean' bên dưới — phòng 'overtime' (hết giờ) vẫn giữ nguyên occupancy_status='overtime' dù housekeeping_status đã chuyển 'cleaning' (không gộp 2 khái niệm này làm 1).
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định 20
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+        description: ngày tham chiếu (Y-m-d) cho occupancy_status. Nếu vắng, ghép từ day/month/ year (phần nào thiếu lấy theo hôm nay); nếu không truyền gì → mặc định hôm nay.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: styles chỉ nhận giá trị 1 (khung giờ) hoặc 2 (theo ngày).
+      x-route-name: api.admin.products.index
+    post:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: postAdminProducts
+      summary: Tạo phòng (sản phẩm)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                  description: Không được trùng với giá trị đã có.
+                wifi:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                home_code:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                address:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                latitude:
+                  type: number
+                  nullable: true
+                longitude:
+                  type: number
+                  nullable: true
+                hotline:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                styles:
+                  type: integer
+                  enum:
+                  - 1
+                  - 2
+                room_type_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `room_types`.
+                short_description:
+                  type: string
+                  nullable: true
+                description:
+                  type: string
+                  nullable: true
+                setting_video_room:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    url:
+                      type: string
+                      maxLength: 1000
+                      nullable: true
+                    ratio:
+                      type: string
+                      enum:
+                      - '16:9'
+                      - '9:16'
+                      - '4:3'
+                      nullable: true
+                    title:
+                      type: string
+                      maxLength: 200
+                      nullable: true
+                categories:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+                tags:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                image_main:
+                  type: string
+                gallery:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 18
+                  nullable: true
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                price_template_id:
+                  type: integer
+                  nullable: true
+                price_board_id:
+                  type: integer
+                  nullable: true
+                price_board_sheet_id:
+                  type: integer
+                  nullable: true
+                price_overrides:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        nullable: true
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      start_time:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      end_time:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      over_night:
+                        type: boolean
+                        nullable: true
+                      price:
+                        type: integer
+                        minimum: 0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                price_replace_slots:
+                  type: boolean
+                  nullable: true
+                room_price:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                room_default_checkin:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                room_default_checkout:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                price_template_timeslot_ids:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+                  nullable: true
+              required:
+              - name
+              - styles
+              - categories
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản không thuộc đối tác nào, không thể tạo phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.products.store
+  /admin/products/discount-settings:
+    post:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: postAdminProductsDiscountSettings
+      summary: Thiết lập điều kiện giảm giá áp dụng cho 1 hoặc nhiều phòng cùng lúc
+      description: |-
+        Thiết lập điều kiện giảm giá áp dụng cho 1 hoặc nhiều phòng cùng lúc — ghi đè
+        full_booking_discount / bulk_discount_rules / room_config trên bảng products.
+        Chỉ field nào THỰC SỰ có mặt trong request mới được ghi đè (field vắng mặt giữ nguyên giá trị
+        cũ của từng phòng — tránh xoá nhầm 1 field chưa muốn đổi khi chỉ định sửa field còn lại).
+
+        Body:
+         - room_ids (required)             : mảng id phòng cần áp dụng
+         - full_booking_discount           : chuỗi mô tả giảm giá khi đặt trọn (vd "10%")
+         - bulk_discount_rules             : mảng quy tắc giảm giá theo số lượng/khung giờ, vd
+                                              [{"min_slots":3,"discount_percent":10}, ...] — cấu trúc
+                                              do FE tự định nghĩa, BE chỉ lưu nguyên mảng JSON.
+         - room_config                     : object cấu hình phòng, vd
+                                              {"max_free_guests":2,"extra_guest_fee":50000}
+        Phòng ngoài phạm vi đối tác (user thường) bị bỏ qua, trả về trong 'skipped' thay vì lỗi cả request.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                room_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  description: mảng id phòng cần áp dụng
+                full_booking_discount:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                  description: chuỗi mô tả giảm giá khi đặt trọn (vd "10%")
+                bulk_discount_rules:
+                  type: array
+                  items: {}
+                  nullable: true
+                  description: mảng quy tắc giảm giá theo số lượng/khung giờ, vd [{"min_slots":3,"discount_percent":10}, ...] — cấu trúc do FE tự định nghĩa, BE chỉ lưu nguyên mảng JSON.
+                room_config:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    max_free_guests:
+                      type: integer
+                      minimum: 0
+                      nullable: true
+                    extra_guest_fee:
+                      type: number
+                      minimum: 0.0
+                      nullable: true
+                  description: object cấu hình phòng, vd {"max_free_guests":2,"extra_guest_fee":50000}
+              required:
+              - room_ids
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: boolean
+                  updated: {}
+                  skipped: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: 'Cần nhập ít nhất 1 trong 3: full_booking_discount, bulk_discount_rules, room_config.'
+      x-route-name: api.admin.products.discount-settings
+  /admin/products/{id}:
+    get:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: getAdminProductsById
+      summary: Chi tiết phòng đầy đủ
+      description: |-
+        Chi tiết phòng đầy đủ: thông tin cơ bản, video, ảnh chính/phụ, chi nhánh áp dụng, tiện ích,
+        dịch vụ bổ sung.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+      x-route-name: api.admin.products.show
+    post:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: postAdminProductsById
+      summary: PHP không tự parse multipart cho method PUT thật)
+      description: |-
+        PHP không tự parse multipart cho method PUT thật).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                  description: Không được trùng với giá trị đã có.
+                wifi:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                home_code:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                address:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                latitude:
+                  type: number
+                  nullable: true
+                longitude:
+                  type: number
+                  nullable: true
+                hotline:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                styles:
+                  type: integer
+                  enum:
+                  - 1
+                  - 2
+                room_type_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `room_types`.
+                short_description:
+                  type: string
+                  nullable: true
+                description:
+                  type: string
+                  nullable: true
+                setting_video_room:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    url:
+                      type: string
+                      maxLength: 1000
+                      nullable: true
+                    ratio:
+                      type: string
+                      enum:
+                      - '16:9'
+                      - '9:16'
+                      - '4:3'
+                      nullable: true
+                    title:
+                      type: string
+                      maxLength: 200
+                      nullable: true
+                categories:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+                tags:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                image_main:
+                  type: string
+                gallery:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 18
+                  nullable: true
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                price_template_id:
+                  type: integer
+                  nullable: true
+                price_board_id:
+                  type: integer
+                  nullable: true
+                price_board_sheet_id:
+                  type: integer
+                  nullable: true
+                price_overrides:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        nullable: true
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      start_time:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      end_time:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      over_night:
+                        type: boolean
+                        nullable: true
+                      price:
+                        type: integer
+                        minimum: 0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                price_replace_slots:
+                  type: boolean
+                  nullable: true
+                room_price:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                room_default_checkin:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                room_default_checkout:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                price_template_timeslot_ids:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+                  nullable: true
+              required:
+              - name
+              - styles
+              - categories
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.products.update.multipart
+    put:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: putAdminProductsById
+      summary: PHP không tự parse multipart cho method PUT thật)
+      description: |-
+        PHP không tự parse multipart cho method PUT thật).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                  description: Không được trùng với giá trị đã có.
+                wifi:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                home_code:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                address:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                latitude:
+                  type: number
+                  nullable: true
+                longitude:
+                  type: number
+                  nullable: true
+                hotline:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                styles:
+                  type: integer
+                  enum:
+                  - 1
+                  - 2
+                room_type_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `room_types`.
+                short_description:
+                  type: string
+                  nullable: true
+                description:
+                  type: string
+                  nullable: true
+                setting_video_room:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    url:
+                      type: string
+                      maxLength: 1000
+                      nullable: true
+                    ratio:
+                      type: string
+                      enum:
+                      - '16:9'
+                      - '9:16'
+                      - '4:3'
+                      nullable: true
+                    title:
+                      type: string
+                      maxLength: 200
+                      nullable: true
+                categories:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+                tags:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                image_main:
+                  type: string
+                gallery:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 18
+                  nullable: true
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                price_template_id:
+                  type: integer
+                  nullable: true
+                price_board_id:
+                  type: integer
+                  nullable: true
+                price_board_sheet_id:
+                  type: integer
+                  nullable: true
+                price_overrides:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        nullable: true
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      start_time:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      end_time:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i` Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      over_night:
+                        type: boolean
+                        nullable: true
+                      price:
+                        type: integer
+                        minimum: 0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                price_replace_slots:
+                  type: boolean
+                  nullable: true
+                room_price:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                room_default_checkin:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                room_default_checkout:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                price_template_timeslot_ids:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+                  nullable: true
+              required:
+              - name
+              - styles
+              - categories
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.products.update
+    delete:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: deleteAdminProductsById
+      summary: Chặn xoá nếu phòng còn đơn đặt phòng gắn vào (order_items)
+      description: |-
+        Chặn xoá nếu phòng còn đơn đặt phòng gắn vào (order_items) — tránh mất dữ liệu lịch sử.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Phòng đang có đơn đặt phòng gắn vào, không thể xoá.
+      x-route-name: api.admin.products.destroy
+  /admin/rooms:
+    get:
+      tags:
+      - Homestay Admin · Phòng
+      operationId: getAdminRooms
+      summary: Danh sách phòng
+      description: |-
+        Danh sách phòng — chỉ trả id/name/slug, dùng để admin chọn phòng khi tạo/sửa đơn
+        (POST /api/admin/orders cần room_id). Chỉ hiển thị phòng đang hoạt động (is_activated=true).
+
+        Phạm vi hiển thị:
+         - super_admin: TẤT CẢ phòng (mọi đối tác).
+         - User thường: chỉ phòng thuộc đúng đối tác của mình (products.partner_id).
+
+        Query params:
+         - categories : slug của 1 chi nhánh CHA (xem GET /api/admin/branches) — lọc thêm chỉ lấy
+           phòng thuộc chi nhánh đó (gồm cả danh mục con/khu vực bên trong chi nhánh). Dùng khi
+           admin/super_admin quản lý nhiều chi nhánh cần chọn đúng 1 chi nhánh trước.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: slug của 1 chi nhánh CHA (xem GET /api/admin/branches) — lọc thêm chỉ lấy phòng thuộc chi nhánh đó (gồm cả danh mục con/khu vực bên trong chi nhánh). Dùng khi admin/super_admin quản lý nhiều chi nhánh cần chọn đúng 1 chi nhánh trước.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+              example:
+                data: []
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.rooms.index

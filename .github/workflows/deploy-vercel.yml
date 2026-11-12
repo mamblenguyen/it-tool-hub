@@ -1,0 +1,96 @@
+name: Deploy Vercel
+
+# CD: production is deployed ONLY after the CI workflow has passed on main (lint, types, tests, build, smoke).
+# Vercel's own Git deployments are switched off for main in vercel.json (git.deploymentEnabled), so an untested
+# commit never reaches production; other branches and pull requests still get Preview deployments from Vercel.
+#
+# The build runs on Vercel (not here), with the project's environment variables and VERCEL_ENV=production,
+# so `npm run build:vercel` applies the database migrations exactly as before.
+#
+# Repository settings (docs/DEPLOY-VERCEL.md, Bước 3b):
+#   Variables: VERCEL_ORG_ID, VERCEL_PROJECT_ID   (Vercel → project → Settings → General)
+#              SITE_URL                           (public address, for the post-deploy health check)
+#   Secrets:   VERCEL_TOKEN                        (Vercel → Account Settings → Tokens)
+# Does nothing until VERCEL_PROJECT_ID is set.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vercel
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.VERCEL_PROJECT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Skip if a newer commit is already on main
+        id: latest
+        if: github.event_name == 'workflow_run'
+        run: |
+          # The newer commit has its own CI run and will deploy itself; deploying this one would go backwards.
+          git fetch origin main --quiet
+          if [ "$(git rev-parse origin/main)" != "$SHA" ]; then
+            echo "main đã có commit mới hơn ($SHA không còn là HEAD), bỏ qua."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.latest.outputs.skip != 'true'
+        with:
+          node-version: 22
+
+      - name: Deploy to production (build runs on Vercel)
+        id: deploy
+        if: steps.latest.outputs.skip != 'true'
+        run: |
+          test -n "$VERCEL_TOKEN" || { echo "::error::Thiếu secret VERCEL_TOKEN"; exit 1; }
+          test -n "$VERCEL_ORG_ID" || { echo "::error::Thiếu variable VERCEL_ORG_ID"; exit 1; }
+          URL=$(npx --yes vercel@65.14.0 deploy --prod --yes --archive=tgz --token="$VERCEL_TOKEN")
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Đã phát hành: $URL"
+
+      - name: Health check
+        if: steps.latest.outputs.skip != 'true'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          # The unique deployment URL is behind Vercel Authentication (Deployment Protection): check the public domain.
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::Chưa đặt variable SITE_URL (vd: https://ten-project.vercel.app), bỏ qua health check."
+            exit 0
+          fi
+          TARGET="${SITE_URL%/}"
+          for i in $(seq 1 10); do
+            BODY=$(curl -fsS --max-time 20 "$TARGET/api/health" || true)
+            echo "$BODY" | grep -q '"status":"ok"' && { echo "✓ $TARGET/api/health: $BODY"; exit 0; }
+            sleep 6
+          done
+          echo "::error::$TARGET/api/health không trả về ok: $BODY (xem Vercel → Logs; Instant Rollback nếu cần)"
+          exit 1

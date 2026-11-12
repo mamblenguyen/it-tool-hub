@@ -1,0 +1,187 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Dashboard - Công suất phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Dashboard - Công suất phòng** của API 365home-cms — 2 endpoint.
+
+    - `GET /admin/dashboard/occupancy` — Công suất phòng (tỉ lệ lấp đầy)
+    - `GET /admin/dashboard/occupancy-top` — TOP 5 công suất (tỉ lệ lấp đầy) theo Hạng phòng (room_type) VÀ theo Khu vực
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Dashboard - Công suất phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/dashboard/occupancy:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Công suất phòng
+      operationId: getAdminDashboardOccupancy
+      summary: Công suất phòng (tỉ lệ lấp đầy)
+      description: |-
+        Công suất phòng (tỉ lệ lấp đầy): % tổng trong kỳ + chuỗi theo ngày/tháng để vẽ biểu đồ
+        đường, kèm breakdown theo từng chi nhánh (xem OccupancyService::getData()).
+
+        Query params:
+         - filter: today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year |
+                   last_year | custom (mặc định: this_month)
+         - start_date, end_date: bắt buộc khi filter=custom, định dạng yyyy-mm-dd
+         - categories: danh sách slug chi nhánh cách nhau bởi dấu phẩy — bỏ trống = tất cả chi
+                       nhánh user được phép xem
+         - branch_id: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year | last_year | custom (mặc định: this_month)'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: danh sách slug chi nhánh cách nhau bởi dấu phẩy — bỏ trống = tất cả chi nhánh user được phép xem
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /admin/dashboard/occupancy-top:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Công suất phòng
+      operationId: getAdminDashboardOccupancyTop
+      summary: TOP 5 công suất (tỉ lệ lấp đầy) theo Hạng phòng (room_type) VÀ theo Khu vực
+      description: |-
+        TOP 5 công suất (tỉ lệ lấp đầy) theo Hạng phòng (room_type) VÀ theo Khu vực — cùng dữ liệu,
+        trả cả 2 để FE tự chuyển tab (xem OverviewService::occupancyTop()).
+
+        Query params:
+         - filter: today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year |
+                   last_year | custom (mặc định: this_month)
+         - start_date, end_date: bắt buộc khi filter=custom, định dạng yyyy-mm-dd
+         - categories: danh sách slug chi nhánh cách nhau bởi dấu phẩy — bỏ trống = tất cả chi
+                       nhánh user được phép xem
+         - branch_id: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+         - sort: desc (cao → thấp, mặc định) | asc (thấp → cao)
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year | last_year | custom (mặc định: this_month)'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+        description: desc (cao → thấp, mặc định) | asc (thấp → cao)
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: danh sách slug chi nhánh cách nhau bởi dấu phẩy — bỏ trống = tất cả chi nhánh user được phép xem
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'

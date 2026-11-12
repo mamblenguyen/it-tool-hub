@@ -1,0 +1,367 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Mẫu lương
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Mẫu lương** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/salary-templates` — Danh sách mẫu lương
+    - `POST /admin/salary-templates` — Tạo mẫu lương
+    - `GET /admin/salary-templates/{id}` — Chi tiết mẫu lương
+    - `PUT /admin/salary-templates/{id}` — Cập nhật mẫu lương
+    - `DELETE /admin/salary-templates/{id}` — Xóa mẫu lương
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Mẫu lương
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/salary-templates:
+    get:
+      tags:
+      - Homestay Admin · Mẫu lương
+      operationId: getAdminSalaryTemplates
+      summary: Danh sách mẫu lương
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: all
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  salary_templates: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.salary-templates.index
+    post:
+      tags:
+      - Homestay Admin · Mẫu lương
+      operationId: postAdminSalaryTemplates
+      summary: Tạo mẫu lương
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                salary_type_id:
+                  type: integer
+                  description: Phải tồn tại trong `salary_types`.
+                base_amount:
+                  type: number
+                  minimum: 0.0
+                description:
+                  type: string
+                  maxLength: 1000
+                  nullable: true
+                allowances:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      allowance_type_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `allowance_types`.
+                      amount:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+                deductions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      deduction_type_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `deduction_types`.
+                      amount:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+              required:
+              - name
+              - salary_type_id
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  salary_template: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.salary-templates.store
+  /admin/salary-templates/{id}:
+    get:
+      tags:
+      - Homestay Admin · Mẫu lương
+      operationId: getAdminSalaryTemplatesById
+      summary: Chi tiết mẫu lương
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  salary_template: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy mẫu lương.
+      x-route-name: api.admin.salary-templates.show
+    put:
+      tags:
+      - Homestay Admin · Mẫu lương
+      operationId: putAdminSalaryTemplatesById
+      summary: Cập nhật mẫu lương
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                salary_type_id:
+                  type: integer
+                  description: Phải tồn tại trong `salary_types`.
+                base_amount:
+                  type: number
+                  minimum: 0.0
+                description:
+                  type: string
+                  maxLength: 1000
+                  nullable: true
+                allowances:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      allowance_type_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `allowance_types`.
+                      amount:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+                deductions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      deduction_type_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `deduction_types`.
+                      amount:
+                        type: number
+                        minimum: 0.0
+                        nullable: true
+              required:
+              - name
+              - salary_type_id
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  salary_template: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy mẫu lương.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.salary-templates.update
+    delete:
+      tags:
+      - Homestay Admin · Mẫu lương
+      operationId: deleteAdminSalaryTemplatesById
+      summary: Xóa mẫu lương
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy mẫu lương.
+      x-route-name: api.admin.salary-templates.destroy

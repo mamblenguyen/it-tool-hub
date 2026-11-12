@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Đối tác (công khai) · Hợp đồng đăng ký
+  version: 1.0.0
+  description: |-
+    Module **Đối tác (công khai) · Hợp đồng đăng ký** của API 365home-cms — 4 endpoint.
+
+    - `GET /public/partner-onboarding/{token}/contract` — Xem hợp đồng (thuộc đăng ký hợp tác)
+    - `POST /public/partner-onboarding/{token}/contract` — Tạo hợp đồng (thuộc đăng ký hợp tác)
+    - `PUT /public/partner-onboarding/{token}/contract-info` — Cập nhật thông tin hợp đồng (thuộc đăng ký hợp tác)
+    - `GET /public/partner-onboarding/{token}/contract/signed-pdf` — Tải bản PDF đã ký hợp đồng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Đối tác (công khai) · Hợp đồng đăng ký
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /public/partner-onboarding/{token}/contract:
+    get:
+      tags:
+      - Đối tác (công khai) · Hợp đồng đăng ký
+      operationId: getPublicPartnerOnboardingByTokenContract
+      summary: Xem hợp đồng (thuộc đăng ký hợp tác)
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hồ sơ chưa có hợp đồng.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.contract.show
+    post:
+      tags:
+      - Đối tác (công khai) · Hợp đồng đăng ký
+      operationId: postPublicPartnerOnboardingByTokenContract
+      summary: Tạo hợp đồng (thuộc đăng ký hợp tác)
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Hợp đồng đã sẵn sàng để ký.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.contract
+  /public/partner-onboarding/{token}/contract-info:
+    put:
+      tags:
+      - Đối tác (công khai) · Hợp đồng đăng ký
+      operationId: putPublicPartnerOnboardingByTokenContractInfo
+      summary: Cập nhật thông tin hợp đồng (thuộc đăng ký hợp tác)
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                legal_name:
+                  type: string
+                  maxLength: 255
+                tax_code:
+                  type: string
+                  nullable: true
+                address:
+                  type: string
+                  maxLength: 500
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                representative_name:
+                  type: string
+                  maxLength: 255
+                representative_id_number:
+                  type: string
+                representative_position:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                representative_id_issued_at:
+                  type: string
+                  format: date
+                representative_id_issued_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                representative_dob:
+                  type: string
+                  format: date
+                  nullable: true
+                business_license_date:
+                  type: string
+                  format: date
+                  nullable: true
+                business_license_issuer:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+              required:
+              - legal_name
+              - address
+              - email
+              - representative_name
+              - representative_id_number
+              - representative_id_issued_at
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã lưu thông tin ký hợp đồng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.contract-info
+  /public/partner-onboarding/{token}/contract/signed-pdf:
+    get:
+      tags:
+      - Đối tác (công khai) · Hợp đồng đăng ký
+      operationId: getPublicPartnerOnboardingByTokenContractSignedPdf
+      summary: Tải bản PDF đã ký hợp đồng
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hợp đồng chưa có bản PDF đã ký.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.contract.signed-pdf

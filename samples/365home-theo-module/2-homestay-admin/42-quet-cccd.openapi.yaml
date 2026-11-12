@@ -1,0 +1,224 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Quét CCCD
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Quét CCCD** của API 365home-cms — 2 endpoint.
+
+    - `POST /admin/cccd/scan` — Quét 1 cặp ảnh CCCD (mặt trước + sau) và trả về dữ liệu đọc được ngay, KHÔNG gắn vào đơn/
+    - `POST /admin/cccd/scan-qr` — Bản quản trị homestay của endpoint quét 1 ảnh mặt có mã QR
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Quét CCCD
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/cccd/scan:
+    post:
+      tags:
+      - Homestay Admin · Quét CCCD
+      operationId: postAdminCccdScan
+      summary: Quét 1 cặp ảnh CCCD (mặt trước + sau) và trả về dữ liệu đọc được ngay, KHÔNG gắn vào đơn/
+      description: |-
+        Quét 1 cặp ảnh CCCD (mặt trước + sau) và trả về dữ liệu đọc được ngay, KHÔNG gắn vào đơn/
+        khách hàng nào — dùng cho FE hiển thị preview thông tin từng khách trước khi submit đơn.
+
+        Dùng cho luồng nhập CCCD nhiều khách (khung giờ qua đêm, guest_count > 1): FE tự lặp gọi API
+        này đúng (guest_count) lần — 1 lần cho khách chính + (guest_count - 1) lần cho khách đi cùng —
+        gửi kèm guest_index để nhận lại đúng thứ tự đang nhập; cùng nguyên tắc guest_index bắt đầu
+        từ 2 cho khách đi cùng như Admin\BookingController::store().
+
+        Quét lỗi (QR mờ/không đọc được) KHÔNG coi là lỗi request — trả 200 kèm data=null, scanned=false
+        để FE cho phép admin/lễ tân tự nhập tay, giống toàn bộ luồng CCCD "tùy chọn" hiện có.
+
+        Body (multipart/form-data):
+         - front       : file ảnh mặt trước CCCD (bắt buộc)
+         - back        : file ảnh mặt sau CCCD (bắt buộc)
+         - guest_index : số thứ tự khách (tùy chọn) — chỉ echo lại nguyên trong response để FE map
+                         đúng ô đang nhập, không dùng để xử lý gì thêm.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                front:
+                  type: string
+                  format: binary
+                  description: 'file ảnh mặt trước CCCD (bắt buộc) Định dạng: jpg,jpeg,png,webp'
+                back:
+                  type: string
+                  format: binary
+                  description: 'file ảnh mặt sau CCCD (bắt buộc) Định dạng: jpg,jpeg,png,webp'
+                guest_index:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                  description: số thứ tự khách (tùy chọn) — chỉ echo lại nguyên trong response để FE map đúng ô đang nhập, không dùng để xử lý gì thêm.
+              required:
+              - front
+              - back
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  guest_index: {}
+                  cccd_front: {}
+                  cccd_back: {}
+                  cccd_front_url: {}
+                  cccd_back_url: {}
+                  scanned: {}
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.cccd.scan
+  /admin/cccd/scan-qr:
+    post:
+      tags:
+      - Homestay Admin · Quét CCCD
+      operationId: postAdminCccdScanQr
+      summary: Bản quản trị homestay của endpoint quét 1 ảnh mặt có mã QR
+      description: |-
+        Bản quản trị homestay của endpoint quét 1 ảnh mặt có mã QR — TUỲ CHỌN, thêm mới: không lưu
+        ảnh, không gắn vào đơn/khách hàng nào, không thay đổi scan() ở trên hay bất kỳ API đơn/khách
+        hàng nào (vẫn nhận cccd_front + cccd_back như cũ). Chỉ đọc QR, không OCR.
+
+        Giống scan(): không đọc được QR KHÔNG coi là lỗi request — trả 200 scanned=false kèm
+        warnings để lễ tân nhập tay. Đọc được nhưng số CCCD sai cấu trúc → vẫn trả data kèm warnings.
+        Tuổi không chặn — trả age/under_age để FE tự xử lý.
+
+        Body (multipart/form-data):
+         - cccd_qr_image : file ảnh mặt có mã QR (bắt buộc) — JPG/PNG/WEBP, tối đa 10MB
+         - checkin_date  : Y-m-d (tuỳ chọn) — mốc tính tuổi, mặc định hôm nay
+         - guest_index   : số thứ tự khách (tuỳ chọn) — chỉ echo lại nguyên trong response
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Giới hạn tần suất theo cấu hình `cccd-scan-admin`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                checkin_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Y-m-d (tuỳ chọn) — mốc tính tuổi, mặc định hôm nay Định dạng ngày/giờ PHP `Y-m-d`
+                guest_index:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                  description: số thứ tự khách (tuỳ chọn) — chỉ echo lại nguyên trong response
+                cccd_qr_image:
+                  description: file ảnh mặt có mã QR (bắt buộc) — JPG/PNG/WEBP, tối đa 10MB
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scanned: {}
+                  guest_index: {}
+                  data: {}
+                  warnings: {}
+                  birth_province:
+                    type: string
+                  age: {}
+                  min_age: {}
+                  under_age: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.cccd.scan-qr

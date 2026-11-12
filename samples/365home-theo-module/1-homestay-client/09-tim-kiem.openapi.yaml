@@ -1,0 +1,202 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Tìm kiếm
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Tìm kiếm** của API 365home-cms — 4 endpoint.
+
+    - `GET /v1/search` — Danh sách tìm kiếm
+    - `GET /v1/search/branches` — Danh sách chi nhánh
+    - `GET /v1/search/locations` — Danh sách locations
+    - `GET /v1/search/suggestions` — Danh sách suggestions
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Tìm kiếm
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /v1/search:
+    get:
+      tags:
+      - Homestay Client · Tìm kiếm
+      operationId: getV1Search
+      summary: Danh sách tìm kiếm
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: tab
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: view
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.search.index
+  /v1/search/branches:
+    get:
+      tags:
+      - Homestay Client · Tìm kiếm
+      operationId: getV1SearchBranches
+      summary: Danh sách chi nhánh
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      parameters:
+      - name: tab
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      province_name:
+                        nullable: true
+                      total:
+                        type: integer
+              example:
+                data: []
+                meta:
+                  total: 0
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.search.branches
+  /v1/search/locations:
+    get:
+      tags:
+      - Homestay Client · Tìm kiếm
+      operationId: getV1SearchLocations
+      summary: Danh sách locations
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: tab
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+              example:
+                data: []
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.search.locations
+  /v1/search/suggestions:
+    get:
+      tags:
+      - Homestay Client · Tìm kiếm
+      operationId: getV1SearchSuggestions
+      summary: Danh sách suggestions
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      parameters:
+      - name: tab
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.search.suggestions

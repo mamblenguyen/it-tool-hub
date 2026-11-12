@@ -1,0 +1,250 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Đơn - Khách & CCCD
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Đơn - Khách & CCCD** của API 365home-cms — 3 endpoint.
+
+    - `POST /admin/orders/lookup-visibility` — ẨN / HIỆN lại đơn ở trang khách "Tra cứu đơn đặt phòng" (/ticket-booking)
+    - `GET /admin/orders/{order_code}/cccds` — Toàn bộ CCCD đã lưu của 1 đơn, GỘP CHUNG khách chính (guest_index=1
+    - `DELETE /admin/orders/{order_code}/guests/{guest_index}` — Xoá CCCD của 1 khách đi cùng (guest_index >= 2)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Đơn - Khách & CCCD
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/orders/lookup-visibility:
+    post:
+      tags:
+      - Homestay Admin · Đơn - Khách & CCCD
+      operationId: postAdminOrdersLookupVisibility
+      summary: ẨN / HIỆN lại đơn ở trang khách "Tra cứu đơn đặt phòng" (/ticket-booking)
+      description: |-
+        ẨN / HIỆN lại đơn ở trang khách "Tra cứu đơn đặt phòng" (/ticket-booking) — KHÔNG xoá đơn: đơn vẫn còn trong hệ thống, admin vẫn
+        thấy, doanh thu/đối soát/hoa hồng không đổi. Body: {"order_codes": [...], "hidden": true|false}. Đơn không tồn tại hoặc ngoài
+        phạm vi đối tác của tài khoản bị bỏ qua, trả trong 'not_found' (cùng quy ước destroyBatch()).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_codes:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  maxItems: 500
+                hidden:
+                  type: boolean
+              required:
+              - order_codes
+              - hidden
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: integer
+                  hidden: {}
+                  updated: {}
+                  not_found:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.orders.lookup-visibility
+  /admin/orders/{order_code}/cccds:
+    get:
+      tags:
+      - Homestay Admin · Đơn - Khách & CCCD
+      operationId: getAdminOrdersByOrderCodeCccds
+      summary: Toàn bộ CCCD đã lưu của 1 đơn, GỘP CHUNG khách chính (guest_index=1
+      description: |-
+        Toàn bộ CCCD đã lưu của 1 đơn, GỘP CHUNG khách chính (guest_index=1 — lưu trực tiếp trên
+        Order.cccd_front/back/data) và khách đi cùng (guest_index từ 2 — bảng order_guest_cccds)
+        thành 1 mảng phẳng duy nhất, sắp theo guest_index — dùng khi FE chỉ cần danh sách CCCD để
+        hiển thị/duyệt qua, không cần cả object đơn như GET /api/admin/orders/{order_code}.
+        Guest nào chưa có ảnh nào được lưu (chưa từng upload) thì không xuất hiện trong mảng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+      x-route-name: api.admin.orders.cccds
+  /admin/orders/{order_code}/guests/{guest_index}:
+    delete:
+      tags:
+      - Homestay Admin · Đơn - Khách & CCCD
+      operationId: deleteAdminOrdersByOrderCodeGuestsByGuestIndex
+      summary: Xoá CCCD của 1 khách đi cùng (guest_index >= 2)
+      description: |-
+        Xoá CCCD của 1 khách đi cùng (guest_index >= 2) — dùng khi giảm guest_count và không còn cần
+        lưu thông tin khách đó nữa (vd đơn từ 3 khách giảm xuống 2, xoá guest_index=3 vừa dư ra).
+        Xoá luôn 2 file ảnh trong storage, không chỉ xoá bản ghi DB.
+
+        KHÔNG dùng để xoá CCCD khách chính (guest_index=1 — lưu trực tiếp ở Order.cccd_front/back/
+        data, không nằm trong bảng order_guest_cccds) — muốn thay CCCD khách chính, gửi cccd_front/
+        cccd_back mới qua API cập nhật đơn (PUT/POST /api/admin/orders/{order_code}).
+
+        Không tự động giảm 'guest_count' của đơn — nếu cần, gọi kèm API cập nhật đơn với guest_count
+        mới (endpoint này chỉ dọn CCCD dư ra, tách biệt để admin chủ động, tránh xoá nhầm hàng loạt).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: order_code
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: guest_index
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  guest_index: {}
+              example:
+                message: Đã xoá CCCD khách đi cùng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đơn.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: guest_index phải từ 2 trở lên (khách đi cùng) — CCCD khách chính sửa qua API cập nhật đơn, không xoá qua đây.
+      x-route-name: api.admin.orders.guests.destroy

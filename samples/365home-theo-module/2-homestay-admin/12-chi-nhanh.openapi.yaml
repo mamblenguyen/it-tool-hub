@@ -1,0 +1,76 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Chi nhánh
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Chi nhánh** của API 365home-cms — 1 endpoint.
+
+    - `GET /admin/branches` — Danh sách chi nhánh (chỉ lấy chi nhánh CHA
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Chi nhánh
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/branches:
+    get:
+      tags:
+      - Homestay Admin · Chi nhánh
+      operationId: getAdminBranches
+      summary: Danh sách chi nhánh (chỉ lấy chi nhánh CHA
+      description: |-
+        Danh sách chi nhánh (chỉ lấy chi nhánh CHA — parent_id = null, category_type = 'product') —
+        dùng để admin có nhiều chi nhánh (hoặc super_admin quản lý mọi đối tác) chọn lọc trước khi
+        gọi GET /api/admin/rooms?categories={slug}.
+
+        super_admin: thấy TẤT CẢ chi nhánh (mọi đối tác).
+        User thường: chỉ thấy chi nhánh thuộc đúng đối tác của mình (users.partner_id).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.branches.index

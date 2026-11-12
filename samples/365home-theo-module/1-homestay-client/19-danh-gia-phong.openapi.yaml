@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Đánh giá phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Đánh giá phòng** của API 365home-cms — 3 endpoint.
+
+    - `GET /rooms/{id}/ratings` — Danh sách đánh giá (thuộc phòng)
+    - `POST /rooms/{id}/ratings` — Tạo đánh giá (thuộc phòng)
+    - `DELETE /rooms/{id}/ratings` — Xóa đánh giá (thuộc phòng)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Đánh giá phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /rooms/{id}/ratings:
+    get:
+      tags:
+      - Homestay Client · Đánh giá phòng
+      operationId: getRoomsByIdRatings
+      summary: Danh sách đánh giá (thuộc phòng)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary: {}
+                  my_rating:
+                    type: integer
+                  data:
+                    type: integer
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      per_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+      x-route-name: api.rooms.ratings.index
+    post:
+      tags:
+      - Homestay Client · Đánh giá phòng
+      operationId: postRoomsByIdRatings
+      summary: Tạo đánh giá (thuộc phòng)
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                star:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comment:
+                  type: string
+                  maxLength: 1000
+                  nullable: true
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  nullable: true
+                remove_image_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+              required:
+              - star
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rating:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      star: {}
+                      comment: {}
+                      images: {}
+                      created_at: {}
+                  room_rating_score:
+                    type: number
+              example:
+                rating: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                errors:
+                  images: []
+      x-route-name: api.rooms.ratings.store
+    delete:
+      tags:
+      - Homestay Client · Đánh giá phòng
+      operationId: deleteRoomsByIdRatings
+      summary: Xóa đánh giá (thuộc phòng)
+      description: '- Cần đăng nhập (Bearer token Sanctum).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá đánh giá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+      x-route-name: api.rooms.ratings.destroy

@@ -1,0 +1,77 @@
+# =====================================================================================
+# BỘ MẪU PHIÊN BẢN · BƯỚC 4/5 — SỬA NHỎ NHƯNG QUÊN TĂNG VERSION (file vẫn ghi 1.2.0)
+# -------------------------------------------------------------------------------------
+# Endpoint GET /demo/partners/{partner} đã ở v1.2.0 (bước 3). File này sửa mô tả của nó
+# nhưng KHÔNG tăng info.version. Hệ thống không ghi đè lặng lẽ mà TỰ TĂNG: v1.2.0 → v1.2.1,
+# và vẫn lưu bản v1.2.0 (dòng "Các phiên bản" của endpoint).
+#
+# Kết quả mong đợi:
+#   • CẬP NHẬT  GET /demo/partners/{partner} → v1.2.1, thay đổi: "Cập nhật mô tả"
+#   • CẬP NHẬT  GET /demo/partners/{partner}/share-links — chỉ đổi ví dụ → v1.2.0 (version của file,
+#               vì endpoint này mới có v1.1.0), thay đổi: "Cập nhật ví dụ / chi tiết nhỏ trong tài liệu"
+#   • Import lại CHÍNH file này lần nữa → "0 mới, 0 cập nhật, 2 không đổi" (không tạo bản trùng).
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: Mẫu phiên bản — Đối tác
+  version: 1.2.0
+servers:
+  - url: https://api.example.com
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+security:
+  - bearerAuth: []
+tags:
+  - name: Mẫu phiên bản · Đối tác
+paths:
+  /demo/partners/{partner}:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoGetPartner
+      summary: Chi tiết đối tác
+      description: Trả về thông tin đối tác. Thông tin liên hệ nằm trong `contact`.   # ← chỉ thêm mô tả
+      parameters:
+        - { name: include, in: query, schema: { type: string, enum: [contracts, share_links] }, description: Kèm dữ liệu liên quan }
+      responses:
+        "200":
+          description: Thông tin đối tác
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  name: { type: string }
+                  contact:
+                    type: object
+                    properties:
+                      phone: { type: string }
+                      email: { type: string, nullable: true }
+              example: { id: 1, name: "Homestay Hoa Mai", contact: { phone: "0901234567", email: null } }
+        "404": { description: Không tìm thấy đối tác }
+  /demo/partners/{partner}/share-links:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoListShareLinks
+      summary: Danh sách link chia sẻ hợp đồng
+      responses:
+        "200":
+          description: Danh sách link
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    url: { type: string }
+                    expires_at: { type: string, format: date-time, nullable: true }
+              example:                             # ← chỉ đổi ví dụ
+                - { id: 5, url: "https://example.com/hop-dong/chia-se/abc123", expires_at: null }
+                - { id: 6, url: "https://example.com/hop-dong/chia-se/xyz789", expires_at: "2026-12-31T23:59:59+07:00" }

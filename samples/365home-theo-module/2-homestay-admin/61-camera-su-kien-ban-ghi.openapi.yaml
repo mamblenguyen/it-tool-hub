@@ -1,0 +1,524 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Camera - Sự kiện & bản ghi
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Camera - Sự kiện & bản ghi** của API 365home-cms — 7 endpoint.
+
+    - `GET /admin/cameras/{id}/events` — Danh sách sự kiện (thuộc camera)
+    - `GET /admin/cameras/{id}/events/{eventId}/media-url` — Lấy URL media sự kiện
+    - `GET /admin/cameras/{id}/playback-url` — Lấy URL xem lại camera
+    - `POST /admin/cameras/{id}/recording/start` — Bắt đầu bản ghi camera
+    - `POST /admin/cameras/{id}/recording/{eventId}/stop` — Dừng bản ghi camera
+    - `GET /admin/cameras/{id}/recordings` — Danh sách bản ghi camera (thuộc camera)
+    - `GET /admin/cameras/{id}/recordings/summary` — Tổng hợp
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Camera - Sự kiện & bản ghi
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/cameras/{id}/events:
+    get:
+      tags:
+      - Homestay Admin · Camera - Sự kiện & bản ghi
+      operationId: getAdminCamerasByIdEvents
+      summary: Danh sách sự kiện (thuộc camera)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          nullable: true
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.0
+          nullable: true
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.0
+          nullable: true
+      - name: label
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          nullable: true
+      - name: has_clip
+        in: query
+        required: false
+        schema:
+          type: boolean
+          nullable: true
+      - name: has_snapshot
+        in: query
+        required: false
+        schema:
+          type: boolean
+          nullable: true
+      - name: in_progress
+        in: query
+        required: false
+        schema:
+          type: boolean
+          nullable: true
+      - name: timezone
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.events.index
+  /admin/cameras/{id}/events/{eventId}/media-url:
+    get:
+      tags:
+      - Homestay Admin · Camera - Sự kiện & bản ghi
+      operationId: getAdminCamerasByIdEventsByEventIdMediaUrl
+      summary: Lấy URL media sự kiện
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - snapshot
+          - clip
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      url: {}
+                      type: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.events.media-url
+  /admin/cameras/{id}/playback-url:
+    get:
+      tags:
+      - Homestay Admin · Camera - Sự kiện & bản ghi
+      operationId: getAdminCamerasByIdPlaybackUrl
+      summary: Lấy URL xem lại camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.0
+          nullable: true
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.0
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      hls_url: {}
+                      after: {}
+                      before: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.playback-url
+  /admin/cameras/{id}/recording/start:
+    post:
+      tags:
+      - Homestay Admin · Camera - Sự kiện & bản ghi
+      operationId: postAdminCamerasByIdRecordingStart
+      summary: Bắt đầu bản ghi camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                duration:
+                  type: integer
+                  minimum: 1
+                  maximum: 3600
+                  nullable: true
+                pre_capture:
+                  type: integer
+                  minimum: 0
+                  maximum: 60
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.cameras.recording.start
+  /admin/cameras/{id}/recording/{eventId}/stop:
+    post:
+      tags:
+      - Homestay Admin · Camera - Sự kiện & bản ghi
+      operationId: postAdminCamerasByIdRecordingByEventIdStop
+      summary: Dừng bản ghi camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.recording.stop
+  /admin/cameras/{id}/recordings:
+    get:
+      tags:
+      - Homestay Admin · Camera - Sự kiện & bản ghi
+      operationId: getAdminCamerasByIdRecordings
+      summary: Danh sách bản ghi camera (thuộc camera)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.0
+          nullable: true
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.0
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.recordings.index
+  /admin/cameras/{id}/recordings/summary:
+    get:
+      tags:
+      - Homestay Admin · Camera - Sự kiện & bản ghi
+      operationId: getAdminCamerasByIdRecordingsSummary
+      summary: Tổng hợp
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: timezone
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.cameras.recordings.summary

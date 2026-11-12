@@ -1,0 +1,382 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Thẻ (tags)
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Thẻ (tags)** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/tags` — `tags` dùng CHUNG cho cả Post lẫn Product nên cần lọc mới biết tag nào thuộc bên nào
+    - `POST /admin/tags` — Body
+    - `POST /admin/tags/{id}` — Body
+    - `PUT /admin/tags/{id}` — Body
+    - `DELETE /admin/tags/{id}` — Gỡ luôn tiện ích khỏi mọi phòng đang gắn
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Thẻ (tags)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/tags:
+    get:
+      tags:
+      - Homestay Admin · Thẻ (tags)
+      operationId: getAdminTags
+      summary: '`tags` dùng CHUNG cho cả Post lẫn Product nên cần lọc mới biết tag nào thuộc bên nào'
+      description: |-
+        Query params:
+         - search : lọc theo tên
+         - type   : 'product' (tiện ích dành cho phòng) hoặc 'post' (thẻ dành cho bài viết) — bảng
+                    `tags` dùng CHUNG cho cả Post lẫn Product nên cần lọc mới biết tag nào thuộc bên nào.
+                    Xét theo 2 nguồn: (1) cột tags.type nếu có set đúng giá trị 'product'/'post' —
+                    đây là quy ước gốc của package spatie/laravel-tags nhưng TagForm hiện KHÔNG có
+                    field này nên trong dữ liệu thực tế cột này luôn rỗng; (2) tag ĐÃ được gắn thực
+                    tế vào ít nhất 1 bản ghi Post/Product (bảng taggables.taggable_type) — cùng cách
+                    Modules\Tag\...\TagTable dùng để hiển thị "Bài viết"/"Phòng sử dụng" ở trang
+                    admin. Với dữ liệu hiện tại, (2) là tín hiệu DUY NHẤT thực sự hoạt động; giữ thêm
+                    (1) để không vỡ nếu sau này TagForm được bổ sung field type.
+         - scope  : system (chỉ mẫu hệ thống) | mine (chỉ tiện ích riêng) — bỏ trống = cả 2.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+        description: system (chỉ mẫu hệ thống) | mine (chỉ tiện ích riêng) — bỏ trống = cả 2.
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo tên
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '''product'' (tiện ích dành cho phòng) hoặc ''post'' (thẻ dành cho bài viết) — bảng `tags` dùng CHUNG cho cả Post lẫn Product nên cần lọc mới biết tag nào thuộc bên nào. Xét theo 2 nguồn: (1) cột tags.type nếu có set đúng giá trị ''product''/''post'' — đây là quy ước gốc của package spatie/laravel-tags nhưng TagForm hiện KHÔNG có field này nên trong dữ liệu thực tế cột này luôn rỗng; (2) tag ĐÃ được gắn thực tế vào ít nhất 1 bản ghi Post/Product (bảng taggables.taggable_type) — cùng cách Modules\Tag\...\TagTable dùng để hiển thị "Bài viết"/"Phòng sử dụng" ở trang admin. Với dữ liệu hiện tại, (2) là tín hiệu DUY NHẤT thực sự hoạt động; giữ thêm (1) để không vỡ nếu sau này TagForm được bổ sung field type.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.tags.index
+    post:
+      tags:
+      - Homestay Admin · Thẻ (tags)
+      operationId: postAdminTags
+      summary: Body
+      description: |-
+        Body: name (required), image (file, tuỳ chọn). Tạo tiện ích phòng (type=product) thuộc đối
+        tác của người gọi; super_admin không chọn đối tác → tạo tiện ích mẫu hệ thống. Trùng tên với
+        tiện ích đã dùng được (mẫu hệ thống hoặc của chính đối tác) → 422 kèm tiện ích đó (existing).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                image:
+                  type: string
+              required:
+              - name
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Tiện ích này đã có sẵn — chọn tiện ích có sẵn thay vì tạo mới.
+      x-route-name: api.admin.tags.store
+  /admin/tags/{id}:
+    post:
+      tags:
+      - Homestay Admin · Thẻ (tags)
+      operationId: postAdminTagsById
+      summary: Body
+      description: |-
+        Body: name, image (file), remove_image=1. Tiện ích mẫu hệ thống → 403 với đối tác.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                image:
+                  type: string
+                remove_image:
+                  type: boolean
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tiện ích mẫu của hệ thống — không thể sửa. Hãy thêm tiện ích riêng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy tiện ích.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đã có tiện ích khác cùng tên.
+      x-route-name: api.admin.tags.update.post
+    put:
+      tags:
+      - Homestay Admin · Thẻ (tags)
+      operationId: putAdminTagsById
+      summary: Body
+      description: |-
+        Body: name, image (file), remove_image=1. Tiện ích mẫu hệ thống → 403 với đối tác.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                image:
+                  type: string
+                remove_image:
+                  type: boolean
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tiện ích mẫu của hệ thống — không thể sửa. Hãy thêm tiện ích riêng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy tiện ích.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đã có tiện ích khác cùng tên.
+      x-route-name: api.admin.tags.update
+    delete:
+      tags:
+      - Homestay Admin · Thẻ (tags)
+      operationId: deleteAdminTagsById
+      summary: Gỡ luôn tiện ích khỏi mọi phòng đang gắn
+      description: |-
+        Gỡ luôn tiện ích khỏi mọi phòng đang gắn. Tiện ích mẫu hệ thống → 403 với đối tác.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá tiện ích.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tiện ích mẫu của hệ thống — không thể xoá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy tiện ích.
+      x-route-name: api.admin.tags.destroy

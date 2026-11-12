@@ -1,0 +1,538 @@
+{
+  "schemaVersion": 1,
+  "language": "ja",
+  "lessons": [
+    {
+      "schemaVersion": 1,
+      "id": "ja-hotel-001",
+      "title": "ホテルのチェックイン",
+      "description": "ホテルのフロントでのチェックイン。",
+      "language": "ja",
+      "locale": "ja-JP",
+      "level": "A2",
+      "category": "Hotel",
+      "tags": [
+        "ホテル",
+        "予約"
+      ],
+      "status": "published",
+      "duration": 8,
+      "transcript": "予約している田中です。チェックインは三時からです。朝ご飯は七時から九時までです。お部屋のかぎはこちらです。",
+      "translation": "Tôi là Tanaka, đã đặt phòng trước. Nhận phòng từ ba giờ. Bữa sáng từ bảy giờ đến chín giờ. Đây là chìa khóa phòng của quý khách.",
+      "vocabulary": [
+        {
+          "term": "予約",
+          "reading": "よやく",
+          "meaning": "đặt trước"
+        },
+        {
+          "term": "朝ご飯",
+          "reading": "あさごはん",
+          "meaning": "bữa sáng"
+        },
+        {
+          "term": "部屋",
+          "reading": "へや",
+          "meaning": "phòng"
+        },
+        {
+          "term": "かぎ",
+          "reading": "かぎ",
+          "meaning": "chìa khóa"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "ja-hotel-001-q1",
+          "type": "missing-word",
+          "text": "予約している田中です。",
+          "sentence": "____している田中です。",
+          "answer": "予約",
+          "acceptedAnswers": [
+            "予約"
+          ],
+          "hint": "よやく — đặt trước",
+          "explanation": "予約(よやく) = đặt trước; 予約している = đã đặt.",
+          "translation": "Tôi là Tanaka, đã đặt phòng trước.",
+          "points": 10
+        },
+        {
+          "id": "ja-hotel-001-q2",
+          "type": "missing-word",
+          "text": "チェックインは三時からです。",
+          "sentence": "チェックインは____からです。",
+          "answer": "三時",
+          "acceptedAnswers": [
+            "三時",
+            "3時",
+            "さんじ"
+          ],
+          "hint": "さんじ",
+          "explanation": "三時(さんじ) = ba giờ.",
+          "translation": "Nhận phòng từ ba giờ.",
+          "points": 10
+        },
+        {
+          "id": "ja-hotel-001-q3",
+          "type": "missing-phrase",
+          "text": "朝ご飯は七時から九時までです。",
+          "sentence": "朝ご飯は____です。",
+          "answer": "七時から九時まで",
+          "acceptedAnswers": [
+            "七時から九時まで",
+            "7時から9時まで"
+          ],
+          "hint": "〜から〜まで",
+          "explanation": "〜から〜まで = từ … đến ….",
+          "translation": "Bữa sáng từ bảy giờ đến chín giờ.",
+          "points": 15
+        },
+        {
+          "id": "ja-hotel-001-q4",
+          "type": "full-sentence",
+          "text": "お部屋のかぎはこちらです。",
+          "answer": "お部屋のかぎはこちらです。",
+          "acceptedAnswers": [
+            "お部屋のかぎはこちらです。"
+          ],
+          "hint": "Lễ tân đưa chìa khóa.",
+          "explanation": "こちら là cách nói lịch sự của ここ/これ.",
+          "translation": "Đây là chìa khóa phòng của quý khách.",
+          "points": 20
+        }
+      ],
+      "featured": true,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "ja-daily-001",
+      "title": "毎日の生活",
+      "description": "朝から夜までの一日。",
+      "language": "ja",
+      "locale": "ja-JP",
+      "level": "A1",
+      "category": "Daily Life",
+      "tags": [
+        "生活",
+        "ます形"
+      ],
+      "status": "published",
+      "duration": 7,
+      "transcript": "私は毎朝六時に起きます。コーヒーを一杯飲みます。電車で会社に行きます。夜は家で本を読みます。",
+      "translation": "Mỗi sáng tôi thức dậy lúc sáu giờ. Tôi uống một cốc cà phê. Tôi đi làm bằng tàu điện. Buổi tối tôi đọc sách ở nhà.",
+      "vocabulary": [
+        {
+          "term": "起きます",
+          "reading": "おきます",
+          "meaning": "thức dậy"
+        },
+        {
+          "term": "電車",
+          "reading": "でんしゃ",
+          "meaning": "tàu điện"
+        },
+        {
+          "term": "会社",
+          "reading": "かいしゃ",
+          "meaning": "công ty"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "ja-daily-001-q1",
+          "type": "missing-word",
+          "text": "私は毎朝六時に起きます。",
+          "sentence": "私は毎朝六時に____。",
+          "answer": "起きます",
+          "acceptedAnswers": [
+            "起きます",
+            "おきます"
+          ],
+          "hint": "おきます",
+          "explanation": "起きます(おきます) = thức dậy.",
+          "translation": "Mỗi sáng tôi thức dậy lúc sáu giờ.",
+          "points": 10
+        },
+        {
+          "id": "ja-daily-001-q2",
+          "type": "missing-word",
+          "text": "電車で会社に行きます。",
+          "sentence": "____で会社に行きます。",
+          "answer": "電車",
+          "acceptedAnswers": [
+            "電車",
+            "でんしゃ"
+          ],
+          "hint": "でんしゃ",
+          "explanation": "電車で = bằng tàu điện (で chỉ phương tiện).",
+          "translation": "Tôi đi làm bằng tàu điện.",
+          "points": 10
+        },
+        {
+          "id": "ja-daily-001-q3",
+          "type": "missing-phrase",
+          "text": "夜は家で本を読みます。",
+          "sentence": "夜は家で____。",
+          "answer": "本を読みます",
+          "acceptedAnswers": [
+            "本を読みます",
+            "ほんをよみます"
+          ],
+          "hint": "ほんをよみます",
+          "explanation": "本を読みます = đọc sách.",
+          "translation": "Buổi tối tôi đọc sách ở nhà.",
+          "points": 15
+        },
+        {
+          "id": "ja-daily-001-q4",
+          "type": "dictation",
+          "text": "私は毎朝六時に起きます。コーヒーを一杯飲みます。電車で会社に行きます。夜は家で本を読みます。",
+          "answer": "私は毎朝六時に起きます。コーヒーを一杯飲みます。電車で会社に行きます。夜は家で本を読みます。",
+          "acceptedAnswers": [
+            "私は毎朝六時に起きます。コーヒーを一杯飲みます。電車で会社に行きます。夜は家で本を読みます。"
+          ],
+          "hint": "Nghe cả đoạn.",
+          "explanation": "Chú ý trợ từ に (thời điểm), で (phương tiện, nơi chốn), を (tân ngữ).",
+          "translation": "Mỗi sáng tôi thức dậy lúc sáu giờ. Tôi uống một cốc cà phê. Tôi đi làm bằng tàu điện. Buổi tối tôi đọc sách ở nhà.",
+          "points": 30
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "ja-shop-001",
+      "title": "買い物",
+      "description": "お店でシャツを買う。",
+      "language": "ja",
+      "locale": "ja-JP",
+      "level": "A2",
+      "category": "Shopping",
+      "tags": [
+        "買い物",
+        "値段"
+      ],
+      "status": "published",
+      "duration": 7,
+      "transcript": "このシャツはいくらですか。もう少し大きいサイズはありますか。カードで払えますか。これをください。",
+      "translation": "Chiếc áo sơ mi này bao nhiêu tiền? Có cỡ lớn hơn một chút không? Tôi trả bằng thẻ được không? Cho tôi cái này.",
+      "vocabulary": [
+        {
+          "term": "いくら",
+          "reading": "いくら",
+          "meaning": "bao nhiêu (tiền)"
+        },
+        {
+          "term": "大きい",
+          "reading": "おおきい",
+          "meaning": "to, lớn"
+        },
+        {
+          "term": "払えます",
+          "reading": "はらえます",
+          "meaning": "có thể trả"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "ja-shop-001-q1",
+          "type": "missing-word",
+          "text": "このシャツはいくらですか。",
+          "sentence": "このシャツは____ですか。",
+          "answer": "いくら",
+          "acceptedAnswers": [
+            "いくら"
+          ],
+          "hint": "Hỏi giá.",
+          "explanation": "いくらですか = bao nhiêu tiền?",
+          "translation": "Chiếc áo sơ mi này bao nhiêu tiền?",
+          "points": 10
+        },
+        {
+          "id": "ja-shop-001-q2",
+          "type": "missing-phrase",
+          "text": "もう少し大きいサイズはありますか。",
+          "sentence": "もう少し____はありますか。",
+          "answer": "大きいサイズ",
+          "acceptedAnswers": [
+            "大きいサイズ",
+            "おおきいサイズ"
+          ],
+          "hint": "おおきいサイズ",
+          "explanation": "大きいサイズ = cỡ lớn.",
+          "translation": "Có cỡ lớn hơn một chút không?",
+          "points": 15
+        },
+        {
+          "id": "ja-shop-001-q3",
+          "type": "missing-word",
+          "text": "カードで払えますか。",
+          "sentence": "____で払えますか。",
+          "answer": "カード",
+          "acceptedAnswers": [
+            "カード"
+          ],
+          "hint": "Thẻ thanh toán.",
+          "explanation": "カードで = bằng thẻ.",
+          "translation": "Tôi trả bằng thẻ được không?",
+          "points": 10
+        },
+        {
+          "id": "ja-shop-001-q4",
+          "type": "full-sentence",
+          "text": "これをください。",
+          "answer": "これをください。",
+          "acceptedAnswers": [
+            "これをください。"
+          ],
+          "hint": "Chọn mua.",
+          "explanation": "〜をください = cho tôi ….",
+          "translation": "Cho tôi cái này.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "ja-biz-001",
+      "title": "会議の連絡",
+      "description": "上司からの会議の連絡。",
+      "language": "ja",
+      "locale": "ja-JP",
+      "level": "B1",
+      "category": "Business",
+      "tags": [
+        "会議",
+        "ビジネス"
+      ],
+      "status": "published",
+      "duration": 10,
+      "transcript": "明日の会議は十時に始まります。資料を前日までに送ってください。新しいプロジェクトについて話し合います。質問があれば、いつでも連絡してください。",
+      "translation": "Cuộc họp ngày mai bắt đầu lúc mười giờ. Vui lòng gửi tài liệu trước ngày họp. Chúng ta sẽ thảo luận về dự án mới. Nếu có câu hỏi, cứ liên lạc bất cứ lúc nào.",
+      "vocabulary": [
+        {
+          "term": "会議",
+          "reading": "かいぎ",
+          "meaning": "cuộc họp"
+        },
+        {
+          "term": "資料",
+          "reading": "しりょう",
+          "meaning": "tài liệu"
+        },
+        {
+          "term": "前日",
+          "reading": "ぜんじつ",
+          "meaning": "ngày hôm trước"
+        },
+        {
+          "term": "連絡",
+          "reading": "れんらく",
+          "meaning": "liên lạc"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "ja-biz-001-q1",
+          "type": "missing-word",
+          "text": "明日の会議は十時に始まります。",
+          "sentence": "明日の____は十時に始まります。",
+          "answer": "会議",
+          "acceptedAnswers": [
+            "会議",
+            "かいぎ"
+          ],
+          "hint": "かいぎ",
+          "explanation": "会議(かいぎ) = cuộc họp.",
+          "translation": "Cuộc họp ngày mai bắt đầu lúc mười giờ.",
+          "points": 10
+        },
+        {
+          "id": "ja-biz-001-q2",
+          "type": "missing-phrase",
+          "text": "資料を前日までに送ってください。",
+          "sentence": "資料を____送ってください。",
+          "answer": "前日までに",
+          "acceptedAnswers": [
+            "前日までに",
+            "ぜんじつまでに"
+          ],
+          "hint": "ぜんじつまでに",
+          "explanation": "〜までに = trước (hạn) ….",
+          "translation": "Vui lòng gửi tài liệu trước ngày họp.",
+          "points": 15
+        },
+        {
+          "id": "ja-biz-001-q3",
+          "type": "missing-word",
+          "text": "新しいプロジェクトについて話し合います。",
+          "sentence": "新しい____について話し合います。",
+          "answer": "プロジェクト",
+          "acceptedAnswers": [
+            "プロジェクト"
+          ],
+          "hint": "project",
+          "explanation": "プロジェクト = dự án.",
+          "translation": "Chúng ta sẽ thảo luận về dự án mới.",
+          "points": 10
+        },
+        {
+          "id": "ja-biz-001-q4",
+          "type": "full-sentence",
+          "text": "質問があれば、いつでも連絡してください。",
+          "answer": "質問があれば、いつでも連絡してください。",
+          "acceptedAnswers": [
+            "質問があれば、いつでも連絡してください。"
+          ],
+          "hint": "Lời dặn cuối.",
+          "explanation": "〜ば = nếu ….; いつでも = bất cứ lúc nào.",
+          "translation": "Nếu có câu hỏi, cứ liên lạc bất cứ lúc nào.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "ja-it-001",
+      "title": "システムの不具合",
+      "description": "ログインの不具合についての報告。",
+      "language": "ja",
+      "locale": "ja-JP",
+      "level": "B2",
+      "category": "IT",
+      "tags": [
+        "IT",
+        "不具合",
+        "報告"
+      ],
+      "status": "published",
+      "duration": 12,
+      "transcript": "昨日からログインできないという問い合わせが増えています。原因はサーバーの設定ミスでした。すでに修正して、今は正常に動いています。再発を防ぐために、テストを追加します。",
+      "translation": "Từ hôm qua, số yêu cầu hỗ trợ vì không đăng nhập được đang tăng. Nguyên nhân là lỗi cấu hình máy chủ. Đã sửa xong, hiện hệ thống hoạt động bình thường. Để ngăn tái diễn, chúng tôi sẽ bổ sung kiểm thử.",
+      "vocabulary": [
+        {
+          "term": "問い合わせ",
+          "reading": "といあわせ",
+          "meaning": "yêu cầu hỗ trợ, câu hỏi"
+        },
+        {
+          "term": "原因",
+          "reading": "げんいん",
+          "meaning": "nguyên nhân"
+        },
+        {
+          "term": "設定",
+          "reading": "せってい",
+          "meaning": "cấu hình"
+        },
+        {
+          "term": "再発",
+          "reading": "さいはつ",
+          "meaning": "tái diễn"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "ja-it-001-q1",
+          "type": "missing-word",
+          "text": "昨日からログインできないという問い合わせが増えています。",
+          "sentence": "昨日から____できないという問い合わせが増えています。",
+          "answer": "ログイン",
+          "acceptedAnswers": [
+            "ログイン"
+          ],
+          "hint": "login",
+          "explanation": "ログインできない = không đăng nhập được.",
+          "translation": "Từ hôm qua, số yêu cầu hỗ trợ vì không đăng nhập được đang tăng.",
+          "points": 10
+        },
+        {
+          "id": "ja-it-001-q2",
+          "type": "missing-phrase",
+          "text": "原因はサーバーの設定ミスでした。",
+          "sentence": "原因はサーバーの____でした。",
+          "answer": "設定ミス",
+          "acceptedAnswers": [
+            "設定ミス",
+            "せっていミス"
+          ],
+          "hint": "せっていミス",
+          "explanation": "設定ミス = lỗi cấu hình.",
+          "translation": "Nguyên nhân là lỗi cấu hình máy chủ.",
+          "points": 15
+        },
+        {
+          "id": "ja-it-001-q3",
+          "type": "missing-word",
+          "text": "すでに修正して、今は正常に動いています。",
+          "sentence": "すでに修正して、今は____に動いています。",
+          "answer": "正常",
+          "acceptedAnswers": [
+            "正常",
+            "せいじょう"
+          ],
+          "hint": "せいじょう",
+          "explanation": "正常に動く = hoạt động bình thường.",
+          "translation": "Đã sửa xong, hiện hệ thống hoạt động bình thường.",
+          "points": 10
+        },
+        {
+          "id": "ja-it-001-q4",
+          "type": "full-sentence",
+          "text": "再発を防ぐために、テストを追加します。",
+          "answer": "再発を防ぐために、テストを追加します。",
+          "acceptedAnswers": [
+            "再発を防ぐために、テストを追加します。"
+          ],
+          "hint": "Kế hoạch phòng ngừa.",
+          "explanation": "〜ために = để ….",
+          "translation": "Để ngăn tái diễn, chúng tôi sẽ bổ sung kiểm thử.",
+          "points": 20
+        }
+      ],
+      "featured": true,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    }
+  ]
+}

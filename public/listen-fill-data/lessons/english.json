@@ -1,0 +1,1020 @@
+{
+  "schemaVersion": 1,
+  "language": "en",
+  "lessons": [
+    {
+      "schemaVersion": 1,
+      "id": "hotel-001",
+      "title": "Booking a Hotel Room",
+      "description": "A guest calls the front desk to book a room for tonight.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "A2",
+      "category": "Hotel",
+      "tags": [
+        "hotel",
+        "booking",
+        "phone call"
+      ],
+      "status": "published",
+      "duration": 13,
+      "transcript": "Good evening, I would like to book a room for tonight. Do you have a double room with a sea view? Breakfast is included, and check-out is at noon. Could I pay by credit card when I arrive?",
+      "translation": "Chào buổi tối, tôi muốn đặt một phòng cho tối nay. Anh có phòng đôi nhìn ra biển không? Đã bao gồm bữa sáng, và giờ trả phòng là buổi trưa. Tôi có thể thanh toán bằng thẻ tín dụng khi đến không?",
+      "vocabulary": [
+        {
+          "term": "book",
+          "meaning": "đặt (phòng, vé)"
+        },
+        {
+          "term": "double room",
+          "meaning": "phòng đôi"
+        },
+        {
+          "term": "sea view",
+          "meaning": "hướng biển"
+        },
+        {
+          "term": "check-out",
+          "meaning": "trả phòng"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "hotel-001-q1",
+          "type": "missing-word",
+          "text": "Good evening, I would like to book a room for tonight.",
+          "sentence": "Good evening, I would like to book a ____ for tonight.",
+          "answer": "room",
+          "acceptedAnswers": [
+            "room"
+          ],
+          "hint": "A place where hotel guests sleep.",
+          "explanation": "\"room\" nghĩa là phòng: book a room = đặt phòng.",
+          "translation": "Chào buổi tối, tôi muốn đặt một phòng cho tối nay.",
+          "points": 10
+        },
+        {
+          "id": "hotel-001-q2",
+          "type": "missing-phrase",
+          "text": "Do you have a double room with a sea view?",
+          "sentence": "Do you have a double room with a ____?",
+          "answer": "sea view",
+          "acceptedAnswers": [
+            "sea view"
+          ],
+          "hint": "What can you see from the window? (2 words)",
+          "explanation": "\"sea view\" = hướng nhìn ra biển.",
+          "translation": "Anh có phòng đôi nhìn ra biển không?",
+          "points": 15
+        },
+        {
+          "id": "hotel-001-q3",
+          "type": "missing-word",
+          "text": "Breakfast is included, and check-out is at noon.",
+          "sentence": "Breakfast is included, and check-out is at ____.",
+          "answer": "noon",
+          "acceptedAnswers": [
+            "noon"
+          ],
+          "hint": "12 o'clock in the daytime.",
+          "explanation": "\"noon\" = 12 giờ trưa.",
+          "translation": "Đã bao gồm bữa sáng, và giờ trả phòng là buổi trưa.",
+          "points": 10
+        },
+        {
+          "id": "hotel-001-q4",
+          "type": "full-sentence",
+          "text": "Could I pay by credit card when I arrive?",
+          "answer": "Could I pay by credit card when I arrive?",
+          "acceptedAnswers": [
+            "Could I pay by credit card when I arrive?"
+          ],
+          "hint": "Asking about payment.",
+          "explanation": "Cấu trúc lịch sự: Could I + động từ…?",
+          "translation": "Tôi có thể thanh toán bằng thẻ tín dụng khi đến không?",
+          "points": 20
+        }
+      ],
+      "featured": true,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "travel-001",
+      "title": "At the Airport",
+      "description": "Useful announcements and questions at the airport.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "A2",
+      "category": "Travel",
+      "tags": [
+        "airport",
+        "flight"
+      ],
+      "status": "published",
+      "duration": 12,
+      "transcript": "Excuse me, where is gate twelve? My flight to Hanoi has been delayed by two hours. Please keep your boarding pass ready. The baggage claim is on the ground floor.",
+      "translation": "Xin lỗi, cửa số mười hai ở đâu? Chuyến bay của tôi đi Hà Nội bị hoãn hai tiếng. Vui lòng chuẩn bị sẵn thẻ lên máy bay. Khu nhận hành lý ở tầng trệt.",
+      "vocabulary": [
+        {
+          "term": "gate",
+          "meaning": "cửa ra máy bay"
+        },
+        {
+          "term": "delayed",
+          "meaning": "bị hoãn"
+        },
+        {
+          "term": "boarding pass",
+          "meaning": "thẻ lên máy bay"
+        },
+        {
+          "term": "baggage claim",
+          "meaning": "khu nhận hành lý"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "travel-001-q1",
+          "type": "missing-word",
+          "text": "Excuse me, where is gate twelve?",
+          "sentence": "Excuse me, where is ____ twelve?",
+          "answer": "gate",
+          "acceptedAnswers": [
+            "gate"
+          ],
+          "hint": "Where you get on the plane.",
+          "explanation": "\"gate\" = cửa ra máy bay.",
+          "translation": "Xin lỗi, cửa số mười hai ở đâu?",
+          "points": 10
+        },
+        {
+          "id": "travel-001-q2",
+          "type": "missing-phrase",
+          "text": "My flight to Hanoi has been delayed by two hours.",
+          "sentence": "My flight to Hanoi has been ____.",
+          "answer": "delayed by two hours",
+          "acceptedAnswers": [
+            "delayed by two hours"
+          ],
+          "hint": "How late is the flight? (4 words)",
+          "explanation": "\"be delayed by + thời gian\" = bị hoãn bao lâu.",
+          "translation": "Chuyến bay của tôi đi Hà Nội bị hoãn hai tiếng.",
+          "points": 15
+        },
+        {
+          "id": "travel-001-q3",
+          "type": "missing-word",
+          "text": "Please keep your boarding pass ready.",
+          "sentence": "Please keep your ____ pass ready.",
+          "answer": "boarding",
+          "acceptedAnswers": [
+            "boarding"
+          ],
+          "hint": "___ pass: the ticket you show before getting on the plane.",
+          "explanation": "\"boarding pass\" = thẻ lên máy bay.",
+          "translation": "Vui lòng chuẩn bị sẵn thẻ lên máy bay.",
+          "points": 10
+        },
+        {
+          "id": "travel-001-q4",
+          "type": "full-sentence",
+          "text": "The baggage claim is on the ground floor.",
+          "answer": "The baggage claim is on the ground floor.",
+          "acceptedAnswers": [
+            "The baggage claim is on the ground floor."
+          ],
+          "hint": "Where do you collect your bags?",
+          "explanation": "\"ground floor\" (Anh-Anh) = tầng trệt.",
+          "translation": "Khu nhận hành lý ở tầng trệt.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "daily-001",
+      "title": "My Morning Routine",
+      "description": "A simple description of an everyday morning.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "A1",
+      "category": "Daily Life",
+      "tags": [
+        "routine",
+        "present simple"
+      ],
+      "status": "published",
+      "duration": 11,
+      "transcript": "I wake up at six o'clock every morning. First, I drink a glass of water. Then I take a shower and get dressed. I usually walk to work because it is close.",
+      "translation": "Tôi thức dậy lúc sáu giờ mỗi sáng. Đầu tiên, tôi uống một cốc nước. Sau đó tôi tắm và thay quần áo. Tôi thường đi bộ đi làm vì gần.",
+      "vocabulary": [
+        {
+          "term": "wake up",
+          "meaning": "thức dậy"
+        },
+        {
+          "term": "take a shower",
+          "meaning": "tắm (vòi sen)"
+        },
+        {
+          "term": "get dressed",
+          "meaning": "mặc quần áo"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "daily-001-q1",
+          "type": "missing-word",
+          "text": "I wake up at six o'clock every morning.",
+          "sentence": "I ____ up at six o'clock every morning.",
+          "answer": "wake",
+          "acceptedAnswers": [
+            "wake"
+          ],
+          "hint": "The opposite of \"fall asleep\".",
+          "explanation": "\"wake up\" = thức dậy.",
+          "translation": "Tôi thức dậy lúc sáu giờ mỗi sáng.",
+          "points": 10
+        },
+        {
+          "id": "daily-001-q2",
+          "type": "missing-word",
+          "text": "First, I drink a glass of water.",
+          "sentence": "First, I drink a ____ of water.",
+          "answer": "glass",
+          "acceptedAnswers": [
+            "glass"
+          ],
+          "hint": "A cup made of glass.",
+          "explanation": "\"a glass of water\" = một cốc nước.",
+          "translation": "Đầu tiên, tôi uống một cốc nước.",
+          "points": 10
+        },
+        {
+          "id": "daily-001-q3",
+          "type": "missing-phrase",
+          "text": "Then I take a shower and get dressed.",
+          "sentence": "Then I ____ and get dressed.",
+          "answer": "take a shower",
+          "acceptedAnswers": [
+            "take a shower"
+          ],
+          "hint": "Wash your body (3 words).",
+          "explanation": "\"take a shower\" = tắm vòi sen.",
+          "translation": "Sau đó tôi tắm và thay quần áo.",
+          "points": 15
+        },
+        {
+          "id": "daily-001-q4",
+          "type": "dictation",
+          "text": "I wake up at six o'clock every morning. First, I drink a glass of water. Then I take a shower and get dressed. I usually walk to work because it is close.",
+          "answer": "I wake up at six o'clock every morning. First, I drink a glass of water. Then I take a shower and get dressed. I usually walk to work because it is close.",
+          "acceptedAnswers": [
+            "I wake up at six o'clock every morning. First, I drink a glass of water. Then I take a shower and get dressed. I usually walk to work because it is close."
+          ],
+          "hint": "Listen to the whole paragraph.",
+          "explanation": "Chú ý thì hiện tại đơn với các trạng từ every, usually.",
+          "translation": "Tôi thức dậy lúc sáu giờ mỗi sáng. Đầu tiên, tôi uống một cốc nước. Sau đó tôi tắm và thay quần áo. Tôi thường đi bộ đi làm vì gần.",
+          "points": 30
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "shop-001",
+      "title": "Shopping for Clothes",
+      "description": "Trying on a jacket in a clothes shop.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "A2",
+      "category": "Shopping",
+      "tags": [
+        "clothes",
+        "shop",
+        "size"
+      ],
+      "status": "published",
+      "duration": 9,
+      "transcript": "Can I try this jacket on? It's a little too small for me. Do you have it in a larger size? I'll take the blue one, please.",
+      "translation": "Tôi mặc thử chiếc áo khoác này được không? Nó hơi nhỏ so với tôi. Bạn có cỡ lớn hơn không? Tôi lấy chiếc màu xanh, cảm ơn.",
+      "vocabulary": [
+        {
+          "term": "try on",
+          "meaning": "mặc thử"
+        },
+        {
+          "term": "size",
+          "meaning": "kích cỡ"
+        },
+        {
+          "term": "I'll take",
+          "meaning": "tôi sẽ lấy (mua)"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "shop-001-q1",
+          "type": "missing-phrase",
+          "text": "Can I try this jacket on?",
+          "sentence": "Can I ____?",
+          "answer": "try this jacket on",
+          "acceptedAnswers": [
+            "try this jacket on"
+          ],
+          "hint": "Put it on to check the size (4 words).",
+          "explanation": "\"try something on\" = mặc thử.",
+          "translation": "Tôi mặc thử chiếc áo khoác này được không?",
+          "points": 15
+        },
+        {
+          "id": "shop-001-q2",
+          "type": "missing-word",
+          "text": "It's a little too small for me.",
+          "sentence": "It's a little too ____ for me.",
+          "answer": "small",
+          "acceptedAnswers": [
+            "small"
+          ],
+          "hint": "Not big.",
+          "explanation": "\"too small\" = quá nhỏ.",
+          "translation": "Nó hơi nhỏ so với tôi.",
+          "points": 10
+        },
+        {
+          "id": "shop-001-q3",
+          "type": "missing-word",
+          "text": "Do you have it in a larger size?",
+          "sentence": "Do you have it in a ____ size?",
+          "answer": "larger",
+          "acceptedAnswers": [
+            "larger"
+          ],
+          "hint": "Bigger.",
+          "explanation": "\"a larger size\" = cỡ lớn hơn.",
+          "translation": "Bạn có cỡ lớn hơn không?",
+          "points": 10
+        },
+        {
+          "id": "shop-001-q4",
+          "type": "full-sentence",
+          "text": "I'll take the blue one, please.",
+          "answer": "I'll take the blue one, please.",
+          "acceptedAnswers": [
+            "I'll take the blue one, please.",
+            "I will take the blue one, please."
+          ],
+          "hint": "Choosing the colour.",
+          "explanation": "\"I'll\" = \"I will\" — cả hai cách viết đều được chấp nhận.",
+          "translation": "Tôi lấy chiếc màu xanh, cảm ơn.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "biz-001",
+      "title": "A Short Business Meeting",
+      "description": "A manager gives a quick update at a weekly meeting.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "B1",
+      "category": "Business",
+      "tags": [
+        "meeting",
+        "report",
+        "office"
+      ],
+      "status": "published",
+      "duration": 14,
+      "transcript": "Let's start the meeting with a quick update. Sales increased by fifteen percent last quarter. We need to hire two more developers before June. Please send me the report by Friday afternoon.",
+      "translation": "Hãy bắt đầu cuộc họp bằng một cập nhật ngắn. Doanh số tăng mười lăm phần trăm trong quý trước. Chúng ta cần tuyển thêm hai lập trình viên trước tháng Sáu. Vui lòng gửi tôi báo cáo trước chiều thứ Sáu.",
+      "vocabulary": [
+        {
+          "term": "update",
+          "meaning": "bản cập nhật, thông tin mới"
+        },
+        {
+          "term": "quarter",
+          "meaning": "quý (3 tháng)"
+        },
+        {
+          "term": "hire",
+          "meaning": "tuyển dụng"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "biz-001-q1",
+          "type": "missing-word",
+          "text": "Let's start the meeting with a quick update.",
+          "sentence": "Let's start the meeting with a quick ____.",
+          "answer": "update",
+          "acceptedAnswers": [
+            "update"
+          ],
+          "hint": "New information about progress.",
+          "explanation": "\"a quick update\" = cập nhật nhanh.",
+          "translation": "Hãy bắt đầu cuộc họp bằng một cập nhật ngắn.",
+          "points": 10
+        },
+        {
+          "id": "biz-001-q2",
+          "type": "missing-phrase",
+          "text": "Sales increased by fifteen percent last quarter.",
+          "sentence": "Sales increased by ____ last quarter.",
+          "answer": "fifteen percent",
+          "acceptedAnswers": [
+            "fifteen percent",
+            "15 percent",
+            "15%"
+          ],
+          "hint": "How much did sales grow? (2 words)",
+          "explanation": "\"increase by + %\" = tăng bao nhiêu phần trăm.",
+          "translation": "Doanh số tăng mười lăm phần trăm trong quý trước.",
+          "points": 15
+        },
+        {
+          "id": "biz-001-q3",
+          "type": "missing-word",
+          "text": "We need to hire two more developers before June.",
+          "sentence": "We need to ____ two more developers before June.",
+          "answer": "hire",
+          "acceptedAnswers": [
+            "hire"
+          ],
+          "hint": "Employ new people.",
+          "explanation": "\"hire\" = tuyển dụng.",
+          "translation": "Chúng ta cần tuyển thêm hai lập trình viên trước tháng Sáu.",
+          "points": 10
+        },
+        {
+          "id": "biz-001-q4",
+          "type": "full-sentence",
+          "text": "Please send me the report by Friday afternoon.",
+          "answer": "Please send me the report by Friday afternoon.",
+          "acceptedAnswers": [
+            "Please send me the report by Friday afternoon."
+          ],
+          "hint": "A deadline.",
+          "explanation": "\"by + thời điểm\" = trước/chậm nhất vào thời điểm đó.",
+          "translation": "Vui lòng gửi tôi báo cáo trước chiều thứ Sáu.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "tech-001",
+      "title": "Fixing a Login Bug",
+      "description": "A developer explains what happened after a release.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "B1",
+      "category": "IT",
+      "tags": [
+        "bug",
+        "release",
+        "testing"
+      ],
+      "status": "published",
+      "duration": 13,
+      "transcript": "Users cannot log in after the latest update. The error happens only on mobile devices. We rolled back the release and the problem disappeared. Tomorrow we will add a test to prevent it.",
+      "translation": "Người dùng không đăng nhập được sau bản cập nhật mới nhất. Lỗi chỉ xảy ra trên thiết bị di động. Chúng tôi đã quay lui bản phát hành và sự cố biến mất. Ngày mai chúng tôi sẽ thêm một bài kiểm thử để ngăn lỗi tái diễn.",
+      "vocabulary": [
+        {
+          "term": "log in",
+          "meaning": "đăng nhập"
+        },
+        {
+          "term": "roll back",
+          "meaning": "quay lui (về bản trước)"
+        },
+        {
+          "term": "release",
+          "meaning": "bản phát hành"
+        },
+        {
+          "term": "prevent",
+          "meaning": "ngăn chặn"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "tech-001-q1",
+          "type": "missing-word",
+          "text": "Users cannot log in after the latest update.",
+          "sentence": "Users cannot log in after the latest ____.",
+          "answer": "update",
+          "acceptedAnswers": [
+            "update"
+          ],
+          "hint": "A new version of the app.",
+          "explanation": "\"the latest update\" = bản cập nhật mới nhất.",
+          "translation": "Người dùng không đăng nhập được sau bản cập nhật mới nhất.",
+          "points": 10
+        },
+        {
+          "id": "tech-001-q2",
+          "type": "missing-phrase",
+          "text": "The error happens only on mobile devices.",
+          "sentence": "The error happens only on ____.",
+          "answer": "mobile devices",
+          "acceptedAnswers": [
+            "mobile devices"
+          ],
+          "hint": "Phones and tablets (2 words).",
+          "explanation": "\"mobile devices\" = thiết bị di động.",
+          "translation": "Lỗi chỉ xảy ra trên thiết bị di động.",
+          "points": 15
+        },
+        {
+          "id": "tech-001-q3",
+          "type": "missing-phrase",
+          "text": "We rolled back the release and the problem disappeared.",
+          "sentence": "We ____ the release and the problem disappeared.",
+          "answer": "rolled back",
+          "acceptedAnswers": [
+            "rolled back"
+          ],
+          "hint": "Returned to the previous version (2 words).",
+          "explanation": "\"roll back\" (quá khứ: rolled back) = quay về phiên bản trước.",
+          "translation": "Chúng tôi đã quay lui bản phát hành và sự cố biến mất.",
+          "points": 15
+        },
+        {
+          "id": "tech-001-q4",
+          "type": "full-sentence",
+          "text": "Tomorrow we will add a test to prevent it.",
+          "answer": "Tomorrow we will add a test to prevent it.",
+          "acceptedAnswers": [
+            "Tomorrow we will add a test to prevent it."
+          ],
+          "hint": "The plan for tomorrow.",
+          "explanation": "\"to + động từ\" chỉ mục đích: to prevent it.",
+          "translation": "Ngày mai chúng tôi sẽ thêm một bài kiểm thử để ngăn lỗi tái diễn.",
+          "points": 20
+        }
+      ],
+      "featured": true,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "food-001",
+      "title": "Ordering at a Restaurant",
+      "description": "Ordering food and asking for the bill.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "A1",
+      "category": "Food",
+      "tags": [
+        "restaurant",
+        "food"
+      ],
+      "status": "published",
+      "duration": 9,
+      "transcript": "Can I see the menu, please? I would like the chicken soup and a salad. Could we have some more water? Can I pay by card?",
+      "translation": "Cho tôi xem thực đơn được không? Tôi muốn món súp gà và một đĩa salad. Cho chúng tôi thêm ít nước được không? Tôi trả bằng thẻ được không?",
+      "vocabulary": [
+        {
+          "term": "menu",
+          "meaning": "thực đơn"
+        },
+        {
+          "term": "soup",
+          "meaning": "món súp"
+        },
+        {
+          "term": "pay by card",
+          "meaning": "trả bằng thẻ"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "food-001-q1",
+          "type": "missing-word",
+          "text": "Can I see the menu, please?",
+          "sentence": "Can I see the ____, please?",
+          "answer": "menu",
+          "acceptedAnswers": [
+            "menu"
+          ],
+          "hint": "A list of dishes.",
+          "explanation": "\"menu\" = thực đơn.",
+          "translation": "Cho tôi xem thực đơn được không?",
+          "points": 10
+        },
+        {
+          "id": "food-001-q2",
+          "type": "missing-phrase",
+          "text": "I would like the chicken soup and a salad.",
+          "sentence": "I would like the ____ and a salad.",
+          "answer": "chicken soup",
+          "acceptedAnswers": [
+            "chicken soup"
+          ],
+          "hint": "A hot dish made with chicken (2 words).",
+          "explanation": "\"chicken soup\" = súp gà.",
+          "translation": "Tôi muốn món súp gà và một đĩa salad.",
+          "points": 15
+        },
+        {
+          "id": "food-001-q3",
+          "type": "missing-word",
+          "text": "Could we have some more water?",
+          "sentence": "Could we have some more ____?",
+          "answer": "water",
+          "acceptedAnswers": [
+            "water"
+          ],
+          "hint": "A drink with no colour.",
+          "explanation": "\"some more water\" = thêm ít nước.",
+          "translation": "Cho chúng tôi thêm ít nước được không?",
+          "points": 10
+        },
+        {
+          "id": "food-001-q4",
+          "type": "dictation",
+          "text": "Can I see the menu, please? I would like the chicken soup and a salad. Could we have some more water? Can I pay by card?",
+          "answer": "Can I see the menu, please? I would like the chicken soup and a salad. Could we have some more water? Can I pay by card?",
+          "acceptedAnswers": [
+            "Can I see the menu, please? I would like the chicken soup and a salad. Could we have some more water? Can I pay by card?"
+          ],
+          "hint": "Listen to all four sentences.",
+          "explanation": "Các câu yêu cầu lịch sự: Can I…? Could we…? I would like…",
+          "translation": "Cho tôi xem thực đơn được không? Tôi muốn món súp gà và một đĩa salad. Cho chúng tôi thêm ít nước được không? Tôi trả bằng thẻ được không?",
+          "points": 30
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "comm-001",
+      "title": "Leaving a Voicemail",
+      "description": "A support agent leaves a phone message for a customer.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "B1",
+      "category": "Communication",
+      "tags": [
+        "phone",
+        "voicemail",
+        "support"
+      ],
+      "status": "published",
+      "duration": 12,
+      "transcript": "Hi Mai, this is Tom from the support team. I'm calling about your request from yesterday. Your new account is ready to use. Please call me back when you have a moment.",
+      "translation": "Chào chị Mai, tôi là Tom ở bộ phận hỗ trợ. Tôi gọi về yêu cầu của chị từ hôm qua. Tài khoản mới của chị đã sẵn sàng sử dụng. Vui lòng gọi lại cho tôi khi chị rảnh.",
+      "vocabulary": [
+        {
+          "term": "support team",
+          "meaning": "đội hỗ trợ"
+        },
+        {
+          "term": "request",
+          "meaning": "yêu cầu"
+        },
+        {
+          "term": "call back",
+          "meaning": "gọi lại"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "comm-001-q1",
+          "type": "missing-word",
+          "text": "Hi Mai, this is Tom from the support team.",
+          "sentence": "Hi Mai, this is Tom from the ____ team.",
+          "answer": "support",
+          "acceptedAnswers": [
+            "support"
+          ],
+          "hint": "The team that helps customers.",
+          "explanation": "\"support team\" = đội hỗ trợ khách hàng.",
+          "translation": "Chào chị Mai, tôi là Tom ở bộ phận hỗ trợ.",
+          "points": 10
+        },
+        {
+          "id": "comm-001-q2",
+          "type": "full-sentence",
+          "text": "I'm calling about your request from yesterday.",
+          "answer": "I'm calling about your request from yesterday.",
+          "acceptedAnswers": [
+            "I'm calling about your request from yesterday.",
+            "I am calling about your request from yesterday."
+          ],
+          "hint": "Why is Tom calling?",
+          "explanation": "\"I'm\" = \"I am\" — cả hai cách viết đều đúng.",
+          "translation": "Tôi gọi về yêu cầu của chị từ hôm qua.",
+          "points": 20
+        },
+        {
+          "id": "comm-001-q3",
+          "type": "missing-phrase",
+          "text": "Please call me back when you have a moment.",
+          "sentence": "Please ____ when you have a moment.",
+          "answer": "call me back",
+          "acceptedAnswers": [
+            "call me back"
+          ],
+          "hint": "Return the phone call (3 words).",
+          "explanation": "\"call somebody back\" = gọi lại cho ai.",
+          "translation": "Vui lòng gọi lại cho tôi khi chị rảnh.",
+          "points": 15
+        },
+        {
+          "id": "comm-001-q4",
+          "type": "missing-word",
+          "text": "Please call me back when you have a moment.",
+          "sentence": "Please call me back when you have a ____.",
+          "answer": "moment",
+          "acceptedAnswers": [
+            "moment"
+          ],
+          "hint": "A short time.",
+          "explanation": "\"when you have a moment\" = khi bạn rảnh một chút.",
+          "translation": "Vui lòng gọi lại cho tôi khi chị rảnh.",
+          "points": 10
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "health-001",
+      "title": "At the Doctor's",
+      "description": "A patient describes symptoms and gets advice.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "B2",
+      "category": "Health",
+      "tags": [
+        "doctor",
+        "health",
+        "advice"
+      ],
+      "status": "published",
+      "duration": 14,
+      "transcript": "I have had a sore throat for three days. The doctor recommended plenty of rest and warm drinks. If the fever does not go down, you should come back. Take this medicine twice a day after meals.",
+      "translation": "Tôi bị đau họng đã ba ngày rồi. Bác sĩ khuyên nghỉ ngơi nhiều và uống đồ ấm. Nếu không hạ sốt, bạn nên quay lại khám. Uống thuốc này hai lần một ngày sau bữa ăn.",
+      "vocabulary": [
+        {
+          "term": "sore throat",
+          "meaning": "đau họng"
+        },
+        {
+          "term": "recommend",
+          "meaning": "khuyên, đề nghị"
+        },
+        {
+          "term": "fever",
+          "meaning": "sốt"
+        },
+        {
+          "term": "twice a day",
+          "meaning": "hai lần một ngày"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "health-001-q1",
+          "type": "missing-phrase",
+          "text": "I have had a sore throat for three days.",
+          "sentence": "I have had a ____ for three days.",
+          "answer": "sore throat",
+          "acceptedAnswers": [
+            "sore throat"
+          ],
+          "hint": "It hurts when you swallow (2 words).",
+          "explanation": "\"have a sore throat\" = bị đau họng.",
+          "translation": "Tôi bị đau họng đã ba ngày rồi.",
+          "points": 15
+        },
+        {
+          "id": "health-001-q2",
+          "type": "missing-word",
+          "text": "The doctor recommended plenty of rest and warm drinks.",
+          "sentence": "The doctor ____ plenty of rest and warm drinks.",
+          "answer": "recommended",
+          "acceptedAnswers": [
+            "recommended"
+          ],
+          "hint": "Advised, suggested.",
+          "explanation": "\"recommend\" (quá khứ: recommended) = khuyên.",
+          "translation": "Bác sĩ khuyên nghỉ ngơi nhiều và uống đồ ấm.",
+          "points": 10
+        },
+        {
+          "id": "health-001-q3",
+          "type": "missing-phrase",
+          "text": "Take this medicine twice a day after meals.",
+          "sentence": "Take this medicine ____ after meals.",
+          "answer": "twice a day",
+          "acceptedAnswers": [
+            "twice a day",
+            "2 times a day",
+            "two times a day"
+          ],
+          "hint": "How often? (3 words)",
+          "explanation": "\"twice a day\" = hai lần mỗi ngày.",
+          "translation": "Uống thuốc này hai lần một ngày sau bữa ăn.",
+          "points": 15
+        },
+        {
+          "id": "health-001-q4",
+          "type": "full-sentence",
+          "text": "If the fever does not go down, you should come back.",
+          "answer": "If the fever does not go down, you should come back.",
+          "acceptedAnswers": [
+            "If the fever does not go down, you should come back.",
+            "If the fever doesn't go down, you should come back."
+          ],
+          "hint": "Advice about the fever.",
+          "explanation": "Câu điều kiện loại 1: If + hiện tại đơn, should + động từ.",
+          "translation": "Nếu không hạ sốt, bạn nên quay lại khám.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "tech-002",
+      "title": "Cloud Backups",
+      "description": "How a company protects its data with automatic backups.",
+      "language": "en",
+      "locale": "en-US",
+      "level": "C1",
+      "category": "Technology",
+      "tags": [
+        "backup",
+        "security",
+        "cloud"
+      ],
+      "status": "published",
+      "duration": 16,
+      "transcript": "Our database is backed up automatically every night. Each backup is encrypted before it leaves the server. In an emergency, we can restore the system within an hour. Regular recovery drills make sure the process actually works.",
+      "translation": "Cơ sở dữ liệu của chúng tôi được sao lưu tự động mỗi đêm. Mỗi bản sao lưu được mã hóa trước khi rời khỏi máy chủ. Khi khẩn cấp, chúng tôi có thể khôi phục hệ thống trong vòng một giờ. Các buổi diễn tập khôi phục định kỳ bảo đảm quy trình thực sự hoạt động.",
+      "vocabulary": [
+        {
+          "term": "back up",
+          "meaning": "sao lưu"
+        },
+        {
+          "term": "encrypt",
+          "meaning": "mã hóa"
+        },
+        {
+          "term": "restore",
+          "meaning": "khôi phục"
+        },
+        {
+          "term": "drill",
+          "meaning": "buổi diễn tập"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "tech-002-q1",
+          "type": "missing-word",
+          "text": "Each backup is encrypted before it leaves the server.",
+          "sentence": "Each backup is ____ before it leaves the server.",
+          "answer": "encrypted",
+          "acceptedAnswers": [
+            "encrypted"
+          ],
+          "hint": "Protected so that others cannot read it.",
+          "explanation": "\"encrypted\" = đã được mã hóa.",
+          "translation": "Mỗi bản sao lưu được mã hóa trước khi rời khỏi máy chủ.",
+          "points": 10
+        },
+        {
+          "id": "tech-002-q2",
+          "type": "missing-phrase",
+          "text": "In an emergency, we can restore the system within an hour.",
+          "sentence": "In an emergency, we can ____ within an hour.",
+          "answer": "restore the system",
+          "acceptedAnswers": [
+            "restore the system"
+          ],
+          "hint": "Bring it back to work (3 words).",
+          "explanation": "\"restore\" = khôi phục.",
+          "translation": "Khi khẩn cấp, chúng tôi có thể khôi phục hệ thống trong vòng một giờ.",
+          "points": 15
+        },
+        {
+          "id": "tech-002-q3",
+          "type": "missing-word",
+          "text": "Regular recovery drills make sure the process actually works.",
+          "sentence": "Regular recovery ____ make sure the process actually works.",
+          "answer": "drills",
+          "acceptedAnswers": [
+            "drills"
+          ],
+          "hint": "Practice exercises for emergencies.",
+          "explanation": "\"recovery drills\" = diễn tập khôi phục.",
+          "translation": "Các buổi diễn tập khôi phục định kỳ bảo đảm quy trình thực sự hoạt động.",
+          "points": 10
+        },
+        {
+          "id": "tech-002-q4",
+          "type": "dictation",
+          "text": "Our database is backed up automatically every night. Each backup is encrypted before it leaves the server. In an emergency, we can restore the system within an hour. Regular recovery drills make sure the process actually works.",
+          "answer": "Our database is backed up automatically every night. Each backup is encrypted before it leaves the server. In an emergency, we can restore the system within an hour. Regular recovery drills make sure the process actually works.",
+          "acceptedAnswers": [
+            "Our database is backed up automatically every night. Each backup is encrypted before it leaves the server. In an emergency, we can restore the system within an hour. Regular recovery drills make sure the process actually works."
+          ],
+          "hint": "Listen to the whole paragraph.",
+          "explanation": "Chú ý câu bị động: is backed up, is encrypted.",
+          "translation": "Cơ sở dữ liệu của chúng tôi được sao lưu tự động mỗi đêm. Mỗi bản sao lưu được mã hóa trước khi rời khỏi máy chủ. Khi khẩn cấp, chúng tôi có thể khôi phục hệ thống trong vòng một giờ. Các buổi diễn tập khôi phục định kỳ bảo đảm quy trình thực sự hoạt động.",
+          "points": 30
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    }
+  ]
+}

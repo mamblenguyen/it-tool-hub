@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Phường/xã & địa chỉ
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Phường/xã & địa chỉ** của API 365home-cms — 5 endpoint.
+
+    - `GET /v1/wards/{code}` — Chi tiết phường/xã
+    - `GET /v2/address/provinces` — Danh sách tỉnh/thành
+    - `GET /v2/address/suggest` — Gợi ý địa chỉ
+    - `GET /v2/ward` — Danh sách phường/xã
+    - `GET /v2/ward/{code}` — Chi tiết phường/xã
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Phường/xã & địa chỉ
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /v1/wards/{code}:
+    get:
+      tags:
+      - Homestay Client · Phường/xã & địa chỉ
+      operationId: getV1WardsByCode
+      summary: Chi tiết phường/xã
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ward:
+                    type: object
+                    properties:
+                      code: {}
+                      name:
+                        type: string
+                      branches: {}
+              example:
+                ward: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phường/xã.
+      x-route-name: api.v1.wards.show
+  /v2/address/provinces:
+    get:
+      tags:
+      - Homestay Client · Phường/xã & địa chỉ
+      operationId: getV2AddressProvinces
+      summary: Danh sách tỉnh/thành
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  country:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      name:
+                        type: string
+                  provinces:
+                    type: array
+                    items: {}
+              example:
+                country:
+                  code: VN
+                  name: Việt Nam
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v2.address.provinces
+  /v2/address/suggest:
+    get:
+      tags:
+      - Homestay Client · Phường/xã & địa chỉ
+      operationId: getV2AddressSuggest
+      summary: Gợi ý địa chỉ
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 20
+          nullable: true
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: {}
+                  total:
+                    type: integer
+                  country:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                      name:
+                        type: string
+                  suggestions: {}
+              example:
+                country:
+                  code: VN
+                  name: Việt Nam
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v2.address.suggest
+  /v2/ward:
+    get:
+      tags:
+      - Homestay Client · Phường/xã & địa chỉ
+      operationId: getV2Ward
+      summary: Danh sách phường/xã
+      parameters:
+      - name: province_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: division_type
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  wards:
+                    type: array
+                    items: {}
+      x-route-name: api.v2.ward.index
+  /v2/ward/{code}:
+    get:
+      tags:
+      - Homestay Client · Phường/xã & địa chỉ
+      operationId: getV2WardByCode
+      summary: Chi tiết phường/xã
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: {}
+                  name:
+                    type: string
+                  division_type: {}
+                  codename: {}
+                  province_code: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phường/xã.
+      x-route-name: api.v2.ward.show

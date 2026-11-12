@@ -1,0 +1,471 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Phòng - Cấu hình & trạng thái
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Phòng - Cấu hình & trạng thái** của API 365home-cms — 5 endpoint.
+
+    - `PATCH /admin/rooms/{id}/booking-settings` — Cấu hình đặt phòng cho 1 phòng
+    - `PATCH /admin/rooms/{id}/confirm-cleaning` — Nhân viên xác nhận đã dọn xong
+    - `PATCH /admin/rooms/{id}/room-type` — Gán/đổi Danh mục phòng (bảng room_types, xem RoomTypeController) cho 1 phòng
+    - `DELETE /admin/rooms/{id}/room-type/{roomTypeId}` — Gỡ danh mục phòng khỏi 1 phòng
+    - `PATCH /admin/rooms/{id}/status` — Bật/tắt trạng thái hoạt động của phòng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Phòng - Cấu hình & trạng thái
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/rooms/{id}/booking-settings:
+    patch:
+      tags:
+      - Homestay Admin · Phòng - Cấu hình & trạng thái
+      operationId: patchAdminRoomsByIdBookingSettings
+      summary: Cấu hình đặt phòng cho 1 phòng
+      description: |-
+        Cấu hình đặt phòng cho 1 phòng — gồm điều kiện giảm giá (full_booking_discount/
+        bulk_discount_rules/room_config, giống discountSettings() nhưng cho 1 phòng thay vì bulk
+        room_ids[]) VÀ cọc/giờ nhận-trả mặc định (deposit_1_night/deposit_multi_night/
+        deposit_min_nights/default_checkin/default_checkout) — các field này tồn tại sẵn trên bảng
+        products nhưng trước nay chỉ sửa được qua Filament (SettingBook), chưa có API REST.
+        Field nào không có mặt trong request giữ nguyên giá trị cũ. KHÔNG giới hạn cứng field nào
+        theo styles (API vẫn nhận và lưu mọi field bất kể styles) nhưng theo code tính giá thực tế
+        (RoomDiscountCalculator, BuildsRoomBooking) từng field chỉ THỰC SỰ có tác dụng ở đúng 1 style:
+         - full_booking_discount, bulk_discount_rules : CHỈ styles=1 (khung giờ) — full_booking_discount
+           áp dụng khi đặt HẾT toàn bộ khung giờ trong ngày (checkFullDayBooking()); bulk_discount_rules
+           giảm theo SỐ KHUNG GIỜ đặt (applyBulkDiscount()). Cấu trúc mỗi rule: {"slots":3,"discount":10}
+           (khớp field name Filament SettingBook ghi — KHÔNG phải "min_slots"/"discount_percent").
+         - room_config{max_free_guests,extra_guest_fee} : CẢ 2 styles (buildGuestSurcharge() tính phụ
+           thu khách cho cả type=slot lẫn type=daily).
+         - deposit_1_night, deposit_multi_night, deposit_min_nights, default_checkin, default_checkout :
+           CHỈ styles=2 (theo ngày) — chỉ được đọc trong nhánh $type === 'daily' khi build đơn.
+
+        Body (mỗi field đều optional, cần ít nhất 1):
+         - full_booking_discount (string, vd "10%"), bulk_discount_rules ([{"slots":N,"discount":pct}]),
+           room_config{max_free_guests,extra_guest_fee}
+         - deposit_1_night, deposit_multi_night (0-100, % cọc), deposit_min_nights (>=1)
+         - default_checkin, default_checkout (H:i)
+
+        Lưu ý: nếu request có 'room_config', field này được MERGE NÔNG với room_config hiện có (không
+        ghi đè toàn bộ) — để không xoá mất key 'blocked_ranges' mà RoomBlockController ghi vào cùng
+        cột này cho phòng styles=2. Khác với discountSettings() (bulk) vẫn ghi đè toàn bộ room_config.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_booking_discount:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                bulk_discount_rules:
+                  type: array
+                  items: {}
+                  nullable: true
+                room_config:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    max_free_guests:
+                      type: integer
+                      minimum: 0
+                      nullable: true
+                    extra_guest_fee:
+                      type: number
+                      minimum: 0.0
+                      nullable: true
+                deposit_1_night:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  nullable: true
+                deposit_multi_night:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  nullable: true
+                deposit_min_nights:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                default_checkin:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                default_checkout:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã cập nhật cấu hình đặt phòng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Cần nhập ít nhất 1 field cần cập nhật.
+      x-route-name: api.admin.rooms.booking-settings
+  /admin/rooms/{id}/confirm-cleaning:
+    patch:
+      tags:
+      - Homestay Admin · Phòng - Cấu hình & trạng thái
+      operationId: patchAdminRoomsByIdConfirmCleaning
+      summary: Nhân viên xác nhận đã dọn xong
+      description: |-
+        Nhân viên xác nhận đã dọn xong — chuyển housekeeping_status 'cleaning' → 'available', ghi
+        nhận vào room_cleaning_logs (employee_id/cleaned_at/note). Tái dùng ĐÚNG logic + phân quyền
+        đang chạy ở Filament (Product::confirmCleaned(), RoomCleaningAction::canManageCleaning()) —
+        không cài lại. Quyền: super_admin/chủ đối tác, hoặc nhân viên trực ĐÚNG chi nhánh của phòng
+        này (works_all_branches hoặc workBranches() giao đúng chi nhánh phòng thuộc về).
+        Body: note (nullable|string).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  maxLength: 1000
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xác nhận dọn xong — phòng sẵn sàng nhận đặt mới.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xác nhận dọn phòng này.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Phòng hiện không ở trạng thái cần dọn.
+      x-route-name: api.admin.rooms.confirm-cleaning
+  /admin/rooms/{id}/room-type:
+    patch:
+      tags:
+      - Homestay Admin · Phòng - Cấu hình & trạng thái
+      operationId: patchAdminRoomsByIdRoomType
+      summary: Gán/đổi Danh mục phòng (bảng room_types, xem RoomTypeController) cho 1 phòng
+      description: |-
+        Gán/đổi Danh mục phòng (bảng room_types, xem RoomTypeController) cho 1 phòng — map xuống cột
+        products.room_type_id (nullable, nullOnDelete khi danh mục bị xoá). Body: room_type_id
+        (present|nullable|integer|exists:room_types,id) — truyền null để gỡ danh mục khỏi phòng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                room_type_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `room_types`.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã gán danh mục phòng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.rooms.room-type
+  /admin/rooms/{id}/room-type/{roomTypeId}:
+    delete:
+      tags:
+      - Homestay Admin · Phòng - Cấu hình & trạng thái
+      operationId: deleteAdminRoomsByIdRoomTypeByRoomTypeId
+      summary: Gỡ danh mục phòng khỏi 1 phòng
+      description: |-
+        Gỡ danh mục phòng khỏi 1 phòng — YÊU CẦU đúng roomTypeId đang gán (khác PATCH .../room-type
+        với room_type_id=null là gỡ VÔ ĐIỀU KIỆN), tránh gỡ nhầm nếu client đang cầm state cũ (vd đã
+        bị đổi sang danh mục khác ở nơi khác trước khi client kịp gọi xoá). products.room_type_id là
+        cột đơn (belongsTo), 1 phòng CHỈ thuộc đúng 1 danh mục — không có khái niệm "gỡ 1 trong nhiều
+        danh mục đang gán" như promotions (RoomPromotionController).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: roomTypeId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã gỡ danh mục phòng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+      x-route-name: api.admin.rooms.room-type.destroy
+  /admin/rooms/{id}/status:
+    patch:
+      tags:
+      - Homestay Admin · Phòng - Cấu hình & trạng thái
+      operationId: patchAdminRoomsByIdStatus
+      summary: Bật/tắt trạng thái hoạt động của phòng
+      description: |-
+        Bật/tắt trạng thái hoạt động của phòng. Body dùng field "status" (khớp field cùng tên trả
+        về ở toListItem()/toDetailItem()) — map xuống cột is_activated trong DB.
+        Body: status (required|boolean).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+              required:
+              - status
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã cập nhật trạng thái.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Phòng chưa được 365home duyệt nên chưa bật được.
+      x-route-name: api.admin.rooms.status

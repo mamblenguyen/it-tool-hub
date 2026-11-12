@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Chat
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Chat** của API 365home-cms — 6 endpoint.
+
+    - `GET /minihouse/portal/chat` — Danh sách chat
+    - `GET /minihouse/portal/chat/messages` — Danh sách tin nhắn
+    - `POST /minihouse/portal/chat/messages` — Tạo tin nhắn
+    - `POST /minihouse/portal/chat/read` — Đánh dấu đã đọc
+    - `GET /minihouse/portal/chat/threads` — Danh sách hội thoại
+    - `GET /minihouse/portal/chat/unread` — Số tin chưa đọc
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Chat
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/chat:
+    get:
+      tags:
+      - Minihouse Client · Chat
+      operationId: getMinihousePortalChat
+      summary: Danh sách chat
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status: {}
+                      tenant_unread:
+                        type: integer
+                      last_message_at:
+                        type: string
+              example:
+                conversation:
+                  tenant_unread: 0
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy luồng chat của hợp đồng này.
+      x-route-name: api.minihouse.portal.chat.show
+  /minihouse/portal/chat/messages:
+    get:
+      tags:
+      - Minihouse Client · Chat
+      operationId: getMinihousePortalChatMessages
+      summary: Danh sách tin nhắn
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy luồng chat của hợp đồng này.
+      x-route-name: api.minihouse.portal.chat.messages
+    post:
+      tags:
+      - Minihouse Client · Chat
+      operationId: postMinihousePortalChatMessages
+      summary: Tạo tin nhắn
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  maxLength: 2000
+                contract_id:
+                  type: integer
+                  nullable: true
+              required:
+              - body
+      security:
+      - tenantAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Hợp đồng này không thuộc tài khoản của bạn.
+      x-route-name: api.minihouse.portal.chat.send
+  /minihouse/portal/chat/read:
+    post:
+      tags:
+      - Minihouse Client · Chat
+      operationId: postMinihousePortalChatRead
+      summary: Đánh dấu đã đọc
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+              example:
+                ok: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.chat.read
+  /minihouse/portal/chat/threads:
+    get:
+      tags:
+      - Minihouse Client · Chat
+      operationId: getMinihousePortalChatThreads
+      summary: Danh sách hội thoại
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.chat.threads
+  /minihouse/portal/chat/unread:
+    get:
+      tags:
+      - Minihouse Client · Chat
+      operationId: getMinihousePortalChatUnread
+      summary: Số tin chưa đọc
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unread: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.chat.unread

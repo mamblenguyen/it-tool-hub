@@ -1,0 +1,252 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Khóa cửa phòng
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Khóa cửa phòng** của API 365home-cms — 3 endpoint.
+
+    - `GET /minihouse/portal/contracts/{contract}/lock-code` — Xem mã khóa cửa (thuộc hợp đồng)
+    - `POST /minihouse/portal/contracts/{contract}/lock-code/regenerate` — Tạo lại mã khóa cửa
+    - `POST /minihouse/portal/contracts/{contract}/unlock` — Mở khóa hợp đồng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Khóa cửa phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/contracts/{contract}/lock-code:
+    get:
+      tags:
+      - Minihouse Client · Khóa cửa phòng
+      operationId: getMinihousePortalContractsByContractLockCode
+      summary: Xem mã khóa cửa (thuộc hợp đồng)
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: contract
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      code: {}
+                      can_change: {}
+                      room_code: {}
+                      gate_code: {}
+                      separate_gate_code: {}
+                      locks: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.contracts.lock-code.show
+  /minihouse/portal/contracts/{contract}/lock-code/regenerate:
+    post:
+      tags:
+      - Minihouse Client · Khóa cửa phòng
+      operationId: postMinihousePortalContractsByContractLockCodeRegenerate
+      summary: Tạo lại mã khóa cửa
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: contract
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  nullable: true
+                target:
+                  type: string
+                  enum:
+                  - room
+                  - gate
+                  nullable: true
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      code: {}
+                      gate_code: {}
+                  message: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.contracts.lock-code.regenerate
+  /minihouse/portal/contracts/{contract}/unlock:
+    post:
+      tags:
+      - Minihouse Client · Khóa cửa phòng
+      operationId: postMinihousePortalContractsByContractUnlock
+      summary: Mở khóa hợp đồng
+      description: |-
+        - Token Sanctum của **khách thuê (cư dân)** Minihouse.
+        - Giới hạn 10 request / 1 phút.
+      parameters:
+      - name: contract
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+                  enum:
+                  - room
+                  - gate
+                  nullable: true
+                lock_id:
+                  type: integer
+                  nullable: true
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.contracts.unlock

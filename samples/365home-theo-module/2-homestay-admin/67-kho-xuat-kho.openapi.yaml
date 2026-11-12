@@ -1,0 +1,399 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Kho - Xuất kho
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Kho - Xuất kho** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/warehouse/stock-outs` — Query params
+    - `POST /admin/warehouse/stock-outs` — Body
+    - `GET /admin/warehouse/stock-outs/{id}` — Chi tiết phiếu xuất kho
+    - `PUT /admin/warehouse/stock-outs/{id}` — Body giống store(); nếu truyền "items", TOÀN BỘ dòng cũ bị xoá (hoàn tác tồn kho) rồi tạo lại
+    - `DELETE /admin/warehouse/stock-outs/{id}` — Xoá phiếu sẽ tự hoàn tác tồn kho đã trừ (xem WarehouseStockOut::deleting())
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Kho - Xuất kho
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/warehouse/stock-outs:
+    get:
+      tags:
+      - Homestay Admin · Kho - Xuất kho
+      operationId: getAdminWarehouseStockOuts
+      summary: Query params
+      description: |-
+        Query params: search (mã phiếu), reason (lọc phiếu có ít nhất 1 dòng khớp lý do), room_id, per_page
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: reason
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: room_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.warehouse.stock-outs.index
+    post:
+      tags:
+      - Homestay Admin · Kho - Xuất kho
+      operationId: postAdminWarehouseStockOuts
+      summary: Body
+      description: |-
+        Body: { product_id?, employee_id?, issued_to?, note?,
+                items: [{ warehouse_item_id, reason, quantity, note? }] }
+        ("issued_at" KHÔNG nhận từ client — luôn chốt cứng = thời điểm lưu, xem
+        WarehouseStockOut::creating().)
+        partner_id và branch_id đều được suy ra từ warehouse_item_id đầu tiên.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                branch_id:
+                  type: integer
+                product_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                employee_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `employees`.
+                issued_to:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      warehouse_item_id:
+                        type: integer
+                        description: Phải tồn tại trong `warehouse_items`.
+                      reason:
+                        type: string
+                      quantity:
+                        type: number
+                        minimum: 0.01
+                      note:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                    required:
+                    - warehouse_item_id
+                    - reason
+                    - quantity
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản không thuộc đối tác nào.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.warehouse.stock-outs.store
+  /admin/warehouse/stock-outs/{id}:
+    get:
+      tags:
+      - Homestay Admin · Kho - Xuất kho
+      operationId: getAdminWarehouseStockOutsById
+      summary: Chi tiết phiếu xuất kho
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.warehouse.stock-outs.show
+    put:
+      tags:
+      - Homestay Admin · Kho - Xuất kho
+      operationId: putAdminWarehouseStockOutsById
+      summary: Body giống store(); nếu truyền "items", TOÀN BỘ dòng cũ bị xoá (hoàn tác tồn kho) rồi tạo lại
+      description: |-
+        Body giống store(); nếu truyền "items", TOÀN BỘ dòng cũ bị xoá (hoàn tác tồn kho) rồi tạo lại
+        từ danh sách mới — đơn giản & luôn đúng thay vì tự đối chiếu từng dòng đổi/thêm/bớt.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                branch_id:
+                  type: integer
+                product_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                employee_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `employees`.
+                issued_to:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      warehouse_item_id:
+                        type: integer
+                        description: Phải tồn tại trong `warehouse_items`.
+                      reason:
+                        type: string
+                      quantity:
+                        type: number
+                        minimum: 0.01
+                      note:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                    required:
+                    - warehouse_item_id
+                    - reason
+                    - quantity
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.warehouse.stock-outs.update
+    delete:
+      tags:
+      - Homestay Admin · Kho - Xuất kho
+      operationId: deleteAdminWarehouseStockOutsById
+      summary: Xoá phiếu sẽ tự hoàn tác tồn kho đã trừ (xem WarehouseStockOut::deleting())
+      description: |-
+        Xoá phiếu sẽ tự hoàn tác tồn kho đã trừ (xem WarehouseStockOut::deleting()).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.warehouse.stock-outs.destroy

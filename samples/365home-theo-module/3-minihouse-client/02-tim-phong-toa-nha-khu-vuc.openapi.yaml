@@ -1,0 +1,167 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Tìm phòng - Tòa nhà & khu vực
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Tìm phòng - Tòa nhà & khu vực** của API 365home-cms — 4 endpoint.
+
+    - `GET /minihouse/public/amenities` — Danh sách tiện ích
+    - `GET /minihouse/public/buildings` — Query params
+    - `GET /minihouse/public/buildings/{id}` — Chi tiết tòa nhà
+    - `GET /minihouse/public/zones` — Danh sách khu vực
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Tìm phòng - Tòa nhà & khu vực
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /minihouse/public/amenities:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Tòa nhà & khu vực
+      operationId: getMinihousePublicAmenities
+      summary: Danh sách tiện ích
+      description: '- Giới hạn 60 request / 1 phút.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.amenities.index
+  /minihouse/public/buildings:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Tòa nhà & khu vực
+      operationId: getMinihousePublicBuildings
+      summary: Query params
+      description: |-
+        Query params: zone_id, search (tên/địa chỉ), per_page (mặc định 12)
+
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: zone_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.buildings.index
+  /minihouse/public/buildings/{id}:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Tòa nhà & khu vực
+      operationId: getMinihousePublicBuildingsById
+      summary: Chi tiết tòa nhà
+      description: '- Giới hạn 60 request / 1 phút.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy toà nhà.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.buildings.show
+  /minihouse/public/zones:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Tòa nhà & khu vực
+      operationId: getMinihousePublicZones
+      summary: Danh sách khu vực
+      description: '- Giới hạn 60 request / 1 phút.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.zones.index

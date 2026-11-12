@@ -1,0 +1,861 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Quản trị phòng & bảng giá (Admin)
+  version: 1.0.0
+  description: |
+    Hai nhóm API dành cho Super Admin / đối tác của 365Home:
+
+    - **Sao chép phòng**: tạo nhanh N phòng mới từ một phòng gốc (xem trước tên, rồi sao chép).
+    - **Bảng giá — Giá theo thứ**: bộ giá "Theo ngày" nhập một giá cho mọi ngày hoặc giá riêng từng thứ trong tuần.
+
+    Nguồn: `API_SaoChepPhong.docx` và `API_BangGia_GiaTheoThu.docx`.
+servers:
+  - url: https://365home.vn/api
+    description: Hệ thống 365Home (tiền tố /api)
+security:
+  - bearerAuth: []
+tags:
+  - name: Sao chép phòng
+    description: Super Admin tạo nhanh nhiều phòng mới từ một phòng gốc (giá, khung giờ, ảnh, tiện ích đi theo).
+  - name: Bảng giá - Giá theo thứ
+    description: Bộ giá "Theo ngày" (room_style = 2) với giá riêng cho từng thứ trong tuần. Chỉ hoạt động khi bật PRICE_BOARDS_PHASE2=true.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của tài khoản admin. Sao chép phòng chỉ dành cho Super Admin; bảng giá dùng được với admin hoặc đối tác (Super Admin thao tác hộ đối tác thì gửi thêm header X-Partner-Id).
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Không tìm thấy phòng.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422), có message và errors theo từng trường.
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Dữ liệu không hợp lệ.
+        errors:
+          sheets.0.weekday_prices.5:
+            - Thiếu giá Thứ 6.
+    RoomRef:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Id phòng (ULID).
+          example: 01m602r557nrrcn8k6fw06ht4y
+        name:
+          type: string
+          example: Deluxe 101
+    RoomCopy:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Id phòng mới.
+          example: 01m602r58pd2n7wsgfdc4tgbb4
+        name:
+          type: string
+          description: Tên phòng mới.
+          example: Deluxe 102
+        slug:
+          type: string
+          description: Đường dẫn của phòng mới, duy nhất trên hệ thống.
+          example: deluxe-102
+        partner_id:
+          type: string
+          description: Id đối tác sở hữu phòng (giống phòng gốc).
+          example: 9e3650de-0000-4000-8000-000000000001
+        status:
+          type: boolean
+          description: Phòng đang bật hay tắt (thừa hưởng từ phòng gốc).
+          example: true
+        approval_status:
+          type: string
+          description: Trạng thái duyệt, ở đây luôn là approved.
+          example: approved
+        image_main:
+          type: string
+          nullable: true
+          description: URL ảnh bìa của phòng mới; null nếu phòng gốc không có ảnh bìa.
+        categories:
+          type: array
+          description: Chi nhánh của phòng mới (giống phòng gốc).
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 668
+              name:
+                type: string
+                example: Chi nhánh Quận 1
+    WeekdayPrices:
+      type: object
+      nullable: true
+      description: |
+        Giá một đêm theo từng thứ, đủ 7 khoá "1" đến "7" theo chuẩn ISO
+        (1 = Thứ 2, 2 = Thứ 3, 3 = Thứ 4, 4 = Thứ 5, 5 = Thứ 6, 6 = Thứ 7, 7 = Chủ nhật). Mỗi giá là số nguyên >= 0 (VND).
+        null = một giá cho mọi ngày.
+      required: ['1', '2', '3', '4', '5', '6', '7']
+      properties:
+        '1': { type: integer, minimum: 0, example: 300000 }
+        '2': { type: integer, minimum: 0, example: 310000 }
+        '3': { type: integer, minimum: 0, example: 320000 }
+        '4': { type: integer, minimum: 0, example: 330000 }
+        '5': { type: integer, minimum: 0, example: 400000 }
+        '6': { type: integer, minimum: 0, example: 450000 }
+        '7': { type: integer, minimum: 0, example: 420000 }
+    PriceSheetInput:
+      type: object
+      description: Một bộ giá trong sheets[]. Chỉ liệt kê trường liên quan; các trường khác của bảng giá giữ nguyên như API bảng giá v2.
+      properties:
+        id:
+          type: integer
+          description: Id bộ giá đã có (khi sửa).
+          example: 1272
+        name:
+          type: string
+          example: Theo ngày
+        room_style:
+          type: integer
+          description: 2 = theo ngày (đặt theo đêm). weekday_prices chỉ dùng cho giá trị này.
+          example: 2
+        is_default:
+          type: boolean
+          example: true
+        price:
+          type: number
+          nullable: true
+          description: Giá một đêm cho mọi ngày. Bị bỏ qua khi gửi weekday_prices (hệ thống đặt bằng giá thấp nhất trong tuần).
+        weekday_prices:
+          $ref: '#/components/schemas/WeekdayPrices'
+    PriceSheet:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1272
+        name:
+          type: string
+          example: Theo ngày
+        room_style:
+          type: integer
+          example: 2
+        is_default:
+          type: boolean
+          example: true
+        price:
+          type: integer
+          nullable: true
+          description: Có giá theo thứ thì là giá thấp nhất trong tuần; không có thì là giá một đêm cho mọi ngày.
+          example: 300000
+        weekday_prices:
+          $ref: '#/components/schemas/WeekdayPrices'
+        default_checkin:
+          type: string
+          nullable: true
+        default_checkout:
+          type: string
+          nullable: true
+        rooms_count:
+          type: integer
+          example: 1
+    PriceBoard:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1179
+        name:
+          type: string
+          example: Bảng giá theo thứ
+        scope:
+          type: string
+          example: rooms
+        is_active:
+          type: boolean
+          example: true
+        approval_status:
+          type: string
+          example: approved
+        sheets:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceSheet'
+    PriceBoardItem:
+      type: object
+      description: Giá đã sinh cho từng phòng.
+      properties:
+        product_id:
+          type: string
+          example: 01m6077eyns605qmd4gzkkyzg3
+        room_name:
+          type: string
+          example: Phòng Hoa Sen
+        styles:
+          type: integer
+          example: 2
+        price:
+          type: integer
+          example: 300000
+        weekday_prices:
+          $ref: '#/components/schemas/WeekdayPrices'
+    RoomDate:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-06'
+        price:
+          type: integer
+          description: Giá một đêm bắt đầu ngày này, trước khuyến mãi.
+          example: 400000
+        final_price:
+          type: integer
+          description: Giá sau khuyến mãi và phụ thu của ngày.
+          example: 400000
+        has_override:
+          type: boolean
+          description: true nếu ngày có giá hoặc cấu hình đặc biệt riêng ở lịch phòng.
+          example: false
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token hết hạn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+    ForbiddenSuperAdmin:
+      description: Không phải Super Admin.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Chỉ Super Admin được sao chép phòng.
+    RoomNotFound:
+      description: Không tìm thấy phòng (không tồn tại, hoặc phòng chưa thuộc chi nhánh nào).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Không tìm thấy phòng.
+paths:
+  /admin/rooms/{id}/copy/preview:
+    get:
+      tags: [Sao chép phòng]
+      operationId: previewRoomCopy
+      summary: Xem trước tên phòng sẽ tạo
+      description: |
+        Trả về tên các phòng sẽ được tạo nếu sao chép với số lượng và số bắt đầu đã chọn. **Không tạo hay sửa dữ liệu.**
+        App dùng để hiện bước xem trước trước khi gọi API sao chép. Chỉ Super Admin.
+
+        Cách đặt tên: tăng dần theo số ở cuối tên phòng gốc ("Deluxe 101" → "Deluxe 102", "Deluxe 103"...).
+        Số có chữ số 0 đầu được giữ độ dài ("Room 009" → "Room 010"). Tên gốc không có số ở cuối thì phòng mới là "Standard 2", "Standard 3"...
+        Không gửi `start_number` thì hệ thống tự lấy số kế tiếp sau số lớn nhất mà các phòng cùng đối tác, cùng phần tên đang dùng.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id phòng gốc.
+          schema:
+            type: string
+          example: 01m602r557nrrcn8k6fw06ht4y
+        - name: quantity
+          in: query
+          required: true
+          description: Số phòng muốn tạo, từ 1 đến 50.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+          example: 3
+        - name: start_number
+          in: query
+          required: false
+          description: Số bắt đầu đánh số, từ 0 đến 999999. Bỏ trống để tự lấy số kế tiếp chưa dùng.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 999999
+          example: 201
+      responses:
+        '200':
+          description: Danh sách tên phòng sẽ được tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      source:
+                        $ref: '#/components/schemas/RoomRef'
+                      quantity:
+                        type: integer
+                        description: Số phòng sẽ tạo (đúng như đã gửi).
+                      start_number:
+                        type: integer
+                        nullable: true
+                        description: Số bắt đầu đã gửi; null nếu để hệ thống tự chọn.
+                      names:
+                        type: array
+                        description: Tên các phòng sẽ được tạo, theo thứ tự.
+                        items:
+                          type: string
+              example:
+                data:
+                  source:
+                    id: 01m602r557nrrcn8k6fw06ht4y
+                    name: Deluxe 101
+                  quantity: 3
+                  start_number: null
+                  names: [Deluxe 102, Deluxe 103, Deluxe 104]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenSuperAdmin'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '422':
+          description: quantity thiếu, không phải số nguyên hoặc ngoài khoảng 1 đến 50; start_number không phải số nguyên hoặc ngoài khoảng 0 đến 999999.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường quantity không được lớn hơn 50.
+                errors:
+                  quantity:
+                    - Trường quantity không được lớn hơn 50.
+  /admin/rooms/{id}/copy:
+    post:
+      tags: [Sao chép phòng]
+      operationId: copyRoom
+      summary: Sao chép phòng thành N phòng mới
+      description: |
+        Sao chép phòng gốc thành N phòng mới. Chỉ Super Admin; mỗi lần tối đa 50 phòng, mỗi đối tác chỉ chạy một lượt sao chép cùng lúc.
+
+        ⚠ **Phòng mới có hiệu lực ngay**: phòng gốc đang bật thì phòng mới cũng bật và hiện cho khách. Kiểm tra lại số phòng, khoá cửa trước khi mở bán.
+        Nên gọi API xem trước trước. Gửi `start_number` thì hệ thống **không kiểm tra trùng tên** (slug vẫn duy nhất).
+
+        **Phòng mới nhận từ phòng gốc:** nội dung phòng, chi nhánh, thẻ (tiện ích), dịch vụ bổ sung, giá và khung giờ (kèm khuyến mãi, mã giảm giá),
+        vị trí trong các bảng giá, toàn bộ ảnh (mỗi phòng có file ảnh riêng).
+
+        **Không sao chép** (gắn với phòng vật lý): khoá TTLock, mật mã thủ công, khoá khẩn cấp, ngày bị chặn lịch, đánh giá, đơn đặt, nhật ký dọn phòng.
+        Trạng thái dọn phòng luôn là "available", approval_status là approved.
+
+        Các phòng được tạo lần lượt, mỗi phòng một giao dịch. Nếu lỗi giữa chừng, API trả 500 kèm `created` là các phòng đã tạo (được giữ lại); kiểm tra rồi gọi lại phần còn thiếu.
+        Nên sao chép từng đợt vài chục phòng và đặt timeout đủ lớn. Chưa có API hoàn tác: xoá từng phòng bằng `DELETE /api/admin/products/{id}`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id phòng gốc.
+          schema:
+            type: string
+          example: 01m602r557nrrcn8k6fw06ht4y
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                  description: Số phòng muốn tạo, từ 1 đến 50.
+                  example: 2
+                start_number:
+                  type: integer
+                  minimum: 0
+                  maximum: 999999
+                  description: Số bắt đầu đánh số. Bỏ trống để tự lấy số kế tiếp chưa dùng. Gửi số thì không kiểm tra trùng tên.
+                  example: 301
+            example:
+              quantity: 2
+      responses:
+        '201':
+          description: Đã sao chép.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    description: Thông báo kết quả, hiện được cho Super Admin.
+                  data:
+                    type: object
+                    properties:
+                      source:
+                        $ref: '#/components/schemas/RoomRef'
+                      copies:
+                        type: array
+                        description: Các phòng mới, theo thứ tự tạo.
+                        items:
+                          $ref: '#/components/schemas/RoomCopy'
+              example:
+                message: Đã sao chép 2 phòng.
+                data:
+                  source:
+                    id: 01m602r557nrrcn8k6fw06ht4y
+                    name: Deluxe 101
+                  copies:
+                    - id: 01m602r58pd2n7wsgfdc4tgbb4
+                      name: Deluxe 102
+                      slug: deluxe-102
+                      partner_id: 9e3650de-0000-4000-8000-000000000001
+                      status: true
+                      approval_status: approved
+                      image_main: null
+                      categories:
+                        - id: 668
+                          name: Chi nhánh Quận 1
+                    - id: 01m602r5ah734ttwc7pag3rkm8
+                      name: Deluxe 103
+                      slug: deluxe-103
+                      partner_id: 9e3650de-0000-4000-8000-000000000001
+                      status: true
+                      approval_status: approved
+                      image_main: null
+                      categories:
+                        - id: 668
+                          name: Chi nhánh Quận 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenSuperAdmin'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '409':
+          description: Đang có một lượt sao chép khác của cùng đối tác chưa xong, thử lại sau ít phút.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: quantity thiếu hoặc ngoài khoảng 1 đến 50; start_number nhỏ hơn 0, lớn hơn 999999 hoặc không phải số nguyên.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường quantity là bắt buộc.
+                errors:
+                  quantity:
+                    - Trường quantity là bắt buộc.
+        '500':
+          description: Lỗi giữa chừng (ví dụ đầy ổ đĩa). `created` là các phòng đã tạo, các phòng đó được giữ lại.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  created:
+                    type: array
+                    items:
+                      type: string
+  /admin/price-boards:
+    post:
+      tags: [Bảng giá - Giá theo thứ]
+      operationId: createPriceBoard
+      summary: Tạo bảng giá (có giá theo thứ)
+      description: |
+        Chỉ mô tả phần thêm vào bộ giá trong `sheets[]`; các trường còn lại của bảng giá giữ nguyên như API bảng giá v2.
+
+        **Hai cách nhập giá của bộ giá theo ngày (room_style = 2):**
+        - Một giá cho mọi ngày: gửi `price` (và `weekday_prices` = null hoặc bỏ trống).
+        - Giá theo từng thứ: gửi `weekday_prices` đủ 7 thứ, không cần `price`. Hệ thống tự đặt `price` bằng giá thấp nhất trong tuần (dùng làm "giá từ").
+
+        **Quy tắc:** thứ của một đêm là thứ của ngày nhận phòng của đêm đó. Ngày đặc biệt ở lịch phòng luôn thắng giá theo thứ.
+        Ngoài khoảng ngày của bảng hoặc khi bảng tắt, phòng dùng giá gốc. Chỉ dùng cho `room_style = 2` và `pricing_mode = override`.
+
+        ⚠ Giá theo thứ chỉ hoạt động khi bật giai đoạn 2 (`PRICE_BOARDS_PHASE2=true`), và bật cờ này đổi cách tính tiền của mọi đơn MỚI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Bảng giá theo thứ
+                scope:
+                  type: string
+                  example: rooms
+                product_ids:
+                  type: array
+                  items:
+                    type: string
+                is_active:
+                  type: boolean
+                sheets:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PriceSheetInput'
+            example:
+              name: Bảng giá theo thứ
+              scope: rooms
+              product_ids: [01m6077eyns605qmd4gzkkyzg3]
+              is_active: true
+              sheets:
+                - name: Theo ngày
+                  room_style: 2
+                  is_default: true
+                  weekday_prices:
+                    '1': 300000
+                    '2': 310000
+                    '3': 320000
+                    '4': 330000
+                    '5': 400000
+                    '6': 450000
+                    '7': 420000
+      responses:
+        '201':
+          description: Đã tạo bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/PriceBoard'
+              example:
+                message: Đã tạo bảng giá.
+                data:
+                  id: 1179
+                  name: Bảng giá theo thứ
+                  scope: rooms
+                  is_active: true
+                  approval_status: approved
+                  sheets:
+                    - id: 1272
+                      name: Theo ngày
+                      room_style: 2
+                      is_default: true
+                      price: 300000
+                      weekday_prices:
+                        '1': 300000
+                        '2': 310000
+                        '3': 320000
+                        '4': 330000
+                        '5': 400000
+                        '6': 450000
+                        '7': 420000
+                      default_checkin: null
+                      default_checkout: null
+                      rooms_count: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: weekday_prices thiếu một thứ, khoá ngoài 1-7, giá không phải số nguyên hoặc âm; gửi cho bộ giá không phải theo ngày (room_style khác 2) hoặc bộ giá điều chỉnh; hoặc gửi khi chưa bật PRICE_BOARDS_PHASE2.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Dữ liệu không hợp lệ.
+                errors:
+                  sheets.0.weekday_prices.5:
+                    - Thiếu giá Thứ 6.
+  /admin/price-boards/options:
+    get:
+      tags: [Bảng giá - Giá theo thứ]
+      operationId: listPriceBoardOptions
+      summary: Danh sách bảng giá (có giá theo thứ)
+      description: Trả thêm `sheets[].weekday_prices` ở danh sách bảng giá. `null` nghĩa là bộ giá dùng một giá cho mọi ngày.
+      responses:
+        '200':
+          description: Danh sách bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PriceBoard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/price-boards/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Id bảng giá.
+        schema:
+          type: integer
+        example: 1179
+    get:
+      tags: [Bảng giá - Giá theo thứ]
+      operationId: getPriceBoard
+      summary: Chi tiết bảng giá
+      description: Mỗi bộ giá theo ngày trả thêm `weekday_prices` (null nếu một giá). Danh sách `items[]` (giá đã sinh cho từng phòng) cũng có `weekday_prices`.
+      responses:
+        '200':
+          description: Chi tiết bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/PriceBoard'
+                      - type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/PriceBoardItem'
+              example:
+                data:
+                  id: 1179
+                  name: Bảng giá theo thứ
+                  scope: rooms
+                  is_active: true
+                  approval_status: approved
+                  sheets:
+                    - id: 1272
+                      name: Theo ngày
+                      room_style: 2
+                      is_default: true
+                      price: 300000
+                      weekday_prices:
+                        '1': 300000
+                        '2': 310000
+                        '3': 320000
+                        '4': 330000
+                        '5': 400000
+                        '6': 450000
+                        '7': 420000
+                      default_checkin: null
+                      default_checkout: null
+                      rooms_count: 1
+                  items:
+                    - product_id: 01m6077eyns605qmd4gzkkyzg3
+                      room_name: Phòng Hoa Sen
+                      styles: 2
+                      price: 300000
+                      weekday_prices:
+                        '1': 300000
+                        '2': 310000
+                        '3': 320000
+                        '4': 330000
+                        '5': 400000
+                        '6': 450000
+                        '7': 420000
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [Bảng giá - Giá theo thứ]
+      operationId: updatePriceBoard
+      summary: Cập nhật bảng giá (PUT)
+      description: |
+        Nhận thêm `sheets[].weekday_prices`. Muốn **quay về một giá cho mọi ngày**: gửi lại bộ giá với id cũ, `weekday_prices = null` kèm `price`;
+        giá theo thứ cũ được xoá khỏi bộ giá và khỏi các phòng. Cũng nhận `PATCH` với cùng nội dung.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sheets:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PriceSheetInput'
+            example:
+              sheets:
+                - id: 1272
+                  weekday_prices: null
+                  price: 350000
+      responses:
+        '200':
+          description: Đã cập nhật bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/PriceBoard'
+              example:
+                message: Đã cập nhật bảng giá.
+                data:
+                  id: 1179
+                  name: Bảng giá theo thứ
+                  scope: rooms
+                  is_active: true
+                  approval_status: approved
+                  sheets:
+                    - id: 1272
+                      name: Theo ngày
+                      room_style: 2
+                      is_default: true
+                      price: 350000
+                      weekday_prices: null
+                      default_checkin: null
+                      default_checkout: null
+                      rooms_count: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Dữ liệu không hợp lệ (xem API tạo bảng giá).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+    patch:
+      tags: [Bảng giá - Giá theo thứ]
+      operationId: patchPriceBoard
+      summary: Cập nhật bảng giá (PATCH)
+      description: Giống `PUT`. Nhận thêm `sheets[].weekday_prices` (null = về một giá cho mọi ngày).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sheets:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PriceSheetInput'
+            example:
+              sheets:
+                - id: 1272
+                  weekday_prices: null
+                  price: 350000
+      responses:
+        '200':
+          description: Đã cập nhật bảng giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/PriceBoard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Dữ liệu không hợp lệ (xem API tạo bảng giá).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /admin/rooms/{id}/dates:
+    get:
+      tags: [Bảng giá - Giá theo thứ]
+      operationId: getRoomDates
+      summary: Lịch giá phòng theo ngày
+      description: |
+        Cấu trúc không đổi. Giá từng ngày (`price`) giờ theo giá theo thứ của bảng đang hiệu lực.
+        Ngày có giá đặc biệt ghi đè vẫn dùng giá đó và `has_override = true` (ngày đặc biệt luôn thắng giá theo thứ).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id phòng.
+          schema:
+            type: string
+          example: 01m6077eyns605qmd4gzkkyzg3
+        - name: from
+          in: query
+          required: false
+          description: Từ ngày (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+          example: '2026-11-02'
+        - name: to
+          in: query
+          required: false
+          description: Đến ngày (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+          example: '2026-11-09'
+      responses:
+        '200':
+          description: Giá từng ngày, mỗi thứ một giá.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                  from:
+                    type: string
+                    format: date
+                  to:
+                    type: string
+                    format: date
+                  base_price:
+                    type: integer
+                  dates:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RoomDate'
+              example:
+                room:
+                  id: 01m6077eyns605qmd4gzkkyzg3
+                  name: Phòng Hoa Sen
+                  slug: phong-ngay-xOQQPv
+                from: '2026-11-02'
+                to: '2026-11-09'
+                base_price: 300000
+                dates:
+                  - { date: '2026-11-02', price: 300000, final_price: 300000, has_override: false }
+                  - { date: '2026-11-03', price: 310000, final_price: 310000, has_override: false }
+                  - { date: '2026-11-04', price: 320000, final_price: 320000, has_override: false }
+                  - { date: '2026-11-05', price: 330000, final_price: 330000, has_override: false }
+                  - { date: '2026-11-06', price: 999000, final_price: 999000, has_override: true }
+                  - { date: '2026-11-07', price: 450000, final_price: 450000, has_override: false }
+                  - { date: '2026-11-08', price: 420000, final_price: 420000, has_override: false }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'

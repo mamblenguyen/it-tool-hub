@@ -1,0 +1,39 @@
+[Unit]
+Description=IT Tool Hub (Next.js standalone server)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=hub
+Group=hub
+WorkingDirectory=/opt/it-tool-hub/current
+EnvironmentFile=/opt/it-tool-hub/shared/.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+# Listen on localhost only: the public entry point is Caddy (HTTPS), never port 3000 directly.
+Environment=HOSTNAME=127.0.0.1
+Environment=NODE_OPTIONS=--max-old-space-size=1024
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+# Resource guard for a 4GB VPS shared with PostgreSQL
+MemoryHigh=1300M
+MemoryMax=1700M
+
+# Hardening: the app can only write to the Next.js cache
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/it-tool-hub/shared/next-cache
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

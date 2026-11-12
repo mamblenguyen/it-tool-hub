@@ -1,0 +1,419 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Đánh giá của khách
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Đánh giá của khách** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/ratings` — Query params
+    - `GET /admin/ratings/{id}` — Chi tiết đánh giá
+    - `DELETE /admin/ratings/{id}` — Xoá hẳn đánh giá của khách (vd spam, ngôn từ không phù hợp)
+    - `DELETE /admin/ratings/{id}/images/{mediaId}` — Gỡ 1 ảnh khỏi đánh giá của khách (vd ảnh nhạy cảm/không phù hợp)
+    - `POST /admin/ratings/{id}/reply` — Body
+    - `DELETE /admin/ratings/{id}/reply` — Gỡ phản hồi đã trả lời
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Đánh giá của khách
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/ratings:
+    get:
+      tags:
+      - Homestay Admin · Đánh giá của khách
+      operationId: getAdminRatings
+      summary: Query params
+      description: |-
+        Query params: ?room_id=&room_slug=&categories=slug1,slug2&star=1-5&has_reply=0|1&search=&per_page=
+        - room_slug: slug của phòng (products.slug) — lọc đúng 1 phòng, thay cho phải biết room_id.
+        - categories: SLUG chi nhánh (categories.slug), chọn nhiều cách nhau bằng dấu phẩy — lọc THÊM
+          về đúng 1/nhiều chi nhánh cụ thể, vẫn phải nằm trong phạm vi quyền của admin. Slug không
+          khớp category nào thì bị bỏ qua (không báo lỗi).
+
+        KHÔNG truyền 'categories': mặc định vẫn tự giới hạn theo phạm vi chi nhánh admin đang đăng
+        nhập được phép xem (User::allowedCategoryIds() — chi nhánh CHA được gán + toàn bộ chi nhánh
+        CON). Super_admin hoặc admin không bị gán quyền chi nhánh cụ thể (allowedCategoryIds() rỗng)
+        thì thấy TẤT CẢ — cùng quy ước với Api\Admin\ChatController::resolveCategoryFilter().
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: room_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: room_slug
+        in: query
+        required: false
+        schema:
+          type: string
+        description: slug của phòng (products.slug) — lọc đúng 1 phòng, thay cho phải biết room_id.
+      - name: star
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: has_reply
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: SLUG chi nhánh (categories.slug), chọn nhiều cách nhau bằng dấu phẩy — lọc THÊM về đúng 1/nhiều chi nhánh cụ thể, vẫn phải nằm trong phạm vi quyền của admin. Slug không khớp category nào thì bị bỏ qua (không báo lỗi).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem đánh giá.
+      x-route-name: api.admin.ratings.index
+  /admin/ratings/{id}:
+    get:
+      tags:
+      - Homestay Admin · Đánh giá của khách
+      operationId: getAdminRatingsById
+      summary: Chi tiết đánh giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem đánh giá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đánh giá.
+      x-route-name: api.admin.ratings.show
+    delete:
+      tags:
+      - Homestay Admin · Đánh giá của khách
+      operationId: deleteAdminRatingsById
+      summary: Xoá hẳn đánh giá của khách (vd spam, ngôn từ không phù hợp)
+      description: |-
+        Xoá hẳn đánh giá của khách (vd spam, ngôn từ không phù hợp) — tính lại rating_score của
+        phòng sau khi xoá, khớp Api\RatingController::destroy() (luồng khách tự xoá đánh giá của
+        chính mình).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá đánh giá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xoá đánh giá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đánh giá.
+      x-route-name: api.admin.ratings.destroy
+  /admin/ratings/{id}/images/{mediaId}:
+    delete:
+      tags:
+      - Homestay Admin · Đánh giá của khách
+      operationId: deleteAdminRatingsByIdImagesByMediaId
+      summary: Gỡ 1 ảnh khỏi đánh giá của khách (vd ảnh nhạy cảm/không phù hợp)
+      description: |-
+        Gỡ 1 ảnh khỏi đánh giá của khách (vd ảnh nhạy cảm/không phù hợp) — giữ nguyên đánh giá.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: mediaId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá ảnh.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xoá ảnh đánh giá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đánh giá.
+      x-route-name: api.admin.ratings.images.destroy
+  /admin/ratings/{id}/reply:
+    post:
+      tags:
+      - Homestay Admin · Đánh giá của khách
+      operationId: postAdminRatingsByIdReply
+      summary: Body
+      description: |-
+        Body: reply (required) — gọi lại nhiều lần sẽ THAY THẾ phản hồi cũ (sửa phản hồi).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reply:
+                  type: string
+                  maxLength: 1000
+              required:
+              - reply
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền phản hồi đánh giá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đánh giá.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.ratings.reply
+    delete:
+      tags:
+      - Homestay Admin · Đánh giá của khách
+      operationId: deleteAdminRatingsByIdReply
+      summary: Gỡ phản hồi đã trả lời
+      description: |-
+        Gỡ phản hồi đã trả lời — không xoá đánh giá của khách, chỉ xoá phần trả lời của admin.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã gỡ phản hồi.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền gỡ phản hồi đánh giá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy đánh giá.
+      x-route-name: api.admin.ratings.reply.destroy

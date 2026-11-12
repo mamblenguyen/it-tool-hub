@@ -1,0 +1,424 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Khóa khẩn cấp & mở khóa phòng** của API 365home-cms — 6 endpoint.
+
+    - `POST /admin/minihouse/rooms/emergency-lock/bulk` — Khóa/gỡ khóa quyền mở qua ứng dụng cho nhiều phòng MiniHouse, trả kết quả từng phòng
+    - `POST /admin/minihouse/rooms/{id}/emergency-lock` — Tạo khóa khẩn cấp (thuộc phòng)
+    - `DELETE /admin/minihouse/rooms/{id}/emergency-lock` — Xóa khóa khẩn cấp (thuộc phòng)
+    - `GET /admin/minihouse/rooms/{id}/lock` — Danh sách lock (thuộc phòng)
+    - `PUT /admin/minihouse/rooms/{id}/lock` — Cập nhật lock (thuộc phòng)
+    - `POST /admin/minihouse/rooms/{id}/unlock` — Mở khóa phòng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/rooms/emergency-lock/bulk:
+    post:
+      tags:
+      - Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+      operationId: postAdminMinihouseRoomsEmergencyLockBulk
+      summary: Khóa/gỡ khóa quyền mở qua ứng dụng cho nhiều phòng MiniHouse, trả kết quả từng phòng
+      description: |-
+        Khóa/gỡ khóa quyền mở qua ứng dụng cho nhiều phòng MiniHouse, trả kết quả từng phòng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                room_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  maxItems: 100
+                action:
+                  type: string
+                  enum:
+                  - lock
+                  - release
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 1000
+                  nullable: true
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+              required:
+              - room_ids
+              - action
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: integer
+                  message:
+                    type: string
+                  summary:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                      succeeded: {}
+                      failed:
+                        type: integer
+                  results: {}
+              example:
+                message: Đã xử lý /{->count()} phòng.
+                summary: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền khóa phòng khẩn cấp.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.rooms.emergency-lock.bulk
+  /admin/minihouse/rooms/{id}/emergency-lock:
+    post:
+      tags:
+      - Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+      operationId: postAdminMinihouseRoomsByIdEmergencyLock
+      summary: Tạo khóa khẩn cấp (thuộc phòng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  minLength: 5
+                  maxLength: 1000
+              required:
+              - reason
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  message:
+                    type: string
+              example:
+                message: Đã khóa quyền mở phòng qua ứng dụng.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.rooms.emergency-lock
+    delete:
+      tags:
+      - Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+      operationId: deleteAdminMinihouseRoomsByIdEmergencyLock
+      summary: Xóa khóa khẩn cấp (thuộc phòng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  message:
+                    type: string
+              example:
+                message: Đã gỡ khóa truy cập khẩn cấp.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.rooms.emergency-lock.release
+  /admin/minihouse/rooms/{id}/lock:
+    get:
+      tags:
+      - Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+      operationId: getAdminMinihouseRoomsByIdLock
+      summary: Danh sách lock (thuộc phòng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.rooms.lock.show
+    put:
+      tags:
+      - Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+      operationId: putAdminMinihouseRoomsByIdLock
+      summary: Cập nhật lock (thuộc phòng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lock_id:
+                  type: integer
+                  nullable: true
+                lock_id_checkout:
+                  type: integer
+                  nullable: true
+                unlock_both_locks:
+                  type: boolean
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Toà nhà của phòng này chưa cấu hình tài khoản TTLock (hoặc đang tắt).
+      x-route-name: api.admin.minihouse.rooms.lock.update
+  /admin/minihouse/rooms/{id}/unlock:
+    post:
+      tags:
+      - Minihouse Admin · Khóa khẩn cấp & mở khóa phòng
+      operationId: postAdminMinihouseRoomsByIdUnlock
+      summary: Mở khóa phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+              example:
+                success: true
+                message: Đã gửi lệnh mở khóa.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                success: false
+                message: Toà nhà của phòng này chưa cấu hình tài khoản TTLock.
+      x-route-name: api.admin.minihouse.rooms.unlock

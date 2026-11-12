@@ -1,0 +1,766 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Giá - Mẫu giá
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Giá - Mẫu giá** của API 365home-cms — 8 endpoint.
+
+    - `GET /admin/price-templates` — Đối tác đã tách bản riêng từ 1 mẫu hệ thống thì mẫu hệ thống đó bị ẩn khỏi danh sách (chỉ hiện
+    - `POST /admin/price-templates` — đối tác đó
+    - `GET /admin/price-templates/{id}` — Chi tiết mẫu giá
+    - `PUT /admin/price-templates/{id}` — Body như POST nhưng mọi field đều tuỳ chọn; có gửi 'slots' thì THAY TOÀN BỘ danh sách khung
+    - `PATCH /admin/price-templates/{id}` — Body như POST nhưng mọi field đều tuỳ chọn; có gửi 'slots' thì THAY TOÀN BỘ danh sách khung
+    - `DELETE /admin/price-templates/{id}` — Chỉ xoá được mẫu của chính đối tác (super_admin xoá được cả mẫu hệ thống)
+    - `POST /admin/price-templates/{id}/apply` — Thêm THẲNG khung giờ + giá của mẫu vào các phòng đã có (phòng theo khung giờ, styles=1)
+    - `POST /admin/price-templates/{id}/create-board` — TẠO BẢNG GIÁ (price_boards) từ mẫu cho 1 chi nhánh + các phòng đã chọn
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Giá - Mẫu giá
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/price-templates:
+    get:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: getAdminPriceTemplates
+      summary: Đối tác đã tách bản riêng từ 1 mẫu hệ thống thì mẫu hệ thống đó bị ẩn khỏi danh sách (chỉ hiện
+      description: |-
+        Query params:
+         - scope     : system (chỉ mẫu hệ thống) | mine (chỉ mẫu riêng) — bỏ trống = cả 2.
+         - search    : lọc theo tên.
+         - is_active : 1/0 — bỏ trống = chỉ mẫu đang bật.
+        Đối tác đã tách bản riêng từ 1 mẫu hệ thống thì mẫu hệ thống đó bị ẩn khỏi danh sách (chỉ hiện
+        bản riêng) — tránh 2 mẫu gần trùng nhau.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+        description: system (chỉ mẫu hệ thống) | mine (chỉ mẫu riêng) — bỏ trống = cả 2.
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo tên.
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 1/0 — bỏ trống = chỉ mẫu đang bật.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.price-templates.index
+    post:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: postAdminPriceTemplates
+      summary: đối tác đó
+      description: |-
+        Body:
+         - name (required), note, is_active (mặc định true), sort_order
+         - (chỉ super_admin) is_system=true → mẫu hệ thống (mọi đối tác thấy); partner_id → mẫu riêng của
+           đối tác đó. Đối tác thường: luôn là mẫu của chính mình, hai trường này bị bỏ qua.
+         - slots (required, ≥1): [{ timeslot_id (required), price, checkin (H:i), checkout (H:i),
+           over_night }] — thứ tự trong mảng = thứ tự hiển thị.
+        Mẫu thuộc đối tác của người gọi; super_admin không chọn đối tác → tạo mẫu hệ thống.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                note:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                is_system:
+                  type: boolean
+                  nullable: true
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                slots:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        description: Phải tồn tại trong `time_slots`.
+                      price:
+                        type: integer
+                        minimum: 0
+                        nullable: true
+                      checkin:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      checkout:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      over_night:
+                        type: boolean
+                        nullable: true
+                    required:
+                    - timeslot_id
+                  minItems: 1
+                  description: '[{ timeslot_id (required), price, checkin (H:i), checkout (H:i), over_night }] — thứ tự trong mảng = thứ tự hiển thị.'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.price-templates.store
+  /admin/price-templates/{id}:
+    get:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: getAdminPriceTemplatesById
+      summary: Chi tiết mẫu giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá mẫu.
+      x-route-name: api.admin.price-templates.show
+    put:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: putAdminPriceTemplatesById
+      summary: Body như POST nhưng mọi field đều tuỳ chọn; có gửi 'slots' thì THAY TOÀN BỘ danh sách khung
+      description: |-
+        Body như POST nhưng mọi field đều tuỳ chọn; có gửi 'slots' thì THAY TOÀN BỘ danh sách khung
+        giờ của mẫu, không gửi thì giữ nguyên.
+
+        Đối tác sửa mẫu hệ thống → tự tách bản riêng (xem docblock class), response có
+        forked_from_id = id mẫu gốc và data.id = id bản riêng — FE nên dùng id mới này từ đây.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                note:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                is_system:
+                  type: boolean
+                  nullable: true
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                slots:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        description: Phải tồn tại trong `time_slots`.
+                      price:
+                        type: integer
+                        minimum: 0
+                        nullable: true
+                      checkin:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      checkout:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      over_night:
+                        type: boolean
+                        nullable: true
+                    required:
+                    - timeslot_id
+                  minItems: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  forked_from_id:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản chưa thuộc đối tác nào — không thể sửa bảng giá mẫu.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá mẫu.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.price-templates.update
+    patch:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: patchAdminPriceTemplatesById
+      summary: Body như POST nhưng mọi field đều tuỳ chọn; có gửi 'slots' thì THAY TOÀN BỘ danh sách khung
+      description: |-
+        Body như POST nhưng mọi field đều tuỳ chọn; có gửi 'slots' thì THAY TOÀN BỘ danh sách khung
+        giờ của mẫu, không gửi thì giữ nguyên.
+
+        Đối tác sửa mẫu hệ thống → tự tách bản riêng (xem docblock class), response có
+        forked_from_id = id mẫu gốc và data.id = id bản riêng — FE nên dùng id mới này từ đây.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                note:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                is_system:
+                  type: boolean
+                  nullable: true
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                slots:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        description: Phải tồn tại trong `time_slots`.
+                      price:
+                        type: integer
+                        minimum: 0
+                        nullable: true
+                      checkin:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      checkout:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      over_night:
+                        type: boolean
+                        nullable: true
+                    required:
+                    - timeslot_id
+                  minItems: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  forked_from_id:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản chưa thuộc đối tác nào — không thể sửa bảng giá mẫu.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá mẫu.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.price-templates.update.patch
+    delete:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: deleteAdminPriceTemplatesById
+      summary: Chỉ xoá được mẫu của chính đối tác (super_admin xoá được cả mẫu hệ thống)
+      description: |-
+        Chỉ xoá được mẫu của chính đối tác (super_admin xoá được cả mẫu hệ thống). Phòng đã áp mẫu
+        không bị ảnh hưởng (giá đã copy sang room_time_slots).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá bảng giá mẫu.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bảng giá mẫu của hệ thống — không thể xoá.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá mẫu.
+      x-route-name: api.admin.price-templates.destroy
+  /admin/price-templates/{id}/apply:
+    post:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: postAdminPriceTemplatesByIdApply
+      summary: Thêm THẲNG khung giờ + giá của mẫu vào các phòng đã có (phòng theo khung giờ, styles=1)
+      description: |-
+        Thêm THẲNG khung giờ + giá của mẫu vào các phòng đã có (phòng theo khung giờ, styles=1) — cùng
+        cách khi chọn bảng giá mẫu lúc tạo phòng (POST /api/admin/products, price_template_id).
+        Body: room_ids (required, ≥1), timeslot_ids[] (tuỳ chọn: chỉ thêm các khung giờ này của mẫu, bỏ
+        trống = cả mẫu), mode: replace (mặc định) | merge.
+         - replace: phòng chỉ còn đúng các khung giờ của mẫu (khung cũ không có trong mẫu bị gỡ).
+         - merge  : chỉ thêm/cập nhật khung giờ có trong mẫu, giữ các khung khác.
+        Muốn đổi giá theo lịch/ngày hiệu lực thì dùng create-board (tạo bảng giá) thay vì apply.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                room_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                mode:
+                  type: string
+                  enum:
+                  - replace
+                  - merge
+                  nullable: true
+                timeslot_ids:
+                  type: array
+                  items:
+                    type: integer
+                  minItems: 1
+                  nullable: true
+                replace:
+                  description: phòng chỉ còn đúng các khung giờ của mẫu (khung cũ không có trong mẫu bị gỡ).
+                merge:
+                  description: chỉ thêm/cập nhật khung giờ có trong mẫu, giữ các khung khác.
+              required:
+              - room_ids
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: integer
+                  room_ids:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá mẫu.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chọn đối tác (header X-Partner-Id) để áp bảng giá mẫu cho phòng.
+      x-route-name: api.admin.price-templates.apply
+  /admin/price-templates/{id}/create-board:
+    post:
+      tags:
+      - Homestay Admin · Giá - Mẫu giá
+      operationId: postAdminPriceTemplatesByIdCreateBoard
+      summary: TẠO BẢNG GIÁ (price_boards) từ mẫu cho 1 chi nhánh + các phòng đã chọn
+      description: |-
+        TẠO BẢNG GIÁ (price_boards) từ mẫu cho 1 chi nhánh + các phòng đã chọn — cách "chọn trong bảng giá
+        mẫu" khi tạo bảng giá. Phòng nhận đúng khung giờ + giá của mẫu; giá phòng chỉ đổi theo hiệu lực
+        của bảng giá (bật/tắt, ngày bắt đầu/kết thúc), mẫu KHÔNG ghi thẳng xuống phòng.
+        Body:
+         - branch_id (required): chi nhánh áp dụng.
+         - product_ids (required, ≥1): phòng theo khung giờ (styles=1) thuộc chi nhánh.
+         - name (mặc định tên mẫu), note, start_date, end_date (Y-m-d), is_active (mặc định true).
+        Response 201: bảng giá vừa tạo (cùng cấu trúc GET /api/admin/price-boards/{id}).
+        Muốn chỉnh giá sau khi tạo thì sửa bảng giá đó (PUT /api/admin/price-boards/{id}); sửa mẫu về sau
+        KHÔNG làm đổi bảng giá đã tạo.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                branch_id:
+                  type: integer
+                  description: chi nhánh áp dụng.
+                product_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  description: phòng theo khung giờ (styles=1) thuộc chi nhánh.
+                name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                start_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                end_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                is_active:
+                  type: boolean
+                  nullable: true
+              required:
+              - branch_id
+              - product_ids
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: integer
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      branch_id:
+                        type: integer
+                      is_active:
+                        type: boolean
+                      rooms_count:
+                        type: integer
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bảng giá mẫu.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.price-templates.create-board

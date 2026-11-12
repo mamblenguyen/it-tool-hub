@@ -1,0 +1,210 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Dashboard - Lễ tân
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Dashboard - Lễ tân** của API 365home-cms — 2 endpoint.
+
+    - `GET /admin/dashboard/front-desk` — Lễ tân
+    - `GET /admin/dashboard/front-desk/{type}` — Danh sách CHI TIẾT khi bấm vào 1 thẻ LỄ TÂN
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Dashboard - Lễ tân
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/dashboard/front-desk:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Lễ tân
+      operationId: getAdminDashboardFrontDesk
+      summary: Lễ tân
+      description: |-
+        LỄ TÂN: Đã nhận / Đã trả (trong kỳ) + Có khách/Tổng số phòng + Cần dọn/Tổng số phòng (2 số
+        sau luôn là ảnh chụp tức thời, không đổi theo kỳ — xem docblock OverviewService::frontDesk()).
+
+        Query params:
+         - filter: today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year |
+                   last_year | custom (mặc định: today)
+         - start_date, end_date: bắt buộc khi filter=custom, định dạng yyyy-mm-dd
+         - categories: danh sách slug chi nhánh cách nhau bởi dấu phẩy — bỏ trống = tất cả chi
+                       nhánh user được phép xem
+         - branch_id: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'today | yesterday | 7d | 30d | 90d | this_month | last_month | this_year | last_year | custom (mặc định: today)'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: danh sách slug chi nhánh cách nhau bởi dấu phẩy — bỏ trống = tất cả chi nhánh user được phép xem
+      - name: branch_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: id chi nhánh (category gốc); chỉ dùng khi KHÔNG truyền 'categories'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /admin/dashboard/front-desk/{type}:
+    get:
+      tags:
+      - Homestay Admin · Dashboard - Lễ tân
+      operationId: getAdminDashboardFrontDeskByType
+      summary: Danh sách CHI TIẾT khi bấm vào 1 thẻ LỄ TÂN
+      description: |-
+        Danh sách CHI TIẾT khi bấm vào 1 thẻ LỄ TÂN — type: checked-in (Đã nhận) | checked-out (Đã
+        trả) | has-guest (Có khách) | overstay (Ở quá giờ). "Cần dọn" dùng GET /api/admin/products
+        ?front_desk_status=needs_cleaning. meta.total luôn bằng đúng số tương ứng ở GET front-desk
+        (cùng query, xem FrontDeskService) khi truyền cùng filter/categories/branch_id và không search.
+
+        Query params:
+         - filter, start_date, end_date: như GET front-desk — CHỈ có tác dụng với checked-in/
+           checked-out; has-guest/overstay luôn là ảnh chụp tức thời (meta.period = null)
+         - categories / branch_id: như GET front-desk
+         - search: mã đơn / tên khách / SĐT khách / tên phòng
+         - per_page (mặc định 20, tối đa 100), page
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: type
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mã đơn / tên khách / SĐT khách / tên phòng
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  meta:
+                    type: object
+                    properties:
+                      type: {}
+                      label: {}
+                      is_snapshot: {}
+                      period: {}
+                      generated_at: {}
+                      total: {}
+                      total_slots: {}
+                      current_page: {}
+                      per_page: {}
+                      last_page: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'

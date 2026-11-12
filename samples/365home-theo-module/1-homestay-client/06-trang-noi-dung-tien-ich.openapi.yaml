@@ -1,0 +1,333 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Trang nội dung & tiện ích
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Trang nội dung & tiện ích** của API 365home-cms — 5 endpoint.
+
+    - `POST /app-error-reports` — Tạo app error reports
+    - `POST /graphql` — Tạo graphql
+    - `GET /pages/{slug}` — Chi tiết trang nội dung
+    - `GET /v1/ask-user/{id}` — Chi tiết câu hỏi gửi khách
+    - `GET /v2/banks` — Danh sách ngân hàng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Trang nội dung & tiện ích
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /app-error-reports:
+    post:
+      tags:
+      - Homestay Client · Trang nội dung & tiện ích
+      operationId: postAppErrorReports
+      summary: Tạo app error reports
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                app:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    platform:
+                      type: string
+                      maxLength: 20
+                      nullable: true
+                    os_version:
+                      type: string
+                      maxLength: 50
+                      nullable: true
+                    version:
+                      type: string
+                      maxLength: 50
+                      nullable: true
+                    runtime_version:
+                      type: string
+                      maxLength: 50
+                      nullable: true
+                    update_id:
+                      type: string
+                      maxLength: 100
+                      nullable: true
+                    channel:
+                      type: string
+                      maxLength: 50
+                      nullable: true
+                user:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    id:
+                      type: string
+                      nullable: true
+                    role:
+                      type: string
+                      maxLength: 50
+                      nullable: true
+                reports:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      kind:
+                        type: string
+                        maxLength: 20
+                      area:
+                        type: string
+                        maxLength: 50
+                        nullable: true
+                      route:
+                        type: string
+                        nullable: true
+                      method:
+                        type: string
+                        maxLength: 10
+                        nullable: true
+                      endpoint:
+                        type: string
+                        nullable: true
+                      url:
+                        type: string
+                        nullable: true
+                      status:
+                        type: integer
+                        nullable: true
+                      message:
+                        type: string
+                        nullable: true
+                      detail:
+                        type: string
+                        nullable: true
+                      count:
+                        type: integer
+                        minimum: 1
+                        nullable: true
+                      first_at:
+                        type: string
+                        maxLength: 40
+                        nullable: true
+                      last_at:
+                        type: string
+                        maxLength: 40
+                        nullable: true
+                    required:
+                    - kind
+                  minItems: 1
+                  maxItems: 20
+              required:
+              - reports
+      security: []
+      responses:
+        '202':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+              example:
+                ok: true
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.app-error-reports.store
+  /graphql:
+    post:
+      tags:
+      - Homestay Client · Trang nội dung & tiện ích
+      operationId: postGraphql
+      summary: Tạo graphql
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query: {}
+                variables: {}
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message:
+                          type: string
+              example:
+                errors:
+                - message: PersistedQueryNotFound
+        '400':
+          description: Yêu cầu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                errors:
+                - message: Missing query.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: graphql
+  /pages/{slug}:
+    get:
+      tags:
+      - Homestay Client · Trang nội dung & tiện ích
+      operationId: getPagesBySlug
+      summary: Chi tiết trang nội dung
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Page not found.
+      x-route-name: api.pages.show
+  /v1/ask-user/{id}:
+    get:
+      tags:
+      - Homestay Client · Trang nội dung & tiện ích
+      operationId: getV1AskUserById
+      summary: Chi tiết câu hỏi gửi khách
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  title:
+                    type: string
+                  description: {}
+                  items: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.v1.ask-user.show
+  /v2/banks:
+    get:
+      tags:
+      - Homestay Client · Trang nội dung & tiện ích
+      operationId: getV2Banks
+      summary: Danh sách ngân hàng
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  banks: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v2.banks

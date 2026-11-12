@@ -1,0 +1,163 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Mua gói
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Mua gói** của API 365home-cms — 3 endpoint.
+
+    - `GET /public/minihouse-plans` — Danh sách gói Minihouse
+    - `POST /public/minihouse-purchase` — Tạo yêu cầu mua gói Minihouse
+    - `GET /public/minihouse-purchase/{token}` — Chi tiết yêu cầu mua gói Minihouse
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Mua gói
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /public/minihouse-plans:
+    get:
+      tags:
+      - Minihouse Client · Mua gói
+      operationId: getPublicMinihousePlans
+      summary: Danh sách gói Minihouse
+      description: '- Giới hạn tần suất theo cấu hình `public-api`.'
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      signup_trial_months:
+                        type: integer
+              example:
+                meta: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse-purchase.plans
+  /public/minihouse-purchase:
+    post:
+      tags:
+      - Minihouse Client · Mua gói
+      operationId: postPublicMinihousePurchase
+      summary: Tạo yêu cầu mua gói Minihouse
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding-register`.'
+      security: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data:
+                    type: object
+                    properties:
+                      purchase_token: {}
+              example:
+                data: {}
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chưa có gói MiniHouse đang bán. Vui lòng liên hệ 365 Home.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse-purchase.purchase
+  /public/minihouse-purchase/{token}:
+    get:
+      tags:
+      - Minihouse Client · Mua gói
+      operationId: getPublicMinihousePurchaseByToken
+      summary: Chi tiết yêu cầu mua gói Minihouse
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse-purchase.show

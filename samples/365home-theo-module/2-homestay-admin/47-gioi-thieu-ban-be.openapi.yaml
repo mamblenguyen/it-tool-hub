@@ -1,0 +1,279 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Giới thiệu bạn bè
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Giới thiệu bạn bè** của API 365home-cms — 4 endpoint.
+
+    - `GET /admin/games/referral/referrals` — Danh sách giới thiệu
+    - `POST /admin/games/referral/referrals/{id}/invalidate` — Vô hiệu hóa giới thiệu
+    - `GET /admin/games/referral/settings` — Xem cài đặt
+    - `PUT /admin/games/referral/settings` — Cập nhật cài đặt
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Giới thiệu bạn bè
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/games/referral/referrals:
+    get:
+      tags:
+      - Homestay Admin · Giới thiệu bạn bè
+      operationId: getAdminGamesReferralReferrals
+      summary: Danh sách giới thiệu
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - joined
+          - rewarded
+          - invalid
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.referral.referrals.index
+  /admin/games/referral/referrals/{id}/invalidate:
+    post:
+      tags:
+      - Homestay Admin · Giới thiệu bạn bè
+      operationId: postAdminGamesReferralReferralsByIdInvalidate
+      summary: Vô hiệu hóa giới thiệu
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 40
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.games.referral.referrals.invalidate
+  /admin/games/referral/settings:
+    get:
+      tags:
+      - Homestay Admin · Giới thiệu bạn bè
+      operationId: getAdminGamesReferralSettings
+      summary: Xem cài đặt
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.referral.settings.show
+    put:
+      tags:
+      - Homestay Admin · Giới thiệu bạn bè
+      operationId: putAdminGamesReferralSettings
+      summary: Cập nhật cài đặt
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                is_enabled:
+                  type: boolean
+                coupon_type:
+                  type: string
+                  enum:
+                  - fixed
+                  - percentage
+                coupon_value:
+                  type: number
+                  minimum: 1.0
+                min_order_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                max_discount:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                validity_days:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                monthly_limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                apply_days:
+                  type: integer
+                  minimum: 1
+                  maximum: 90
+                share_url_base:
+                  type: string
+                  format: uri
+                  maxLength: 255
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.games.referral.settings.update

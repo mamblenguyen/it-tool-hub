@@ -1,0 +1,397 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Tìm phòng - Phòng
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Tìm phòng - Phòng** của API 365home-cms — 7 endpoint.
+
+    - `GET /minihouse/public/rooms` — Query params
+    - `GET /minihouse/public/rooms/{id}` — Chi tiết phòng
+    - `GET /minihouse/public/rooms/{id}/reviews` — Danh sách đánh giá (thuộc phòng)
+    - `POST /minihouse/public/rooms/{id}/reviews` — Tạo đánh giá (thuộc phòng)
+    - `DELETE /minihouse/public/rooms/{id}/reviews` — Xóa đánh giá (thuộc phòng)
+    - `GET /v1/minihouse/rooms` — Query
+    - `GET /v1/minihouse/rooms/nearby` — Phòng trống gần vị trí khách, gần nhất trước
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Tìm phòng - Phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /minihouse/public/rooms:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Phòng
+      operationId: getMinihousePublicRooms
+      summary: Query params
+      description: |-
+        Query params: zone_id, building_id, min_price, max_price, min_area, max_area,
+                      amenity_ids[] (VD amenity_ids[]=1&amenity_ids[]=2 — phòng phải có ĐỦ mọi tiện ích),
+                      search (mã phòng/tên hoặc địa chỉ toà nhà), sort (price_asc|price_desc|area_asc|area_desc,
+                      mặc định price_asc), per_page (mặc định 12)
+
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: building_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: zone_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: min_price
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: max_price
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: min_area
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: max_area
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: amenity_ids
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.rooms.index
+  /minihouse/public/rooms/{id}:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Phòng
+      operationId: getMinihousePublicRoomsById
+      summary: Chi tiết phòng
+      description: '- Giới hạn 60 request / 1 phút.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      code: {}
+                      area: {}
+                      price: {}
+                      floor: {}
+                      note: {}
+                      photos: {}
+                      building:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            type: string
+                          address: {}
+                          province: {}
+                          ward: {}
+                          zone:
+                            type: integer
+                      amenities:
+                        type: integer
+                      tour_url:
+                        type: integer
+              example:
+                data:
+                  building: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng, hoặc phòng đã được cho thuê.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.rooms.show
+  /minihouse/public/rooms/{id}/reviews:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Phòng
+      operationId: getMinihousePublicRoomsByIdReviews
+      summary: Danh sách đánh giá (thuộc phòng)
+      description: '- Giới hạn 60 request / 1 phút.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.rooms.reviews.index
+      x-source: chưa đọc được mã controller
+    post:
+      tags:
+      - Minihouse Client · Tìm phòng - Phòng
+      operationId: postMinihousePublicRoomsByIdReviews
+      summary: Tạo đánh giá (thuộc phòng)
+      description: |-
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.rooms.reviews.store
+      x-source: chưa đọc được mã controller
+    delete:
+      tags:
+      - Minihouse Client · Tìm phòng - Phòng
+      operationId: deleteMinihousePublicRoomsByIdReviews
+      summary: Xóa đánh giá (thuộc phòng)
+      description: |-
+        - Cần đăng nhập (Bearer token Sanctum).
+        - Giới hạn 60 request / 1 phút.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.rooms.reviews.destroy
+      x-source: chưa đọc được mã controller
+  /v1/minihouse/rooms:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Phòng
+      operationId: getV1MinihouseRooms
+      summary: Query
+      description: |-
+        Query: q, building_id, province_id|province, lat+lng (+radius km, mặc định 10), min_price,
+               max_price, min_area, max_area, amenity_ids[], sort (distance|latest|price_asc|
+               price_desc|area_asc|area_desc — mặc định distance khi có lat/lng, ngược lại latest),
+               page, per_page (mặc định 12, tối đa 100)
+
+        - Giới hạn tần suất theo cấu hình `public-api`.
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.minihouse.rooms.index
+  /v1/minihouse/rooms/nearby:
+    get:
+      tags:
+      - Minihouse Client · Tìm phòng - Phòng
+      operationId: getV1MinihouseRoomsNearby
+      summary: Phòng trống gần vị trí khách, gần nhất trước
+      description: |-
+        Phòng trống gần vị trí khách, gần nhất trước. Không gửi lat/lng → phòng trống cùng tỉnh
+        (province_id/province hoặc tỉnh của tài khoản), không xác định được tỉnh → data rỗng.
+
+        - Giới hạn tần suất theo cấu hình `public-api`.
+      parameters:
+      - name: lat
+        in: query
+        required: false
+        schema:
+          type: number
+          nullable: true
+        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+      - name: lng
+        in: query
+        required: false
+        schema:
+          type: number
+          nullable: true
+        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+      - name: radius
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0.1
+          maximum: 100.0
+          nullable: true
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          nullable: true
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.v1.minihouse.rooms.nearby

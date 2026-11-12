@@ -1,0 +1,417 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Thông báo đẩy
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Thông báo đẩy** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/push-notification` — Query
+    - `POST /admin/push-notification` — Body
+    - `GET /admin/push-notification/{id}` — Chi tiết thông báo đẩy
+    - `PUT /admin/push-notification/{id}` — Chỉ sửa được khi thông báo CHƯA gửi (đang lên lịch chờ)
+    - `POST /admin/push-notification/{id}/resend` — Gửi lại 1 thông báo (đã gửi hoặc đang chờ)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Thông báo đẩy
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/push-notification:
+    get:
+      tags:
+      - Homestay Admin · Thông báo đẩy
+      operationId: getAdminPushNotification
+      summary: Query
+      description: |-
+        Query: search (theo tiêu đề), sent_for (all|users), status (pending|sent), per_page.
+        Chỉ trả về thông báo admin tự tạo (created_by khác null) — bỏ qua thông báo hệ thống tự
+        động gửi cho khách (booking, checkin_reminder, checkout_warning, membership_auto_coupon...
+        xem App\Services\NotificationFcmService) vì các thông báo đó không gán created_by.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sent_for
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.push-notification.index
+    post:
+      tags:
+      - Homestay Admin · Thông báo đẩy
+      operationId: postAdminPushNotification
+      summary: Body
+      description: |-
+        Body: title, body, sent_for (all|users), customer_ids[] (bắt buộc nếu sent_for=users),
+        scheduled_at (tuỳ chọn — để trống hoặc quá khứ = gửi ngay), url (tuỳ chọn — đường dẫn/deep-link
+        app mở khi khách bấm vào thông báo, xem NotificationFcmResource của CMS để cùng convention).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                body:
+                  type: string
+                  maxLength: 1000
+                sent_for:
+                  type: string
+                  enum:
+                  - all
+                  - users
+                customer_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                scheduled_at:
+                  type: string
+                  format: date
+                  nullable: true
+                url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+              required:
+              - title
+              - body
+              - sent_for
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.push-notification.store
+  /admin/push-notification/{id}:
+    get:
+      tags:
+      - Homestay Admin · Thông báo đẩy
+      operationId: getAdminPushNotificationById
+      summary: Chi tiết thông báo đẩy
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy thông báo.
+      x-route-name: api.admin.push-notification.show
+    put:
+      tags:
+      - Homestay Admin · Thông báo đẩy
+      operationId: putAdminPushNotificationById
+      summary: Chỉ sửa được khi thông báo CHƯA gửi (đang lên lịch chờ)
+      description: |-
+        Chỉ sửa được khi thông báo CHƯA gửi (đang lên lịch chờ). Body giống store(); nếu bỏ trống/
+        lùi scheduled_at về quá khứ thì gửi ngay luôn khi lưu.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                body:
+                  type: string
+                  maxLength: 1000
+                sent_for:
+                  type: string
+                  enum:
+                  - all
+                  - users
+                customer_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                scheduled_at:
+                  type: string
+                  format: date
+                  nullable: true
+                url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+              required:
+              - title
+              - body
+              - sent_for
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy thông báo.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Thông báo đã được gửi, không thể chỉnh sửa. Hãy dùng chức năng gửi lại.
+      x-route-name: api.admin.push-notification.update
+  /admin/push-notification/{id}/resend:
+    post:
+      tags:
+      - Homestay Admin · Thông báo đẩy
+      operationId: postAdminPushNotificationByIdResend
+      summary: Gửi lại 1 thông báo (đã gửi hoặc đang chờ)
+      description: |-
+        Gửi lại 1 thông báo (đã gửi hoặc đang chờ) — tạo BẢN GHI MỚI, giữ nguyên lịch sử bản gốc.
+        Body (tất cả tuỳ chọn, bỏ trống = giữ nguyên như bản gốc): title, body, sent_for,
+        customer_ids[], scheduled_at, url.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                body:
+                  type: string
+                  maxLength: 1000
+                sent_for:
+                  type: string
+                  enum:
+                  - all
+                  - users
+                customer_ids:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                scheduled_at:
+                  type: string
+                  format: date
+                  nullable: true
+                url:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy thông báo.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không xác định được danh sách người nhận cũ, vui lòng chọn customer_ids.
+      x-route-name: api.admin.push-notification.resend

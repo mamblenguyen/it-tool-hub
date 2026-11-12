@@ -1,0 +1,115 @@
+# =====================================================================================
+# BỘ MẪU PHIÊN BẢN · BƯỚC 5/5 — NHIỀU MODULE TRONG MỘT FILE, MỖI MODULE MỘT VERSION
+# -------------------------------------------------------------------------------------
+# Thứ tự ưu tiên khi chọn version cho một endpoint:
+#   1. x-version của chính endpoint
+#   2. x-version của tag (module) khai báo ở mục `tags:` đầu file
+#   3. info.version của file
+#
+# Kết quả mong đợi khi import sau bước 4:
+#   • Module "Đối tác" (tag có x-version 1.3.0):
+#       - MỚI      PATCH /demo/partners/{partner}  → v1.3.0
+#       - CẬP NHẬT GET   /demo/partners            → v1.4.0 (x-version riêng của endpoint), thêm query `status`
+#   • Module "Thanh toán" chưa có → tạo module mới (tag có x-version 2.0.0):
+#       - MỚI      GET  /demo/payments, POST /demo/payments → v2.0.0
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: Mẫu phiên bản — nhiều module
+  version: 1.0.0                     # ← chỉ dùng khi tag và endpoint đều không có x-version
+servers:
+  - url: https://api.example.com
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+security:
+  - bearerAuth: []
+tags:
+  - name: Mẫu phiên bản · Đối tác
+    x-version: 1.3.0                 # ← version của module Đối tác trong file này
+  - name: Mẫu phiên bản · Thanh toán
+    x-version: 2.0.0                 # ← version của module Thanh toán
+    description: Thanh toán (file mẫu)
+paths:
+  /demo/partners:
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoListPartners
+      summary: Danh sách đối tác
+      x-version: 1.4.0               # ← ghi đè version cho riêng endpoint này
+      parameters:
+        - { name: page, in: query, schema: { type: integer, example: 1 }, description: Trang (bắt đầu từ 1) }
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved] }, description: Lọc theo trạng thái }
+      responses:
+        "200":
+          description: Danh sách đối tác
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        status: { type: string, enum: [pending, approved] }
+                        review_exempt: { type: boolean, description: "true = hồ sơ không cần bước duyệt" }
+              example:
+                data: [{ id: 1, name: "Homestay Hoa Mai", status: approved, review_exempt: true }]
+  /demo/partners/{partner}:
+    patch:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoUpdatePartner
+      summary: Cập nhật một phần thông tin đối tác
+      parameters:
+        - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                contact: { type: object, properties: { phone: { type: string }, email: { type: string } } }
+            example: { name: "Homestay Hoa Mai 2" }
+      responses:
+        "200": { description: Đã cập nhật }
+  /demo/payments:
+    get:
+      tags: [Mẫu phiên bản · Thanh toán]
+      operationId: demoListPayments
+      summary: Danh sách thanh toán
+      responses:
+        "200":
+          description: Danh sách thanh toán
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, properties: { id: { type: integer }, amount: { type: integer }, status: { type: string, enum: [pending, paid, failed] } } }
+              example: [{ id: 100, amount: 500000, status: paid }]
+    post:
+      tags: [Mẫu phiên bản · Thanh toán]
+      operationId: demoCreatePayment
+      summary: Tạo thanh toán
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, method]
+              properties:
+                amount: { type: integer, description: Số tiền (VND) }
+                method: { type: string, enum: [vnpay, momo, bank_transfer] }
+            example: { amount: 500000, method: vnpay }
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: integer }, pay_url: { type: string } } }
+              example: { id: 100, pay_url: "https://pay.example.com/abc" }

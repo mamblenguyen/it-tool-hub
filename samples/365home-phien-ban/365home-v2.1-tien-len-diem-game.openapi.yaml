@@ -1,0 +1,3606 @@
+# =====================================================================================
+# 365 HOME API · v2.1.0 — THÊM MINI GAME TIẾN LÊN MIỀN NAM & ĐIỂM GAME (06/11/2026)
+# -------------------------------------------------------------------------------------
+# Import SAU v1 (toàn bộ API) và v2 (đối tác, hợp đồng), cách "Thêm mới và cập nhật endpoint trùng".
+# Kết quả mong đợi: 38 endpoint MỚI, phiên bản v2.1.0, không tạo module mới:
+#   • 25 endpoint khách (/games/..., /broadcasting/auth) → module "CLIENT · 13 Mini game, điểm danh & giới thiệu"
+#   • 13 endpoint quản trị (/admin/games/...)             → module "ADMIN · 13 Mini game, điểm danh & giới thiệu"
+# Trên docs: dropdown "Latest · v2.1.0"; ở Latest 38 endpoint có nhãn MỚI v2.1.0, module 13 ghi "25 mới" / "13 mới";
+# ở Version 1 (và khi xem đúng v2.0.0) các endpoint này chưa có (bị ẩn).
+# Vì sao 2.1.0: chỉ THÊM API, không phá API cũ → tăng MINOR (Semantic Versioning). Phá vỡ mới tăng MAJOR.
+# Quy tắc đã áp dụng cho file: version 2.1.0 (lớn hơn v2.0.0), tag = đúng tên module 13 đã có,
+# tiêu đề có tiền tố "Tiến lên — " / "Điểm game — " để phân biệt với các mini game khác trong module.
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: 365 HOME API — Mini game Tiến lên miền Nam & điểm game
+  version: 2.1.0
+  description: |-
+    Toàn bộ API của mini game **Tiến lên miền Nam** (thêm ngày **06/11/2026**):
+
+    1. **Chơi với máy** — khách + 1–3 bot.
+    2. **Phòng nhiều người** — mời bằng mã phòng hoặc ghép nhanh phòng công khai; chủ phòng có thể mời bot vào ghế trống.
+    3. **Điểm game** — thắng ván được điểm theo hạng, đổi điểm lấy voucher.
+    4. **Quản trị** (Super Admin) — cài đặt, xem ván / phòng, thống kê, danh mục quà, cộng / trừ điểm.
+
+    ---
+
+    ## 1. Xác thực
+
+    | Loại | Cách lấy token | Dùng cho |
+    |---|---|---|
+    | `clientAuth` | `POST /auth/login` (SĐT + mật khẩu) hoặc `POST /auth/verify-otp` | Mọi endpoint `/games/...` và `/broadcasting/auth` |
+    | `superAdminAuth` | `POST /admin/login` (email + mật khẩu) của tài khoản super_admin | Mọi endpoint `/admin/games/tien-len/...`, `/admin/games/points/...` |
+
+    Gửi header `Authorization: Bearer {token}` và `Accept: application/json`.
+
+    - Không có token / token sai / token admin gọi API khách: `401 {"message": "Unauthenticated."}`.
+    - Tài khoản khách bị vô hiệu hoá: `403`.
+    - Token khách gọi API admin: `403 {"message": "Unauthorized."}`. Admin không phải Super Admin: `403`.
+
+    ## 2. Mã hoá lá bài
+
+    Mỗi lá là một số nguyên `id` từ **0 đến 51**: `id = rank × 4 + suit`.
+    So 2 lá chỉ cần so `id`: giá trị trước, chất sau.
+
+    | rank | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+    |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+    | Giá trị | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | J | Q | K | A | 2 (heo) |
+
+    | suit | 0 | 1 | 2 | 3 |
+    |---|---|---|---|---|
+    | Chất | ♠ Bích (`S`) | ♣ Chuồn (`C`) | ♦ Rô (`D`) | ♥ Cơ (`H`) |
+
+    - Response trả lá dạng `{"id": 51, "code": "2H"}`. `code` = giá trị + chất, ví dụ `3S`, `10H`, `QD`.
+    - Request (đánh bài) chỉ gửi mảng `id`.
+    - Ví dụ: 3♠ = 0, 3♥ = 3, 10♥ = 31, A♥ = 47, 2♠ = 48, 2♥ = 51.
+
+    ## 3. Luật chơi BE đang áp dụng
+
+    **Bộ bài hợp lệ**
+
+    | Bộ | Định nghĩa | So sánh |
+    |---|---|---|
+    | `single` — Rác | 1 lá | Theo id lá |
+    | `pair` — Đôi | 2 lá cùng giá trị | Theo lá cao nhất |
+    | `triple` — Sám | 3 lá cùng giá trị | Theo giá trị |
+    | `straight` — Sảnh | ≥ 3 lá liên tiếp, không có heo. Q-K-A hợp lệ; K-A-2, A-2-3 không hợp lệ | Cùng số lá; so lá cao nhất |
+    | `pair_seq` — Đôi thông | ≥ 3 đôi liên tiếp, không có heo. `length` = số đôi | Cùng số đôi; so lá cao nhất |
+    | `four` — Tứ quý | 4 lá cùng giá trị | Theo giá trị |
+
+    Chặn thường phải **cùng loại, cùng độ dài và lớn hơn**.
+
+    **Chặt (hàng chặt đánh lên bộ khác loại)**
+
+    | Hàng | Chặt được |
+    |---|---|
+    | 3 đôi thông | 1 heo; 3 đôi thông nhỏ hơn |
+    | Tứ quý | 1 heo, đôi heo, 3 đôi thông; tứ quý nhỏ hơn |
+    | 4 đôi thông trở lên | 1 heo, đôi heo, 3 đôi thông, tứ quý, đôi thông ngắn hơn; cùng độ dài thì lớn hơn |
+
+    - Sám heo không có gì chặt được.
+    - **Chặt chồng:** tiền chặt cộng dồn, người bị chặt **cuối cùng** chịu hết, chốt khi hết vòng.
+    - Giá trị bộ bị chặt: heo đen 1, heo đỏ 2, tứ quý 4, n đôi thông = 3 × (n − 2).
+    - **Chặt ngoài lượt** (kể cả đã bỏ lượt): **chỉ bằng 4 đôi thông trở lên**, khi bộ trên bàn là heo hoặc hàng chặt. Tứ quý **không** được chặt ngoài lượt.
+      - Ván với máy: BE dừng lại hỏi khách (`state.interrupt = true`).
+      - Ván phòng: BE **không** dừng hỏi, vì dừng hỏi sẽ lộ cho cả bàn biết ghế đó cầm 4 đôi thông. Khách thấy `state.can_chop_out_of_turn = true` và tự gửi `play`; ai gửi trước người kế tiếp đánh thì chặt được.
+
+    **Chia bài và đi trước**
+
+    - Mỗi người 13 lá. Bàn 2–3 người thì phần còn lại úp, không dùng.
+    - **Ván đầu:** người cầm lá nhỏ nhất bàn đi trước (bàn 4 người là 3♠), và bộ đầu tiên **phải chứa** lá đó (`must_include`).
+    - **Ván nối tiếp:** cùng thành phần bàn (cùng người / bot, cùng thứ tự ghế), ván trước kết thúc bình thường trong **120 phút** ⇒ người về nhất ván trước đi trước, tự do.
+    - Thứ tự đánh: ghế 0 → 1 → 2 → 3 → 0… (app vẽ ngược chiều kim đồng hồ).
+
+    **Vòng đánh**
+
+    - Người mở vòng đánh bộ bất kỳ và **không được bỏ lượt**.
+    - Đã bỏ lượt thì mất quyền tới hết vòng (trừ chặt ngoài lượt).
+    - Mọi người khác bỏ hết ⇒ người đánh cuối mở vòng mới. Người đó vừa hết bài thì người kế tiếp còn bài được mở (**hưởng sái**).
+
+    **Tới trắng** (thắng ngay lúc chia, không tính đồng màu)
+
+    Theo thứ tự ưu tiên: sảnh rồng (3→A) > tứ quý heo > 5 đôi thông > 6 đôi. Nhiều người cùng tới trắng: loại mạnh hơn thắng; cùng loại thì người gần lượt đi trước hơn thắng.
+
+    **Kết thúc ván**
+
+    - Ván kết thúc khi còn ≤ 1 người cầm bài. Hạng = thứ tự hết bài.
+    - **Cóng:** lúc có người về nhất mà ai đó chưa đánh được lá nào ⇒ người đó cóng, xếp bét, đền người về nhất.
+    - **Thối:** người bét còn heo / hàng chặt trên tay ⇒ đền người về ngay trên mình. Có người cóng thì người còn bài không bị thối.
+
+    **Điểm ván** (`score`) chỉ để hiển thị, không ảnh hưởng điểm thưởng:
+
+    - Điểm theo hạng: 2 người `[+1, −1]`; 3 người `[+1, 0, −1]`; 4 người `[+2, +1, −1, −2]`.
+    - Cộng / trừ thêm tiền chặt và thối.
+    - Cóng: đền người nhất thêm 2 + phần thối.
+    - Tới trắng: mỗi người còn lại −2.
+
+    ## 4. Điểm thưởng (điểm game)
+
+    - Mỗi **người thật** nhận điểm theo hạng của mình, cấu hình ở `GET /admin/games/tien-len/settings` (`points_first`, `points_second`, `points_third`, `points_last`), cộng `chop_bonus_points` × số lần chính người đó chặt.
+    - Hạng theo số người: bàn 2 người chỉ có nhất / bét; 3 người có nhất / nhì / bét.
+    - **0 điểm** khi: cóng; bỏ ván (ván với máy); rời bàn (ván phòng); đang bị bot đánh thay lúc hết ván; ván bị huỷ.
+    - Trần điểm Tiến lên mỗi ngày theo từng khách: `daily_points_cap` (0 = không giới hạn). Chạm trần thì nhận phần còn lại và `daily_cap_reached = true`.
+    - Điểm **không nạp được, không chuyển được**, thua không bị trừ.
+    - Đổi điểm lấy voucher: `POST /games/points/rewards/{id}/redeem`. Voucher là mã cá nhân, `source = "game_points"`, nằm trong `GET /coupons/mine`.
+
+    ## 5. Ván chơi: seq, event_no, quá giờ
+
+    - **`seq`** — phiên bản trạng thái ván. Mỗi `play` / `pass` phải gửi `seq` đang hiển thị. Lệch (bấm trùng, người khác vừa đánh) ⇒ `409` kèm trạng thái mới nhất.
+    - **`events`** — chuỗi sự kiện theo thứ tự (khách + các bot sau đó), mỗi sự kiện có `event_no` tăng dần trong ván. App chạy hiệu ứng lần lượt rồi vẽ `state`. Danh sách loại sự kiện xem schema `Event`.
+    - **Quá giờ lượt** (`turn_seconds`, mặc định 20 giây, cộng 5 giây du di):
+      - Request kế tiếp của **bất kỳ** người chơi nào trong ván tự xử lý lượt đó: bỏ lượt, hoặc đánh lá nhỏ nhất nếu đang mở vòng. Lệnh chạy mỗi phút ở server cũng xử lý nếu không ai gọi.
+      - Gửi `play` / `pass` sau khi đã quá giờ ⇒ `409`.
+      - Ván phòng: quá giờ **2 lần liền** ⇒ bot đánh thay (`players[].is_auto = true`) cho tới khi người đó gọi lại bất kỳ API xem ván / phòng.
+    - Ván với máy bỏ không quá **30 phút** ⇒ xử thua, 0 điểm.
+
+    ## 6. Phòng nhiều người: đồng bộ giữa các máy
+
+    1. Nghe kênh Reverb **`private-tien-len.room.{room_id}`**, sự kiện **`updated`**. Xác thực kênh bằng `POST /broadcasting/auth` với token khách. Sự kiện **chỉ báo hiệu** (schema `RoomUpdatedBroadcast`), không chứa bài của ai.
+    2. Nhận được (hoặc định kỳ 1–2 giây nếu không có websocket) thì gọi `GET /games/tien-len/rooms/{id}?after={event_no cuối đã chạy}` để lấy trạng thái riêng của mình + các sự kiện mới.
+    3. Khi `match.id` khác ván đang hiển thị (ván mới bắt đầu) ⇒ gọi lại với `after=0`.
+    4. Gọi `GET /games/tien-len/rooms/{id}` cũng là báo "tôi còn ở đây": ở phòng chờ, ai im lặng quá **90 giây** bị bỏ ghế; `online` = có hỏi thăm trong **20 giây**. Phòng chờ không ai hỏi thăm **15 phút** ⇒ đóng.
+
+    ## 7. Giới hạn tần suất
+
+    | Nhóm | Giới hạn |
+    |---|---|
+    | `/games/tien-len/*` | 240 request / phút / khách (bộ đếm riêng) |
+    | Chia ván với máy, tạo phòng, bắt đầu ván phòng | thêm 30 / phút |
+    | `/games/points`, `/games/points/rewards` | 60 / phút (bộ đếm chung với các API khách khác cũng giới hạn 60 / phút) |
+    | Đổi quà | thêm 10 / phút |
+
+    Vượt giới hạn ⇒ `429 {"message": "Too Many Attempts."}`.
+
+    ## 8. Định dạng lỗi
+
+    | HTTP | Khi nào | Body |
+    |---|---|---|
+    | `401` | Chưa đăng nhập / sai loại token | `{"message": "Unauthenticated."}` |
+    | `403` | Tài khoản khách bị vô hiệu hoá; không đủ quyền admin | `{"message": "…"}` |
+    | `404` | Không tìm thấy / không phải người chơi của ván / không ở trong phòng | `{"message": "…"}` |
+    | `409` | `seq` lệch hoặc đã quá giờ lượt | `{"success": false, "message": "…", "data": {"state": …, "events": […]}}` |
+    | `422` | Sai luật / không hợp lệ về nghiệp vụ | `{"success": false, "message": "…"}` |
+    | `422` | Sai dữ liệu đầu vào (Laravel validation) hoặc lỗi đổi điểm | `{"message": "…", "errors": {"field": ["…"]}}` |
+    | `429` | Quá nhiều request | `{"message": "Too Many Attempts."}` |
+servers:
+- url: https://365home.vn/api
+  description: Production (tiền tố /api)
+- url: https://365home-cms.test/api
+  description: Local (Laravel Herd)
+tags:
+- name: 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+  description: 'CLIENT — Mini game, điểm danh & giới thiệu (Khách hàng).'
+- name: 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+  description: 'ADMIN — Mini game, điểm danh & giới thiệu (Khách hàng).'
+paths:
+  /games/tien-len:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenOverview
+      summary: '[CLIENT] Tổng quan Tiến lên'
+      description: |-
+        ### Mục đích
+        Lấy thông tin để vẽ sảnh game.
+
+        ### Endpoint
+        `GET /games/tien-len`
+
+        ### Mô tả nghiệp vụ
+        Trả về:
+        - Game đang bật hay tắt, giây mỗi lượt.
+        - Điểm thưởng theo hạng và thưởng mỗi lần chặt, trần điểm / ngày, điểm Tiến lên đã nhận hôm nay, số dư điểm game.
+        - `current_match_id`: ván **với máy** đang dở (để hiện nút "Chơi tiếp").
+        - `current_room_id`: phòng khách đang ở (đang chờ hoặc đang chơi), để đưa khách vào lại phòng khi mở app.
+
+        Khi `is_enabled = false`, mọi thao tác chia ván / tạo phòng / vào phòng trả `422 "Mini game Tiến lên đang tạm đóng."`.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập, tài khoản đang hoạt động.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `429`.
+      security:
+      - clientAuth: []
+      responses:
+        '200':
+          description: Tổng quan.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Overview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenMatchHistory
+      summary: '[CLIENT] Tiến lên — Lịch sử ván của khách'
+      description: |-
+        ### Mục đích
+        Danh sách các ván đã kết thúc mà khách là người chơi, gồm cả ván với máy và ván phòng. Mới nhất trước, 20 ván / trang.
+
+        ### Endpoint
+        `GET /games/tien-len/matches?mode=&page=`
+
+        ### Mô tả nghiệp vụ
+        - Không gồm ván đang chơi.
+        - `player_status`: `finished` ở trong bàn tới hết ván (kể cả ván với máy bị bỏ — xem `status = abandoned`); `left` rời bàn giữa ván phòng; `auto` đang bị bot đánh thay lúc hết ván.
+        - `rank` / `score` / `reward_points` là của **chính khách**.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập.
+
+        ### Dữ liệu đầu vào
+        - `mode` (tuỳ chọn): `bot` chỉ ván với máy, `room` chỉ ván phòng.
+        - `page` (tuỳ chọn): số trang.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `422` (mode sai), `429`.
+      security:
+      - clientAuth: []
+      parameters:
+      - name: mode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [bot, room]
+        description: Lọc theo chế độ.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        description: Trang (20 ván / trang).
+      responses:
+        '200':
+          description: Lịch sử ván.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MatchHistoryItem'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenBotMatch
+      summary: '[CLIENT] Tiến lên — Chia ván mới với máy'
+      description: |-
+        ### Mục đích
+        Bắt đầu một ván với 1–3 bot. Khách luôn ngồi **ghế 0**.
+
+        ### Endpoint
+        `POST /games/tien-len/matches`
+
+        ### Mô tả nghiệp vụ
+        - Khách đang có ván với máy chưa xong ⇒ ván đó bị **xử thua** (bét, 0 điểm, `status = abandoned`) rồi mới chia ván mới. Mục đích: không cho thoát ván bài xấu để chia lại.
+        - Không ảnh hưởng phòng nhiều người khách đang ở.
+        - Ván đầu / ván nối tiếp: xem mục 3 ở phần giới thiệu. Ván nối tiếp tính theo ván với máy trước đó của khách, cùng số bot.
+        - Bot đi trước ⇒ `events` đã gồm các nước của bot cho tới lượt khách.
+        - Ai đó tới trắng ⇒ ván kết thúc ngay, `state.status = finished`, `state.result` có kết quả.
+        - Bot tên `Máy 1`, `Máy 2`, `Máy 3`; ghế 0 tên là `fullname` của khách.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập. Giới hạn thêm 30 lần / phút.
+
+        ### Dữ liệu đầu vào
+        `bots` (bắt buộc): số bot, 1 đến 3. Bàn = bots + 1 người.
+
+        ### Kết quả
+        `201` trả `state` (góc nhìn ghế 0) và `events` (bắt đầu bằng sự kiện `deal`).
+
+        ### Lỗi
+        - `422 {"success": false, "message": "Mini game Tiến lên đang tạm đóng."}`
+        - `422` validation khi `bots` sai.
+      security:
+      - clientAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bots]
+              properties:
+                bots:
+                  type: integer
+                  minimum: 1
+                  maximum: 3
+                  example: 3
+      responses:
+        '201':
+          $ref: '#/components/responses/MatchAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches/current:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenCurrentBotMatch
+      summary: '[CLIENT] Tiến lên — Ván với máy đang dở'
+      description: |-
+        ### Mục đích
+        Lấy ván **với máy** đang dở để chơi tiếp (mở lại app).
+
+        ### Endpoint
+        `GET /games/tien-len/matches/current`
+
+        ### Mô tả nghiệp vụ
+        - Không có ván dở ⇒ `{"data": null}`.
+        - Có ván dở ⇒ cùng response với `GET /games/tien-len/matches/{id}`: quá giờ thì BE tự xử lý lượt trước, `events` là các sự kiện vừa phát sinh do xử lý quá giờ.
+        - Ván phòng không trả ở đây; dùng `GET /games/tien-len/rooms/current`.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `429`.
+      security:
+      - clientAuth: []
+      responses:
+        '200':
+          description: 'Ván đang dở (`data.state`, `data.events`) hoặc `{"data": null}`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - $ref: '#/components/schemas/MatchActionData'
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches/{id}:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenMatch
+      summary: '[CLIENT] Tiến lên — Trạng thái ván'
+      description: |-
+        ### Mục đích
+        Xem trạng thái ván theo góc nhìn khách: bài của mình, số lá của người khác, bộ trên bàn, ai đang phải đi…
+
+        ### Endpoint
+        `GET /games/tien-len/matches/{id}`
+
+        ### Mô tả nghiệp vụ
+        Trước khi trả, BE xử lý 2 việc:
+        - Người đang phải đi đã quá giờ ⇒ tự xử lý các lượt đã trôi qua. `events` trả các sự kiện vừa phát sinh, mỗi sự kiện có `auto = true`.
+        - Ván phòng: khách đang bị bot đánh thay ⇒ khách tự chơi tiếp, sinh sự kiện `back`.
+
+        Không có gì cần xử lý ⇒ `events = []`.
+
+        Dùng được cho ván đã kết thúc: `state.result` có kết quả và bài lật của mọi người.
+
+        Để chạy lại hiệu ứng các nước người khác vừa đi, dùng `GET /games/tien-len/matches/{id}/events?after=` hoặc `GET /games/tien-len/rooms/{id}?after=`.
+
+        ### Tài khoản và phân quyền
+        Khách là người chơi của ván: chủ ván với máy, hoặc có ghế trong ván phòng (kể cả đã rời). Người khác nhận `404`.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `429`.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/MatchId'
+      responses:
+        '200':
+          $ref: '#/components/responses/MatchAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/MatchNotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches/{id}/events:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenMatchEvents
+      summary: '[CLIENT] Tiến lên — Sự kiện của ván sau một mốc'
+      description: |-
+        ### Mục đích
+        Lấy các sự kiện có `event_no > after` để chạy lại hiệu ứng: mở lại app giữa ván, hoặc nhận biết nước đi của người khác trong phòng.
+
+        ### Endpoint
+        `GET /games/tien-len/matches/{id}/events?after=`
+
+        ### Mô tả nghiệp vụ
+        - Trước khi trả, BE xử lý quá giờ / người quay lại như `GET /games/tien-len/matches/{id}`.
+        - `events` theo thứ tự `event_no` tăng dần, tối đa 400 sự kiện mỗi lần.
+        - `state` là trạng thái sau cùng; `state.event_count` = `event_no` lớn nhất hiện có.
+
+        ### Tài khoản và phân quyền
+        Người chơi của ván.
+
+        ### Dữ liệu đầu vào
+        `after` (tuỳ chọn, mặc định 0): `event_no` cuối cùng app đã chạy.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`, `429`.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/MatchId'
+      - $ref: '#/components/parameters/After'
+      responses:
+        '200':
+          $ref: '#/components/responses/MatchAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/MatchNotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches/{id}/play:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenPlay
+      summary: '[CLIENT] Tiến lên — Đánh bài'
+      description: |-
+        ### Mục đích
+        Đánh 1 bộ bài. Dùng cho cả ván với máy và ván phòng.
+
+        ### Endpoint
+        `POST /games/tien-len/matches/{id}/play`
+
+        ### Mô tả nghiệp vụ
+        BE kiểm tra rồi mới thực hiện:
+        1. `seq` khớp, chưa quá giờ.
+        2. Các lá có trên tay khách và tạo thành bộ hợp lệ.
+        3. Tới lượt khách:
+           - Mở vòng: bộ bất kỳ; ván đầu phải chứa `must_include`.
+           - Đang chặn: phải chặn được bộ trên bàn (cùng loại, cùng độ dài, lớn hơn), hoặc chặt.
+           - Ván với máy, `state.interrupt = true`: chỉ được đánh 4 đôi thông chặt ngoài lượt.
+        4. Chưa tới lượt: chỉ ván phòng, khi `state.can_chop_out_of_turn = true`, được đánh **4 đôi thông trở lên** chặt bộ trên bàn.
+
+        Sau nước của khách, BE cho bot (và ghế đang được bot đánh thay) đánh tiếp tới khi tới lượt một người thật hoặc hết ván. `events` gồm nước của khách và các bot đó.
+
+        Ván phòng: những người khác nhận sự kiện Reverb `updated` để tự lấy lại trạng thái.
+
+        Hết ván ⇒ `state.status = finished`, `state.result` có kết quả, điểm thưởng đã được cộng vào ví.
+
+        ### Tài khoản và phân quyền
+        Người chơi của ván, chưa rời bàn.
+
+        ### Dữ liệu đầu vào
+        - `cards`: mảng id lá (0–51), 1–13 phần tử, không trùng.
+        - `seq`: `state.seq` đang hiển thị.
+
+        ### Lỗi nghiệp vụ (422, `{"success": false, "message": …}`)
+        | message | Khi nào |
+        |---|---|
+        | `Bạn chưa chọn lá bài nào.` | `cards` rỗng sau khi bỏ trùng |
+        | `Lá bài không có trên tay bạn.` | Có lá không thuộc tay khách |
+        | `Bộ bài không hợp lệ.` | Các lá không tạo thành bộ |
+        | `Chưa tới lượt của bạn.` | Không phải lượt khách |
+        | `Chưa tới lượt của bạn — ngoài lượt chỉ được chặt bằng 4 đôi thông.` | Ván phòng, chưa tới lượt, bộ gửi không phải 4 đôi thông chặt được |
+        | `Ngoài lượt chỉ được chặt bằng 4 đôi thông trở lên.` | Ván với máy, đang được hỏi chặt ngoài lượt nhưng gửi bộ khác |
+        | `Ván đầu phải đánh bộ có lá 3S.` (lá thay đổi theo ván) | Ván đầu, bộ đầu không chứa `must_include` |
+        | `Bộ bài này không chặn được bộ trên bàn.` | Không chặn / chặt được |
+        | `Ván đã kết thúc.` | Ván không còn đang chơi |
+        | `Bạn đã rời ván này.` | Ván phòng, khách đã rời bàn |
+
+        ### Lỗi 409
+        - `Trạng thái ván đã thay đổi, vui lòng tải lại.` — `seq` lệch.
+        - `Đã hết thời gian lượt, hệ thống đã tự xử lý.` — đã quá giờ; BE đã xử lý các lượt bị lỡ.
+
+        Cả hai trả kèm `data.state` mới nhất và `data.events` (sự kiện vừa phát sinh do xử lý quá giờ, có thể rỗng). App chạy `events` rồi vẽ lại `state`. Nước vừa gửi **không** được thực hiện.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/MatchId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cards, seq]
+              properties:
+                cards:
+                  type: array
+                  minItems: 1
+                  maxItems: 13
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    minimum: 0
+                    maximum: 51
+                  example: [0, 4, 8]
+                seq:
+                  type: integer
+                  minimum: 0
+                  example: 3
+      responses:
+        '200':
+          $ref: '#/components/responses/MatchAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/MatchNotFound'
+        '409':
+          $ref: '#/components/responses/StaleMatch'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches/{id}/pass:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenPass
+      summary: '[CLIENT] Tiến lên — Bỏ lượt / không chặt ngoài lượt'
+      description: |-
+        ### Mục đích
+        Bỏ lượt khi không chặn được hoặc không muốn chặn.
+
+        ### Endpoint
+        `POST /games/tien-len/matches/{id}/pass`
+
+        ### Mô tả nghiệp vụ
+        - Đang chặn (`state.last_play` khác null): khách mất quyền đánh tới hết vòng.
+        - Ván với máy, `state.interrupt = true`: nghĩa là **không chặt ngoài lượt**; lượt quay về người đang tới lượt.
+        - Mọi người khác đã bỏ ⇒ hết vòng, sinh sự kiện `round_end`.
+        - Sau đó bot đánh tiếp như `play`.
+        - Chỉ gọi được khi `state.can_pass = true`.
+
+        ### Tài khoản và phân quyền
+        Người chơi của ván.
+
+        ### Dữ liệu đầu vào
+        `seq`: `state.seq` đang hiển thị.
+
+        ### Lỗi nghiệp vụ (422)
+        - `Bạn đang được mở vòng, không được bỏ lượt.`
+        - `Chưa tới lượt của bạn.`
+        - `Ván đã kết thúc.`
+        - `Bạn đã rời ván này.`
+
+        Lỗi 409: như `play`.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/MatchId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seq]
+              properties:
+                seq:
+                  type: integer
+                  minimum: 0
+                  example: 4
+      responses:
+        '200':
+          $ref: '#/components/responses/MatchAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/MatchNotFound'
+        '409':
+          $ref: '#/components/responses/StaleMatch'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches/{id}/hints:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenHints
+      summary: '[CLIENT] Tiến lên — Gợi ý bộ đánh được'
+      description: |-
+        ### Mục đích
+        Liệt kê các bộ khách đánh được **ngay lúc này**, để làm nút "Gợi ý".
+
+        ### Endpoint
+        `GET /games/tien-len/matches/{id}/hints`
+
+        ### Mô tả nghiệp vụ
+        - Tới lượt khách: các bộ hợp lệ. Mở vòng ván đầu thì chỉ các bộ chứa `must_include`; đang chặn thì các bộ chặn / chặt được.
+        - Ván với máy, đang được hỏi chặt ngoài lượt: các bộ 4 đôi thông chặt được.
+        - Ván phòng, chưa tới lượt nhưng `can_chop_out_of_turn = true`: các bộ 4 đôi thông chặt được.
+        - Không đánh được gì / ván đã xong ⇒ `[]`.
+        - Thứ tự: bộ thường trước hàng chặt; trong cùng nhóm lá cao nhất nhỏ trước, ít lá trước. Tối đa 20 bộ.
+        - Sảnh / đôi thông chỉ liệt kê biến thể dùng lá nhỏ nhất cho các giá trị dưới, còn giá trị trên cùng thử mọi chất. Vì vậy vẫn đủ mọi khả năng chặn, nhưng không phải mọi tổ hợp chất.
+
+        ### Tài khoản và phân quyền
+        Người chơi của ván.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `429`.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/MatchId'
+      responses:
+        '200':
+          description: Danh sách bộ đánh được.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Combo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/MatchNotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/matches/{id}/forfeit:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenForfeit
+      summary: '[CLIENT] Tiến lên — Bỏ ván (với máy) / rời bàn (ván phòng)'
+      description: |-
+        ### Mục đích
+        Thoát ván đang chơi.
+
+        ### Endpoint
+        `POST /games/tien-len/matches/{id}/forfeit`
+
+        ### Mô tả nghiệp vụ
+        - **Ván với máy:** ván kết thúc ngay, khách xếp bét, 0 điểm, `state.status = abandoned`. Những người còn lại xếp theo số lá còn ít hơn. `events` có `forfeit` và `game_end`.
+        - **Ván phòng:** giống `POST /games/tien-len/rooms/{room_id}/leave`. Khách rời phòng, bot đánh nốt ghế của khách, khách 0 điểm. Trả `state` hiện tại theo góc nhìn khách, `events = []`. Không còn người thật nào trong bàn ⇒ ván bị huỷ.
+
+        ### Tài khoản và phân quyền
+        Người chơi của ván.
+
+        ### Lỗi
+        `422 "Ván đã kết thúc."` (ván với máy đã xong).
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/MatchId'
+      responses:
+        '200':
+          $ref: '#/components/responses/MatchAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/MatchNotFound'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenPublicRooms
+      summary: '[CLIENT] Tiến lên — Phòng công khai đang chờ'
+      description: |-
+        ### Mục đích
+        Danh sách phòng công khai đang chờ, còn chỗ, để khách chọn vào.
+
+        ### Endpoint
+        `GET /games/tien-len/rooms?max_players=`
+
+        ### Mô tả nghiệp vụ
+        - Chỉ phòng `waiting`, `is_public = true`, có ít nhất 1 người thật hỏi thăm trong 90 giây, và số ghế đã có người / bot < `max_players`.
+        - Mới nhất trước, tối đa 50 phòng.
+        - `players` tính cả bot.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập.
+
+        ### Dữ liệu đầu vào
+        `max_players` (tuỳ chọn, 2–4): chỉ lấy phòng có đúng số chỗ này.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `422`, `429`.
+      security:
+      - clientAuth: []
+      parameters:
+      - name: max_players
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 2
+          maximum: 4
+      responses:
+        '200':
+          description: Danh sách phòng.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicRoom'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenRoom
+      summary: '[CLIENT] Tiến lên — Tạo phòng'
+      description: |-
+        ### Mục đích
+        Tạo phòng mới. Khách là **chủ phòng**, ngồi ghế 0.
+
+        ### Endpoint
+        `POST /games/tien-len/rooms`
+
+        ### Mô tả nghiệp vụ
+        - Phòng có mã 6 ký tự (chữ in hoa và số, không có `0 O 1 I`) để mời người khác.
+        - Mỗi khách chỉ ở 1 phòng: đang ở phòng **chờ** khác thì tự rời phòng đó. Đang chơi dở ở phòng khác thì báo lỗi.
+        - Chủ phòng luôn được tính là sẵn sàng.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập. Giới hạn thêm 30 lần / phút.
+
+        ### Dữ liệu đầu vào
+        - `max_players` (tuỳ chọn, 2–4, mặc định 4).
+        - `is_public` (tuỳ chọn, mặc định `false`): công khai thì hiện trong danh sách và nhận người ghép nhanh.
+
+        ### Lỗi (422)
+        - `Mini game Tiến lên đang tạm đóng.`
+        - `Phòng chỉ từ 2 đến 4 người.`
+        - `Bạn đang chơi dở ở phòng {mã}, hãy rời phòng đó trước.`
+      security:
+      - clientAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                max_players:
+                  type: integer
+                  minimum: 2
+                  maximum: 4
+                  default: 4
+                is_public:
+                  type: boolean
+                  default: false
+      responses:
+        '201':
+          $ref: '#/components/responses/RoomResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/join:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenRoomJoin
+      summary: '[CLIENT] Tiến lên — Vào phòng bằng mã'
+      description: |-
+        ### Mục đích
+        Vào phòng bằng mã chủ phòng gửi.
+
+        ### Endpoint
+        `POST /games/tien-len/rooms/join`
+
+        ### Mô tả nghiệp vụ
+        - Mã không phân biệt hoa / thường.
+        - Đã ở trong phòng này ⇒ trả phòng luôn.
+        - Đang ở phòng chờ khác ⇒ tự rời phòng đó.
+        - Ngồi vào ghế trống có số nhỏ nhất. Người im lặng quá 90 giây bị bỏ ghế trước khi tính chỗ trống.
+        - Chỉ vào được phòng đang **chờ**.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập.
+
+        ### Dữ liệu đầu vào
+        `code` (bắt buộc, tối đa 8 ký tự).
+
+        ### Lỗi (422)
+        - `Mini game Tiến lên đang tạm đóng.`
+        - `Không tìm thấy phòng với mã này.`
+        - `Phòng đang chơi, vui lòng đợi hết ván.`
+        - `Phòng đã đóng.`
+        - `Phòng đã đủ người.`
+        - `Bạn đang chơi dở ở phòng {mã}, hãy rời phòng đó trước.`
+      security:
+      - clientAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  maxLength: 8
+                  example: 9NEJBZ
+      responses:
+        '200':
+          $ref: '#/components/responses/RoomResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/quick-join:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenRoomQuickJoin
+      summary: '[CLIENT] Tiến lên — Ghép nhanh'
+      description: |-
+        ### Mục đích
+        Tự tìm phòng công khai còn chỗ để vào. Không có thì tạo phòng công khai mới.
+
+        ### Endpoint
+        `POST /games/tien-len/rooms/quick-join`
+
+        ### Mô tả nghiệp vụ
+        - Ưu tiên phòng đông người nhất, trong các phòng ở `GET /games/tien-len/rooms` (lọc theo `max_players` nếu gửi).
+        - Khách đã ở một trong các phòng đó ⇒ trả phòng đó.
+        - Không vào được phòng nào ⇒ tạo phòng công khai mới với `max_players` đã gửi (mặc định 4); khách là chủ phòng.
+        - Luôn trả `200`, kể cả khi tạo phòng mới. Xem `room.is_host`.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập.
+
+        ### Dữ liệu đầu vào
+        `max_players` (tuỳ chọn, 2–4).
+
+        ### Lỗi (422)
+        - `Mini game Tiến lên đang tạm đóng.`
+        - `Bạn đang chơi dở ở phòng {mã}, hãy rời phòng đó trước.`
+      security:
+      - clientAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                max_players:
+                  type: integer
+                  minimum: 2
+                  maximum: 4
+                  nullable: true
+      responses:
+        '200':
+          $ref: '#/components/responses/RoomResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/current:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenCurrentRoom
+      summary: '[CLIENT] Tiến lên — Phòng khách đang ở'
+      description: |-
+        ### Mục đích
+        Đưa khách vào lại phòng khi mở lại app.
+
+        ### Endpoint
+        `GET /games/tien-len/rooms/current`
+
+        ### Mô tả nghiệp vụ
+        - Không ở phòng nào (hoặc phòng đã đóng) ⇒ `{"data": null}`.
+        - Có ⇒ cùng response với `GET /games/tien-len/rooms/{id}` với `after = 0`: `events` là toàn bộ sự kiện của ván hiện tại / ván vừa xong.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `429`.
+      security:
+      - clientAuth: []
+      responses:
+        '200':
+          description: 'Phòng (`data.room`, `data.match`, `data.events`) hoặc `{"data": null}`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                    - $ref: '#/components/schemas/RoomViewData'
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/{id}:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getTienLenRoom
+      summary: '[CLIENT] Tiến lên — Xem phòng + ván (gọi định kỳ)'
+      description: |-
+        ### Mục đích
+        Endpoint chính để đồng bộ phòng: thông tin phòng, ván hiện tại theo góc nhìn khách, các sự kiện mới.
+
+        ### Endpoint
+        `GET /games/tien-len/rooms/{id}?after=`
+
+        ### Mô tả nghiệp vụ
+        - Cập nhật "lần cuối hỏi thăm" của khách (dùng cho `online` và bỏ ghế người im lặng).
+        - Phòng đang chờ: bỏ ghế những người im lặng quá 90 giây. Chủ phòng bị bỏ thì chuyển chủ cho người ngồi ghế nhỏ nhất.
+        - `match`:
+          - Phòng đang chơi: ván hiện tại.
+          - Phòng đang chờ: ván vừa xong (`last_match_id`), để hiện kết quả.
+          - Phòng chưa chơi ván nào: `null`.
+        - Ván đang chơi mà khách là người chơi ⇒ xử lý quá giờ / đưa khách đang bị bot đánh thay quay lại, như `GET /games/tien-len/matches/{id}`.
+        - `events`: các sự kiện của `match` có `event_no > after`. Khi `match.id` khác ván app đang hiển thị (ván mới), gọi lại với `after=0`.
+
+        App nên gọi khi nhận sự kiện Reverb `updated`, hoặc định kỳ 1–2 giây.
+
+        ### Tài khoản và phân quyền
+        Khách đang có ghế trong phòng. Người khác nhận `404 "Bạn không ở trong phòng này."`.
+
+        ### Dữ liệu đầu vào
+        `after` (tuỳ chọn, mặc định 0).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`, `422`, `429`.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RoomId'
+      - $ref: '#/components/parameters/After'
+      responses:
+        '200':
+          description: Phòng + ván + sự kiện.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RoomViewData'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/{id}/ready:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenRoomReady
+      summary: '[CLIENT] Tiến lên — Sẵn sàng / huỷ sẵn sàng'
+      description: |-
+        ### Mục đích
+        Báo sẵn sàng để chủ phòng bắt đầu.
+
+        ### Endpoint
+        `POST /games/tien-len/rooms/{id}/ready`
+
+        ### Mô tả nghiệp vụ
+        - Chủ phòng luôn sẵn sàng; gửi `ready = false` cũng không đổi.
+        - Sau mỗi ván, mọi người (trừ chủ phòng) bị đặt lại "chưa sẵn sàng".
+        - Chỉ dùng khi phòng đang chờ.
+
+        ### Tài khoản và phân quyền
+        Khách có ghế trong phòng.
+
+        ### Dữ liệu đầu vào
+        `ready` (bắt buộc, boolean).
+
+        ### Lỗi
+        `422 "Phòng đang chơi."`; `404` nếu không ở trong phòng.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RoomId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ready]
+              properties:
+                ready:
+                  type: boolean
+                  example: true
+      responses:
+        '200':
+          $ref: '#/components/responses/RoomResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/{id}/bots:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenRoomBots
+      summary: '[CLIENT] Tiến lên — Chủ phòng mời bot'
+      description: |-
+        ### Mục đích
+        Chủ phòng thêm bot vào ghế trống để đủ người.
+
+        ### Endpoint
+        `POST /games/tien-len/rooms/{id}/bots`
+
+        ### Mô tả nghiệp vụ
+        - Thêm tối đa `count` bot vào các ghế trống có số nhỏ nhất. Ít ghế trống hơn `count` thì thêm bằng số ghế trống.
+        - Bot luôn sẵn sàng, tên `Máy {số ghế + 1}`.
+        - Bot đánh theo chiến thuật phổ thông: xả bài nhỏ, giữ heo / hàng chặt, có cơ hội chặt là chặt.
+
+        ### Tài khoản và phân quyền
+        **Chỉ chủ phòng**, khi phòng đang chờ.
+
+        ### Dữ liệu đầu vào
+        `count` (tuỳ chọn, 1–3, mặc định 1).
+
+        ### Lỗi (422)
+        - `Chỉ chủ phòng được làm việc này.`
+        - `Phòng đang chơi.`
+        - `Phòng đã đủ chỗ.`
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RoomId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  minimum: 1
+                  maximum: 3
+                  default: 1
+      responses:
+        '200':
+          $ref: '#/components/responses/RoomResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/{id}/seats/{seat}:
+    delete:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: deleteTienLenRoomSeat
+      summary: '[CLIENT] Tiến lên — Chủ phòng mời bot / người ra khỏi ghế'
+      description: |-
+        ### Mục đích
+        Chủ phòng bỏ bot hoặc mời một người ra khỏi phòng.
+
+        ### Endpoint
+        `DELETE /games/tien-len/rooms/{id}/seats/{seat}`
+
+        ### Mô tả nghiệp vụ
+        Ghế trở thành trống. Người bị mời ra không còn ở trong phòng (gọi phòng sẽ nhận `404`).
+
+        ### Tài khoản và phân quyền
+        **Chỉ chủ phòng**, khi phòng đang chờ.
+
+        ### Dữ liệu đầu vào
+        `seat`: số ghế (0 đến `max_players − 1`).
+
+        ### Lỗi (422)
+        - `Chỉ chủ phòng được làm việc này.`
+        - `Phòng đang chơi.`
+        - `Muốn rời phòng thì bấm Rời phòng.` (chủ phòng tự mời mình ra)
+        - `Ghế này đang trống.`
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RoomId'
+      - name: seat
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 3
+      responses:
+        '200':
+          $ref: '#/components/responses/RoomResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/{id}/start:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenRoomStart
+      summary: '[CLIENT] Tiến lên — Chủ phòng bắt đầu ván'
+      description: |-
+        ### Mục đích
+        Chia bài và bắt đầu ván cho mọi người trong phòng.
+
+        ### Endpoint
+        `POST /games/tien-len/rooms/{id}/start`
+
+        ### Mô tả nghiệp vụ
+        - **Điều kiện:** ≥ 2 ghế có người hoặc bot; mọi người thật (trừ chủ phòng) đã sẵn sàng. Có thể kiểm tra trước bằng `room.can_start`.
+        - **Ghế trong ván:** các ghế có người / bot xếp theo số ghế phòng thành ghế ván `0..n−1`. Ghế trống bị bỏ qua. Ví dụ phòng có ghế 0, 2, 3 ⇒ ván 3 người.
+        - Ván nối tiếp: cùng thành phần ghế với ván trước của phòng, ván trước kết thúc trong 120 phút ⇒ người về nhất đi trước.
+        - Phòng chuyển sang `playing`. Những người khác nhận sự kiện Reverb `updated`.
+        - Có người tới trắng ngay khi chia ⇒ ván đã xong, phòng vẫn ở `waiting`, `match.result` có kết quả.
+
+        ### Tài khoản và phân quyền
+        **Chỉ chủ phòng.** Giới hạn thêm 30 lần / phút.
+
+        ### Kết quả
+        `201` trả `room`, `match` (góc nhìn chủ phòng), `events` (bắt đầu bằng `deal`, gồm các nước bot nếu bot đi trước).
+
+        ### Lỗi (422)
+        - `Mini game Tiến lên đang tạm đóng.`
+        - `Chỉ chủ phòng được làm việc này.`
+        - `Phòng đang chơi.`
+        - `Cần ít nhất 2 người hoặc bot để bắt đầu.`
+        - `Còn người chưa sẵn sàng: {tên, tên}.`
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RoomId'
+      responses:
+        '201':
+          description: Ván đã bắt đầu.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      room:
+                        $ref: '#/components/schemas/Room'
+                      match:
+                        $ref: '#/components/schemas/MatchState'
+                      events:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '422':
+          $ref: '#/components/responses/GameError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/tien-len/rooms/{id}/leave:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postTienLenRoomLeave
+      summary: '[CLIENT] Tiến lên — Rời phòng'
+      description: |-
+        ### Mục đích
+        Rời khỏi phòng.
+
+        ### Endpoint
+        `POST /games/tien-len/rooms/{id}/leave`
+
+        ### Mô tả nghiệp vụ
+        - **Phòng đang chơi:**
+          - Khách rời bàn (sự kiện `left`); bot đánh nốt ghế đó; khách 0 điểm ván này.
+          - Không còn người thật nào ⇒ ván bị huỷ (`abandoned`, mọi người 0 điểm).
+        - **Chủ phòng rời:** chuyển chủ cho người thật ngồi ghế nhỏ nhất.
+        - **Không còn người thật nào:** phòng **đóng** (`closed`), xoá mọi ghế (kể cả bot).
+        - Những người còn lại nhận sự kiện Reverb `updated`.
+
+        ### Tài khoản và phân quyền
+        Khách có ghế trong phòng.
+
+        ### Kết quả
+        `200 {"data": null, "message": "Đã rời phòng."}`; `404` nếu không ở trong phòng.
+      security:
+      - clientAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RoomId'
+      responses:
+        '200':
+          description: Đã rời phòng.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: Đã rời phòng.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '404':
+          $ref: '#/components/responses/RoomNotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /broadcasting/auth:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postCustomerBroadcastingAuth
+      summary: '[CLIENT] Tiến lên — Xác thực kênh Reverb private của phòng'
+      description: |-
+        ### Mục đích
+        Ký quyền nghe kênh private `private-tien-len.room.{room_id}` trên Reverb (giao thức Pusher). Client Pusher / Laravel Echo gọi tự động khi subscribe.
+
+        ### Endpoint
+        `POST /broadcasting/auth` (tức `https://365home.vn/api/broadcasting/auth`; khác `/broadcasting/auth` không có `/api` dành cho admin web)
+
+        ### Mô tả nghiệp vụ
+        - Chỉ khách đang có ghế trong phòng `{room_id}` được nghe. Người ngoài nhận `403`.
+        - Trên kênh có sự kiện `updated` (schema `RoomUpdatedBroadcast`), bắn khi: có người vào / ra / sẵn sàng, mời bot, bắt đầu ván, mỗi lần có nước đi, hết ván, phòng đóng.
+        - Sự kiện không chứa bài. Nhận được thì gọi `GET /games/tien-len/rooms/{id}?after=`.
+
+        Cấu hình Echo ví dụ: `authEndpoint: "https://365home.vn/api/broadcasting/auth"`, `auth.headers.Authorization: "Bearer {token khách}"`.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập, tài khoản hoạt động.
+
+        ### Dữ liệu đầu vào
+        `socket_id`, `channel_name` (do client Pusher gửi, dạng form hoặc JSON).
+
+        ### Kết quả
+        `200 {"auth": "app_key:chữ_ký"}`; `403` khi không có quyền.
+      security:
+      - clientAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id:
+                  type: string
+                  example: '1234.5678'
+                channel_name:
+                  type: string
+                  example: private-tien-len.room.01kxyz0000000000000000000
+      responses:
+        '200':
+          description: Chữ ký kênh.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auth:
+                    type: string
+                    example: 'appkey:5f1c…'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có ghế trong phòng / tài khoản bị vô hiệu hoá.
+  /games/points:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getGamePoints
+      summary: '[CLIENT] Số dư + lịch sử điểm game'
+      description: |-
+        ### Mục đích
+        Ví điểm game của khách.
+
+        ### Endpoint
+        `GET /games/points?type=&page=`
+
+        ### Mô tả nghiệp vụ
+        - `balance`: số dư hiện tại. `total_earned`: tổng điểm từng được cộng (thắng game + admin cộng). `total_redeemed`: tổng điểm đã đổi quà.
+        - `transactions`: mới nhất trước, 20 dòng / trang.
+          - `earn`: thắng game.
+          - `redeem`: đổi voucher; có `coupon`.
+          - `adjust`: admin cộng / trừ tay, có `note`.
+        - Ván kết thúc với 0 điểm thì không tạo dòng lịch sử.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập. Giới hạn 60 / phút.
+
+        ### Dữ liệu đầu vào
+        - `type` (tuỳ chọn): `earn`, `redeem`, `adjust`.
+        - `page` (tuỳ chọn).
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `422`, `429`.
+      security:
+      - clientAuth: []
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [earn, redeem, adjust]
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Ví + lịch sử.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      balance:
+                        type: integer
+                        example: 70
+                      total_earned:
+                        type: integer
+                        example: 100
+                      total_redeemed:
+                        type: integer
+                        example: 30
+                      transactions:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PointTransaction'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/points/rewards:
+    get:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getGamePointRewards
+      summary: '[CLIENT] Điểm game — Danh mục quà đổi điểm'
+      description: |-
+        ### Mục đích
+        Danh sách quà (voucher) đang mở đổi.
+
+        ### Endpoint
+        `GET /games/points/rewards`
+
+        ### Mô tả nghiệp vụ
+        - Chỉ quà `is_active`. Sắp theo `sort_order`, rồi theo số điểm tăng dần.
+        - `can_redeem = true` khi số dư ≥ `points_cost` và còn lượt (`remaining` khác 0).
+        - `can_redeem` **không** xét giới hạn mỗi khách (`per_customer_limit`). Vượt giới hạn sẽ báo lỗi lúc đổi.
+        - `balance` kèm theo để hiện số dư.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập.
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `429`.
+      security:
+      - clientAuth: []
+      responses:
+        '200':
+          description: Danh mục quà.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RewardForCustomer'
+                  balance:
+                    type: integer
+                    example: 100
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /games/points/rewards/{id}/redeem:
+    post:
+      tags:
+      - 'CLIENT · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postGamePointRedeem
+      summary: '[CLIENT] Điểm game — Đổi điểm lấy voucher'
+      description: |-
+        ### Mục đích
+        Trừ điểm và tạo một voucher cá nhân cho khách.
+
+        ### Endpoint
+        `POST /games/points/rewards/{id}/redeem`
+
+        ### Mô tả nghiệp vụ
+        Voucher sinh ra:
+        - Mã `GP` + 6 ký tự, dùng **1 lần**, chỉ khách này dùng được.
+        - Áp dụng mọi phòng, 365 HOME chịu chi phí, `source = "game_points"`.
+        - Hiệu lực từ lúc đổi tới hết ngày thứ `validity_days`.
+        - Hiện trong `GET /coupons/mine`.
+
+        Quà và ví được khoá trong một giao dịch, nên bấm liên tục không đổi vượt số dư / tồn kho.
+
+        ### Tài khoản và phân quyền
+        Khách đã đăng nhập. Giới hạn thêm 10 lần / phút.
+
+        ### Lỗi (422, dạng validation: `{"message": "…", "errors": {"message": ["…"]}}`)
+        - `Quà không tồn tại hoặc đã ngừng đổi.`
+        - `Quà đã hết lượt đổi.`
+        - `Bạn đã đổi quà này tối đa {n} lần.`
+        - `Bạn chưa đủ điểm để đổi quà này.`
+      security:
+      - clientAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: id quà.
+      responses:
+        '201':
+          description: Đổi thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      balance:
+                        type: integer
+                        description: Số dư sau khi đổi.
+                        example: 70
+                      spent:
+                        type: integer
+                        description: Số điểm đã trừ.
+                        example: 30
+                      coupon:
+                        $ref: '#/components/schemas/Coupon'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CustomerInactive'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /admin/games/tien-len/settings:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminTienLenSettings
+      summary: '[SUPER_ADMIN] Xem cài đặt Tiến lên'
+      description: |-
+        ### Mục đích
+        Xem cấu hình game. Dữ liệu chung với Filament → "Tiến lên — Ván chơi" → nút "Cài đặt Tiến lên".
+
+        ### Endpoint
+        `GET /admin/games/tien-len/settings`
+
+        ### Mô tả nghiệp vụ
+        Chỉ có 1 bản ghi. Chưa có thì tự tạo với giá trị mặc định (game **tắt**).
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`.
+      security:
+      - superAdminAuth: []
+      responses:
+        '200':
+          description: Cài đặt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TienLenSetting'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    put:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: putAdminTienLenSettings
+      summary: '[SUPER_ADMIN] Cập nhật cài đặt Tiến lên'
+      description: |-
+        ### Mục đích
+        Bật / tắt game, chỉnh thời gian lượt và điểm thưởng. Cũng nhận `PATCH`.
+
+        ### Endpoint
+        `PUT /admin/games/tien-len/settings`
+
+        ### Mô tả nghiệp vụ
+        - Chỉ gửi field cần đổi.
+        - Điểm thưởng mới áp dụng cho các ván **kết thúc** sau khi lưu.
+        - `turn_seconds` mới áp dụng từ lượt kế tiếp.
+        - Tắt game không dừng các ván đang chơi; chỉ chặn chia ván / tạo phòng / vào phòng / bắt đầu mới.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        Xem schema. Sai ràng buộc ⇒ `422` validation.
+      security:
+      - superAdminAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TienLenSettingInput'
+      responses:
+        '200':
+          description: Cài đặt sau khi lưu.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TienLenSetting'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/games/tien-len/matches:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminTienLenMatches
+      summary: '[SUPER_ADMIN] Tiến lên — Danh sách ván'
+      description: |-
+        ### Mục đích
+        Tra cứu các ván, gồm cả ván với máy và ván phòng. Dữ liệu chung với Filament "Tiến lên — Ván chơi".
+
+        ### Endpoint
+        `GET /admin/games/tien-len/matches`
+
+        ### Mô tả nghiệp vụ
+        - Mới nhất trước.
+        - `customer`: chủ ván với máy, hoặc **chủ phòng** lúc bắt đầu ván phòng.
+        - `rank` / `score`: chỉ có ở ván với máy (hạng / điểm ván của khách). Ván phòng là `null`; xem từng người trong `GET …/matches/{id}` → `result.rewards`.
+        - `reward_points`: tổng điểm thưởng đã phát cho mọi người thật trong ván.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        - `status`: `playing`, `finished`, `abandoned`.
+        - `mode`: `bot`, `room`.
+        - `customer_id`: khách là chủ ván / chủ phòng **hoặc** là người chơi.
+        - `search`: tên / SĐT của chủ ván / chủ phòng.
+        - `from`, `to`: ngày tạo ván.
+        - `per_page`: 1–100, mặc định 20.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [playing, finished, abandoned]
+      - name: mode
+        in: query
+        schema:
+          type: string
+          enum: [bot, room]
+      - name: customer_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Danh sách ván.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminMatchRow'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/games/tien-len/matches/{id}:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminTienLenMatch
+      summary: '[SUPER_ADMIN] Tiến lên — Chi tiết ván'
+      description: |-
+        ### Mục đích
+        Xem lại toàn bộ ván để giải quyết khiếu nại: bài chia ban đầu của **mọi ghế**, kết quả, và từng sự kiện theo thứ tự.
+
+        ### Endpoint
+        `GET /admin/games/tien-len/matches/{id}`
+
+        ### Mô tả nghiệp vụ
+        - Dữ liệu `AdminMatchRow`, thêm:
+          - `initial_hands`: bài lúc chia, theo ghế.
+          - `result`: kết quả gốc của engine (null khi đang chơi).
+          - `moves`: nhật ký sự kiện.
+        - `result.rewards`: điểm thưởng từng ghế người thật (key = số ghế).
+        - `result.penalties[].items[].cards` là mảng **id lá** (số), không phải object lá.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Kết quả
+        Mã phản hồi: `200`, `401`, `403`, `404`.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - $ref: '#/components/parameters/MatchId'
+      responses:
+        '200':
+          description: Chi tiết ván.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdminMatchDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: Không tìm thấy ván.
+  /admin/games/tien-len/stats:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminTienLenStats
+      summary: '[SUPER_ADMIN] Thống kê Tiến lên'
+      description: |-
+        ### Mục đích
+        Số liệu tổng quan trong một khoảng ngày.
+
+        ### Endpoint
+        `GET /admin/games/tien-len/stats?from=&to=`
+
+        ### Mô tả nghiệp vụ
+        - Mặc định 30 ngày gần nhất. Lọc theo ngày tạo ván.
+        - `customer_first` và `by_player_count[].customer_first`: số ván **với máy** đã xong mà khách về nhất.
+        - `points_awarded`: tổng điểm Tiến lên đã cộng cho khách trong khoảng, theo thời điểm cộng điểm.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Thống kê.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TienLenStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+  /admin/games/tien-len/rooms:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminTienLenRooms
+      summary: '[SUPER_ADMIN] Tiến lên — Danh sách phòng'
+      description: |-
+        ### Mục đích
+        Tra cứu phòng nhiều người. Dữ liệu chung với Filament "Tiến lên — Phòng".
+
+        ### Endpoint
+        `GET /admin/games/tien-len/rooms`
+
+        ### Mô tả nghiệp vụ
+        - Mới nhất trước.
+        - Phòng đã đóng không còn ghế nào (`seats = []`).
+        - `last_seen_at` của ghế người thật là lần cuối người đó hỏi thăm phòng.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        - `status`: `waiting`, `playing`, `closed`.
+        - `search`: mã phòng (đúng mã), hoặc tên / SĐT chủ phòng.
+        - `per_page`: 1–100, mặc định 20.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [waiting, playing, closed]
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+      - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Danh sách phòng.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminRoom'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/games/points/rewards:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminGamePointRewards
+      summary: '[SUPER_ADMIN] Điểm game — Danh mục quà'
+      description: |-
+        ### Mục đích
+        Toàn bộ quà đổi điểm, kể cả quà đang tắt. Dữ liệu chung với Filament "Điểm game — Quà đổi".
+
+        ### Endpoint
+        `GET /admin/games/points/rewards`
+
+        ### Mô tả nghiệp vụ
+        Sắp theo `sort_order`, rồi theo `points_cost`. Không phân trang.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+      security:
+      - superAdminAuth: []
+      responses:
+        '200':
+          description: Danh mục quà.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RewardAdmin'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postAdminGamePointReward
+      summary: '[SUPER_ADMIN] Điểm game — Thêm quà'
+      description: |-
+        ### Mục đích
+        Thêm một quà vào danh mục đổi điểm.
+
+        ### Endpoint
+        `POST /admin/games/points/rewards`
+
+        ### Mô tả nghiệp vụ
+        Mỗi lần khách đổi quà này sẽ sinh 1 voucher theo cấu hình ở đây (xem `POST /games/points/rewards/{id}/redeem`).
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        - Bắt buộc: `name`, `points_cost`, `coupon_type`, `coupon_value`.
+        - `coupon_type = percentage` thì `coupon_value` ≤ 100.
+        - Các field khác xem schema.
+
+        ### Lỗi
+        `422` validation; `422 "Giảm theo phần trăm không được quá 100."`
+      security:
+      - superAdminAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RewardInput'
+      responses:
+        '201':
+          description: Quà vừa tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RewardAdmin'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/games/points/rewards/{id}:
+    put:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: putAdminGamePointReward
+      summary: '[SUPER_ADMIN] Điểm game — Sửa quà'
+      description: |-
+        ### Mục đích
+        Sửa một quà.
+
+        ### Endpoint
+        `PUT /admin/games/points/rewards/{id}`
+
+        ### Mô tả nghiệp vụ
+        - Chỉ gửi field cần đổi, cùng ràng buộc với lúc tạo.
+        - Voucher đã đổi trước đó **không** thay đổi theo.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+      security:
+      - superAdminAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RewardId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RewardInput'
+      responses:
+        '200':
+          description: Quà sau khi sửa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RewardAdmin'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: Không tìm thấy quà.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: deleteAdminGamePointReward
+      summary: '[SUPER_ADMIN] Điểm game — Xoá quà'
+      description: |-
+        ### Mục đích
+        Xoá quà khỏi danh mục.
+
+        ### Endpoint
+        `DELETE /admin/games/points/rewards/{id}`
+
+        ### Mô tả nghiệp vụ
+        - Quà **chưa ai đổi** ⇒ xoá hẳn: `{"message": "Đã xoá quà."}`.
+        - Quà đã có người đổi ⇒ chỉ **tắt** (`is_active = false`) để giữ lịch sử: `{"message": "Quà đã có người đổi nên chỉ được tắt, không xoá.", "data": {…}}`.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+      security:
+      - superAdminAuth: []
+      parameters:
+      - $ref: '#/components/parameters/RewardId'
+      responses:
+        '200':
+          description: Đã xoá hoặc đã tắt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/RewardAdmin'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: Không tìm thấy quà.
+  /admin/games/points/transactions:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminGamePointTransactions
+      summary: '[SUPER_ADMIN] Lịch sử điểm game'
+      description: |-
+        ### Mục đích
+        Tra cứu mọi lần cộng / trừ điểm. Dữ liệu chung với Filament "Điểm game — Lịch sử".
+
+        ### Endpoint
+        `GET /admin/games/points/transactions`
+
+        ### Mô tả nghiệp vụ
+        - Mới nhất trước.
+        - Mỗi dòng có thêm `customer` và `created_by` (tên admin cộng / trừ tay).
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        - `customer_id`.
+        - `type`: `earn`, `redeem`, `adjust`.
+        - `source`: `tien_len`, `reward`, `admin`.
+        - `from`, `to`: ngày.
+        - `per_page`: 1–100, mặc định 20.
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: customer_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: type
+        in: query
+        schema:
+          type: string
+          enum: [earn, redeem, adjust]
+      - name: source
+        in: query
+        schema:
+          type: string
+          enum: [tien_len, reward, admin]
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Lịch sử điểm.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                      - $ref: '#/components/schemas/PointTransaction'
+                      - type: object
+                        properties:
+                          customer:
+                            $ref: '#/components/schemas/CustomerBrief'
+                          created_by:
+                            type: string
+                            nullable: true
+                            description: Tên admin đã cộng / trừ tay.
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/games/points/customers/{id}:
+    get:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: getAdminGamePointCustomer
+      summary: '[SUPER_ADMIN] Điểm game — Ví điểm của một khách'
+      description: |-
+        ### Mục đích
+        Xem số dư điểm game của một khách.
+
+        ### Endpoint
+        `GET /admin/games/points/customers/{id}`
+
+        ### Mô tả nghiệp vụ
+        Khách chưa từng có điểm ⇒ các số đều 0.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+      security:
+      - superAdminAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: id khách hàng.
+      responses:
+        '200':
+          description: Ví của khách.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      customer:
+                        $ref: '#/components/schemas/CustomerBrief'
+                      balance:
+                        type: integer
+                      total_earned:
+                        type: integer
+                      total_redeemed:
+                        type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: Không tìm thấy khách.
+  /admin/games/points/adjust:
+    post:
+      tags:
+      - 'ADMIN · 13 Mini game, điểm danh & giới thiệu'
+      operationId: postAdminGamePointAdjust
+      summary: '[SUPER_ADMIN] Điểm game — Cộng / trừ điểm tay'
+      description: |-
+        ### Mục đích
+        Admin cộng hoặc trừ điểm cho khách (bù lỗi, thu hồi gian lận…).
+
+        ### Endpoint
+        `POST /admin/games/points/adjust`
+
+        ### Mô tả nghiệp vụ
+        - `amount > 0`: cộng, tính vào `total_earned`.
+        - `amount < 0`: trừ; không được trừ quá số dư.
+        - Ghi lịch sử loại `adjust`, nguồn `admin`, kèm `note` và admin thực hiện.
+        - **Không** tính vào trần điểm / ngày của Tiến lên.
+
+        ### Tài khoản và phân quyền
+        **Chỉ Super Admin.**
+
+        ### Dữ liệu đầu vào
+        - `customer_id`: phải tồn tại.
+        - `amount`: khác 0, từ −1.000.000 đến 1.000.000.
+        - `note`: tối đa 255 ký tự.
+
+        ### Lỗi (422)
+        - Validation.
+        - `Khách chỉ còn {n} điểm, không trừ được {amount}.`
+      security:
+      - superAdminAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id, amount, note]
+              properties:
+                customer_id:
+                  type: string
+                  format: uuid
+                amount:
+                  type: integer
+                  minimum: -1000000
+                  maximum: 1000000
+                  example: 100
+                note:
+                  type: string
+                  maxLength: 255
+                  example: Bù điểm do lỗi kết nối
+      responses:
+        '201':
+          description: Dòng lịch sử vừa tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PointTransaction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+components:
+  securitySchemes:
+    clientAuth:
+      type: http
+      scheme: bearer
+      description: CLIENT — token Sanctum của khách hàng (verify-otp / login / register).
+    superAdminAuth:
+      type: http
+      scheme: bearer
+      description: SUPER ADMIN — token từ POST /admin/login của tài khoản super_admin.
+  parameters:
+    MatchId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        description: ULID 26 ký tự
+        example: 01kzx3h6m9q2c8v4n7r5t1y0wb
+      description: id ván (`state.id`).
+    RoomId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        description: ULID 26 ký tự
+        example: 01kzx3fq0a8m2k6t9v3c5p7r1d
+      description: id phòng (`room.id`, không phải mã phòng).
+    RewardId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: id quà.
+    After:
+      name: after
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+      description: Chỉ lấy sự kiện có `event_no` lớn hơn giá trị này.
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập / token sai / sai loại tài khoản.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Unauthenticated.
+    CustomerInactive:
+      description: Tài khoản khách bị vô hiệu hoá.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ hỗ trợ để được kích hoạt lại.
+    AdminForbidden:
+      description: 'Token không phải tài khoản quản trị (`Unauthorized.`) hoặc không phải Super Admin.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Chỉ Super Admin được thực hiện thao tác này.
+    TooManyRequests:
+      description: Quá giới hạn tần suất.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Too Many Attempts.
+    MatchNotFound:
+      description: Không có ván này hoặc khách không phải người chơi của ván.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Không tìm thấy ván chơi.
+    RoomNotFound:
+      description: Không có phòng này hoặc khách không có ghế trong phòng.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Bạn không ở trong phòng này.
+    GameError:
+      description: 'Lỗi nghiệp vụ (sai luật, phòng đầy…) — `{"success": false, "message"}`; hoặc lỗi validation Laravel — `{"message", "errors"}`.'
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: '#/components/schemas/GameErrorBody'
+            - $ref: '#/components/schemas/ValidationErrorBody'
+          example:
+            success: false
+            message: Bộ bài này không chặn được bộ trên bàn.
+    ValidationError:
+      description: Dữ liệu đầu vào không hợp lệ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorBody'
+    StaleMatch:
+      description: '`seq` lệch hoặc đã quá giờ lượt — nước vừa gửi KHÔNG được thực hiện. Chạy `data.events` rồi vẽ lại theo `data.state`.'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              message:
+                type: string
+                example: Trạng thái ván đã thay đổi, vui lòng tải lại.
+              data:
+                allOf:
+                - $ref: '#/components/schemas/MatchActionData'
+                nullable: true
+    MatchAction:
+      description: Trạng thái ván theo góc nhìn khách + các sự kiện vừa phát sinh.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/MatchActionData'
+    RoomResult:
+      description: Thông tin phòng theo góc nhìn khách.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  room:
+                    $ref: '#/components/schemas/Room'
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+    GameErrorBody:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Bộ bài này không chặn được bộ trên bàn.
+    ValidationErrorBody:
+      type: object
+      properties:
+        message:
+          type: string
+          example: The bots field must be between 1 and 3.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    PageMeta:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        last_page:
+          type: integer
+        total:
+          type: integer
+    Card:
+      type: object
+      description: Một lá bài. `id = rank × 4 + suit` (xem phần giới thiệu).
+      properties:
+        id:
+          type: integer
+          minimum: 0
+          maximum: 51
+          example: 31
+        code:
+          type: string
+          description: Giá trị (3…10, J, Q, K, A, 2) + chất (S, C, D, H).
+          example: 10H
+    Combo:
+      type: object
+      description: Một bộ bài.
+      properties:
+        type:
+          type: string
+          enum: [single, pair, triple, straight, pair_seq, four]
+          description: single = rác, pair = đôi, triple = sám, straight = sảnh, pair_seq = đôi thông, four = tứ quý.
+        label:
+          type: string
+          example: 3 đôi thông
+          description: 'Tên tiếng Việt: "Rác", "Đôi", "Sám", "Tứ quý", "Sảnh 5 lá", "3 đôi thông"…'
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+    Overview:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+        bots:
+          type: object
+          properties:
+            min:
+              type: integer
+              example: 1
+            max:
+              type: integer
+              example: 3
+        turn_seconds:
+          type: integer
+          example: 20
+        points:
+          type: object
+          description: Điểm thưởng theo hạng và thưởng mỗi lần chặt.
+          properties:
+            first:
+              type: integer
+              example: 10
+            second:
+              type: integer
+              example: 5
+            third:
+              type: integer
+              example: 2
+            last:
+              type: integer
+              example: 0
+            chop_bonus:
+              type: integer
+              example: 1
+        daily_points_cap:
+          type: integer
+          description: 0 = không giới hạn.
+          example: 100
+        earned_today:
+          type: integer
+          description: Điểm Tiến lên khách đã nhận hôm nay.
+        balance:
+          type: integer
+          description: Số dư điểm game.
+        current_match_id:
+          type: string
+          nullable: true
+          description: Ván với máy đang dở.
+        current_room_id:
+          type: string
+          nullable: true
+          description: Phòng khách đang ở (chờ hoặc đang chơi).
+        card_ranks:
+          type: array
+          items:
+            type: string
+          example: ['3', '4', '5', '6', '7', '8', '9', '10', J, Q, K, A, '2']
+        card_suits:
+          type: array
+          items:
+            type: string
+          example: [S, C, D, H]
+    MatchHistoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: id ván.
+        mode:
+          type: string
+          enum: [bot, room]
+        player_count:
+          type: integer
+        status:
+          type: string
+          enum: [finished, abandoned]
+        player_status:
+          type: string
+          enum: [finished, left, auto]
+        rank:
+          type: integer
+          nullable: true
+        rank_label:
+          type: string
+          nullable: true
+          enum: [Nhất, Nhì, Ba, Bét]
+        score:
+          type: integer
+          nullable: true
+          description: Điểm ván (hiển thị).
+        reward_points:
+          type: integer
+        instant_win:
+          type: string
+          nullable: true
+          enum: [dragon, four_twos, five_pair_seq, six_pairs]
+        created_at:
+          type: string
+          example: '2026-11-06 08:46:12'
+        finished_at:
+          type: string
+          nullable: true
+    MatchActionData:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/MatchState'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+    MatchPlayer:
+      type: object
+      properties:
+        seat:
+          type: integer
+          description: Ghế trong ván (0..player_count−1).
+        name:
+          type: string
+          description: Tên khách (fullname) hoặc "Máy N".
+        is_me:
+          type: boolean
+        is_bot:
+          type: boolean
+        is_auto:
+          type: boolean
+          description: Người thật đang được bot đánh thay (treo máy hoặc đã rời).
+        has_left:
+          type: boolean
+          description: Người thật đã rời bàn.
+        card_count:
+          type: integer
+        passed:
+          type: boolean
+          description: Đã bỏ lượt trong vòng hiện tại.
+        finished_place:
+          type: integer
+          nullable: true
+          description: Thứ tự hết bài (1 = về nhất); null = chưa hết bài.
+        is_cong:
+          type: boolean
+    MatchState:
+      type: object
+      description: Trạng thái ván theo góc nhìn khách gọi API — chỉ có bài của chính khách (`my_hand`).
+      properties:
+        id:
+          type: string
+        mode:
+          type: string
+          enum: [bot, room]
+        room_id:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [playing, finished, abandoned]
+          description: abandoned = ván với máy bị bỏ / ván phòng bị huỷ.
+        seq:
+          type: integer
+          description: Phiên bản trạng thái — gửi kèm play / pass.
+        event_count:
+          type: integer
+          description: event_no lớn nhất hiện có.
+        player_count:
+          type: integer
+          minimum: 2
+          maximum: 4
+        my_seat:
+          type: integer
+          nullable: true
+          description: Ghế của khách trong ván (ván với máy luôn 0).
+        first_match:
+          type: boolean
+          description: Ván đầu (đi trước bằng lá nhỏ nhất).
+        must_include:
+          allOf:
+          - $ref: '#/components/schemas/Card'
+          nullable: true
+          description: Lá bắt buộc có trong bộ đầu tiên của ván đầu; null sau nước đầu tiên / ván nối tiếp.
+        turn_seat:
+          type: integer
+          nullable: true
+          description: Ghế đến lượt theo vòng.
+        actor_seat:
+          type: integer
+          nullable: true
+          description: Ghế đang phải ra quyết định (thường bằng turn_seat; khác khi ván với máy đang hỏi chặt ngoài lượt). null khi ván xong.
+        is_my_turn:
+          type: boolean
+        interrupt:
+          type: boolean
+          description: Ván với máy — khách đã bỏ lượt nhưng đang được hỏi có chặt ngoài lượt bằng 4 đôi thông không (pass = không chặt).
+        can_pass:
+          type: boolean
+        can_chop_out_of_turn:
+          type: boolean
+          description: Ván phòng — khách chưa tới lượt nhưng đang cầm 4 đôi thông chặt được bộ trên bàn (gửi play ngay).
+        turn_seconds:
+          type: integer
+        turn_deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: Hạn lượt của người thật đang phải đi (mọi người cùng thấy). null khi bot đang đi / ván xong. BE cho thêm 5 giây du di.
+        last_play:
+          type: object
+          nullable: true
+          description: Bộ đang nằm trên bàn; null = bàn trống (người mở vòng đánh bộ bất kỳ).
+          properties:
+            seat:
+              type: integer
+            type:
+              type: string
+              enum: [single, pair, triple, straight, pair_seq, four]
+            label:
+              type: string
+            length:
+              type: integer
+              description: Số lá (sảnh / rác / đôi / sám / tứ quý) hoặc số đôi (đôi thông).
+            cards:
+              type: array
+              items:
+                $ref: '#/components/schemas/Card'
+        players:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchPlayer'
+        my_hand:
+          type: array
+          description: Bài trên tay khách, sắp tăng dần. Rỗng nếu khách không ngồi trong ván.
+          items:
+            $ref: '#/components/schemas/Card'
+        result:
+          allOf:
+          - $ref: '#/components/schemas/MatchResult'
+          nullable: true
+          description: null khi ván đang chơi.
+        created_at:
+          type: string
+        finished_at:
+          type: string
+          nullable: true
+    RewardBreakdown:
+      type: object
+      properties:
+        rank_points:
+          type: integer
+          description: Điểm theo hạng.
+        chop_bonus:
+          type: integer
+          description: Thưởng chặt = chops × chop_bonus_points.
+        chops:
+          type: integer
+          description: Số lần chính người này chặt (đã chốt).
+        daily_cap_reached:
+          type: boolean
+        total:
+          type: integer
+          description: Điểm thực nhận (sau trần ngày).
+    MatchResult:
+      type: object
+      properties:
+        my_rank:
+          type: integer
+          nullable: true
+        my_rank_label:
+          type: string
+          nullable: true
+          enum: [Nhất, Nhì, Ba, Bét]
+        reward_points:
+          type: integer
+          description: Điểm thưởng thực nhận của khách.
+        reward:
+          allOf:
+          - $ref: '#/components/schemas/RewardBreakdown'
+          nullable: true
+        instant_win:
+          type: object
+          nullable: true
+          properties:
+            seat:
+              type: integer
+            kind:
+              type: string
+              enum: [dragon, four_twos, five_pair_seq, six_pairs]
+            label:
+              type: string
+              enum: [Sảnh rồng, Tứ quý heo, 5 đôi thông, 6 đôi]
+        forfeit_seat:
+          type: integer
+          nullable: true
+          description: Ghế bỏ ván (ván với máy / ván huỷ).
+        ranking:
+          type: array
+          description: Sắp theo hạng.
+          items:
+            type: object
+            properties:
+              seat:
+                type: integer
+              name:
+                type: string
+              is_bot:
+                type: boolean
+              has_left:
+                type: boolean
+              rank:
+                type: integer
+                description: Người cóng / bỏ ván cùng hạng bét.
+              rank_label:
+                type: string
+                enum: [Nhất, Nhì, Ba, Bét]
+              score:
+                type: integer
+                description: Điểm ván (hiển thị).
+              is_cong:
+                type: boolean
+              reward_points:
+                type: integer
+                nullable: true
+                description: null với bot.
+        chops:
+          type: array
+          description: Các lần chặt đã chốt (chặt chồng chỉ tính lần cuối với tổng cộng dồn).
+          items:
+            type: object
+            properties:
+              chopper:
+                type: integer
+              victim:
+                type: integer
+              units:
+                type: integer
+        penalties:
+          type: array
+          items:
+            $ref: '#/components/schemas/Penalty'
+        hands:
+          type: array
+          description: Bài còn lại của từng ghế (index = ghế) — lật sau khi hết ván.
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Card'
+    Penalty:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [thoi, cong]
+        seat:
+          type: integer
+          description: Ghế bị phạt.
+        to:
+          type: integer
+          nullable: true
+          description: Ghế nhận (thối → người về ngay trên; cóng → người về nhất).
+        units:
+          type: integer
+          description: 'Thối: tổng các items. Cóng: 2 + tổng các items.'
+        items:
+          type: array
+          description: Heo / hàng chặt còn trên tay.
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum: [two, four, four_twos, pair_seq]
+              cards:
+                type: array
+                description: id lá (số).
+                items:
+                  type: integer
+              units:
+                type: integer
+                description: heo đen 1, heo đỏ 2, tứ quý 4, n đôi thông 3×(n−2).
+        cards:
+          type: array
+          description: Toàn bộ lá trong items (dạng object).
+          items:
+            $ref: '#/components/schemas/Card'
+    Event:
+      type: object
+      description: |-
+        Một sự kiện trong ván. Mọi sự kiện có `type` và `event_no`; các field khác tuỳ loại:
+
+        | type | Field | Ý nghĩa |
+        |---|---|---|
+        | `deal` | `seat`, `must_include` (Card\|null) | Chia bài; `seat` đi trước |
+        | `play` | `seat`, `cards`, `combo`, `length`, `label`, `chop`, `out_of_turn`, `auto`, `left` | Đánh 1 bộ; `chop` = chặt; `out_of_turn` = chặt ngoài lượt; `auto` = hệ thống đánh do hết giờ; `left` = số lá còn lại |
+        | `pass` | `seat`, `auto` | Bỏ lượt (`auto` = hết giờ) |
+        | `decline_chop` | `seat`, `auto` | Ván với máy: không chặt ngoài lượt |
+        | `round_end` | `leader`, `inherited` | Hết vòng; `leader` mở vòng mới; `inherited` = hưởng sái |
+        | `chop_settled` | `chopper`, `victim`, `units` | Chốt tiền chặt (sau chặt chồng) |
+        | `finish` | `seat`, `place` | Hết bài, về thứ `place` |
+        | `cong` | `seat` | Bị cóng |
+        | `instant_win` | `seat`, `kind`, `label`, `cards` | Tới trắng (lật bài người đó) |
+        | `forfeit` | `seat` | Bỏ ván |
+        | `left` | `seat` | Ván phòng: rời bàn, bot đánh thay |
+        | `auto_on` | `seat` | Ván phòng: quá giờ 2 lần liền, bot đánh thay |
+        | `back` | `seat` | Ván phòng: người bị bot đánh thay đã quay lại |
+        | `game_end` | `ranks`, `scores` | Kết thúc ván; mảng theo ghế |
+      properties:
+        event_no:
+          type: integer
+        type:
+          type: string
+          enum: [deal, play, pass, decline_chop, round_end, chop_settled, finish, cong, instant_win, forfeit, left, auto_on, back, game_end]
+        seat:
+          type: integer
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        combo:
+          type: string
+          enum: [single, pair, triple, straight, pair_seq, four]
+        length:
+          type: integer
+        label:
+          type: string
+        chop:
+          type: boolean
+        out_of_turn:
+          type: boolean
+        auto:
+          type: boolean
+        left:
+          type: integer
+        must_include:
+          allOf:
+          - $ref: '#/components/schemas/Card'
+          nullable: true
+        leader:
+          type: integer
+        inherited:
+          type: boolean
+        chopper:
+          type: integer
+        victim:
+          type: integer
+        units:
+          type: integer
+        place:
+          type: integer
+        kind:
+          type: string
+          enum: [dragon, four_twos, five_pair_seq, six_pairs]
+        ranks:
+          type: array
+          items:
+            type: integer
+        scores:
+          type: array
+          items:
+            type: integer
+      example:
+        event_no: 7
+        type: play
+        seat: 1
+        cards:
+        - id: 48
+          code: 2S
+        combo: single
+        length: 1
+        label: Rác
+        chop: false
+        out_of_turn: false
+        auto: false
+        left: 9
+    PublicRoom:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+          example: 9NEJBZ
+        max_players:
+          type: integer
+        players:
+          type: integer
+          description: Số ghế đã có người / bot.
+        host:
+          type: string
+          nullable: true
+          description: Tên chủ phòng.
+        created_at:
+          type: string
+    RoomSeat:
+      type: object
+      description: 'Ghế trống chỉ có `seat` và `empty = true`.'
+      properties:
+        seat:
+          type: integer
+        empty:
+          type: boolean
+        is_bot:
+          type: boolean
+        name:
+          type: string
+          description: Tên khách hoặc "Máy {seat+1}".
+        is_me:
+          type: boolean
+        is_host:
+          type: boolean
+        is_ready:
+          type: boolean
+          description: Bot và chủ phòng luôn true.
+        online:
+          type: boolean
+          description: Có hỏi thăm phòng trong 20 giây (bot luôn true).
+    Room:
+      type: object
+      description: Phòng theo góc nhìn khách gọi API.
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+          example: 9NEJBZ
+        status:
+          type: string
+          enum: [waiting, playing, closed]
+        is_public:
+          type: boolean
+        max_players:
+          type: integer
+        my_seat:
+          type: integer
+          nullable: true
+        is_host:
+          type: boolean
+        is_ready:
+          type: boolean
+        can_start:
+          type: boolean
+          description: Khách là chủ phòng, phòng đang chờ, ≥ 2 ghế có người / bot, mọi người đã sẵn sàng.
+        seats:
+          type: array
+          description: Đủ max_players phần tử, theo số ghế.
+          items:
+            $ref: '#/components/schemas/RoomSeat'
+        current_match_id:
+          type: string
+          nullable: true
+        last_match_id:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+    RoomViewData:
+      type: object
+      properties:
+        room:
+          $ref: '#/components/schemas/Room'
+        match:
+          allOf:
+          - $ref: '#/components/schemas/MatchState'
+          nullable: true
+          description: Ván đang chơi, hoặc ván vừa xong khi phòng đang chờ; null nếu chưa chơi ván nào.
+        events:
+          type: array
+          description: Sự kiện của `match` có event_no > after.
+          items:
+            $ref: '#/components/schemas/Event'
+    RoomUpdatedBroadcast:
+      type: object
+      description: Payload sự kiện Reverb `updated` trên kênh `private-tien-len.room.{room_id}` (không có bài).
+      properties:
+        room_id:
+          type: string
+        kind:
+          type: string
+          enum: [room, match, match_end, closed]
+          description: room = đổi người / sẵn sàng / bot; match = bắt đầu ván / có nước đi; match_end = hết ván; closed = phòng đóng.
+        room_status:
+          type: string
+          nullable: true
+          enum: [waiting, playing, closed]
+        match_id:
+          type: string
+          nullable: true
+          description: Ván hiện tại hoặc ván vừa xong.
+        seq:
+          type: integer
+          nullable: true
+        event_count:
+          type: integer
+          nullable: true
+    Coupon:
+      type: object
+      description: Cùng shape 1 phần tử của GET /coupons/mine.
+      properties:
+        code:
+          type: string
+          example: GPBHZM6A
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [fixed, percentage]
+        value:
+          type: string
+          example: '50000.00'
+        apply_type:
+          type: string
+          example: all_rooms
+        min_order_value:
+          type: string
+          nullable: true
+        max_discount:
+          type: string
+          nullable: true
+        start_at:
+          type: string
+        end_at:
+          type: string
+        is_personal:
+          type: boolean
+        usage_remaining:
+          type: integer
+          nullable: true
+        source:
+          type: string
+          example: game_points
+    PointTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [earn, redeem, adjust]
+        type_label:
+          type: string
+          enum: [Thắng game, Đổi voucher, Điều chỉnh]
+        source:
+          type: string
+          enum: [tien_len, reward, admin]
+        amount:
+          type: integer
+          description: + cộng, − trừ.
+        balance_after:
+          type: integer
+        note:
+          type: string
+          nullable: true
+          example: 'Tiến lên: về nhất'
+        match_id:
+          type: string
+          nullable: true
+          description: id ván Tiến lên (chỉ với source = tien_len).
+        coupon:
+          allOf:
+          - $ref: '#/components/schemas/Coupon'
+          nullable: true
+          description: Voucher đã đổi (type = redeem).
+        created_at:
+          type: string
+    RewardForCustomer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        points_cost:
+          type: integer
+        coupon_type:
+          type: string
+          enum: [fixed, percentage]
+        coupon_value:
+          type: string
+          example: '50000.00'
+        min_order_value:
+          type: string
+          nullable: true
+        max_discount:
+          type: string
+          nullable: true
+        validity_days:
+          type: integer
+        remaining:
+          type: integer
+          nullable: true
+          description: Số lượt đổi còn lại; null = không giới hạn.
+        per_customer_limit:
+          type: integer
+          nullable: true
+        can_redeem:
+          type: boolean
+    RewardInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 2000
+        points_cost:
+          type: integer
+          minimum: 1
+          maximum: 10000000
+        coupon_type:
+          type: string
+          enum: [fixed, percentage]
+        coupon_value:
+          type: number
+          minimum: 1
+          description: VNĐ (fixed) hoặc % (percentage, ≤ 100).
+        min_order_value:
+          type: number
+          nullable: true
+          minimum: 0
+        max_discount:
+          type: number
+          nullable: true
+          minimum: 0
+          description: Giảm tối đa (VNĐ), dùng với percentage.
+        validity_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 30
+          description: Hạn dùng voucher tính từ lúc đổi.
+        stock:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: Tổng lượt đổi; null = không giới hạn.
+        per_customer_limit:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: Mỗi khách đổi tối đa; null = không giới hạn.
+        is_active:
+          type: boolean
+          default: true
+        sort_order:
+          type: integer
+          default: 0
+    RewardAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        points_cost:
+          type: integer
+        coupon_type:
+          type: string
+          enum: [fixed, percentage]
+        coupon_value:
+          type: string
+          example: '50000.00'
+        min_order_value:
+          type: string
+          nullable: true
+        max_discount:
+          type: string
+          nullable: true
+        validity_days:
+          type: integer
+        stock:
+          type: integer
+          nullable: true
+        per_customer_limit:
+          type: integer
+          nullable: true
+        redeemed_count:
+          type: integer
+        is_active:
+          type: boolean
+        sort_order:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TienLenSetting:
+      type: object
+      properties:
+        id:
+          type: integer
+        is_enabled:
+          type: boolean
+          example: false
+        turn_seconds:
+          type: integer
+          example: 20
+        points_first:
+          type: integer
+          example: 10
+        points_second:
+          type: integer
+          example: 5
+        points_third:
+          type: integer
+          example: 2
+        points_last:
+          type: integer
+          example: 0
+        chop_bonus_points:
+          type: integer
+          example: 1
+        daily_points_cap:
+          type: integer
+          example: 100
+          description: 0 = không giới hạn.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TienLenSettingInput:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+        turn_seconds:
+          type: integer
+          minimum: 10
+          maximum: 120
+        points_first:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        points_second:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: Bàn 3–4 người.
+        points_third:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: Chỉ bàn 4 người.
+        points_last:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        chop_bonus_points:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        daily_points_cap:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+    CustomerBrief:
+      type: object
+      nullable: true
+      properties:
+        id:
+          type: string
+        fullname:
+          type: string
+        phone:
+          type: string
+    AdminMatchRow:
+      type: object
+      properties:
+        id:
+          type: string
+        customer:
+          $ref: '#/components/schemas/CustomerBrief'
+        player_count:
+          type: integer
+        status:
+          type: string
+          enum: [playing, finished, abandoned]
+        rank:
+          type: integer
+          nullable: true
+          description: Hạng của khách — chỉ ván với máy.
+        rank_label:
+          type: string
+          nullable: true
+        score:
+          type: integer
+          nullable: true
+          description: Điểm ván của khách — chỉ ván với máy.
+        reward_points:
+          type: integer
+          description: Tổng điểm thưởng đã phát cho mọi người thật.
+        instant_win:
+          type: string
+          nullable: true
+          enum: [dragon, four_twos, five_pair_seq, six_pairs]
+        is_first_match:
+          type: boolean
+        mode:
+          type: string
+          enum: [bot, room]
+        room:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            code:
+              type: string
+        players:
+          type: array
+          items:
+            type: object
+            properties:
+              seat:
+                type: integer
+              name:
+                type: string
+              customer_id:
+                type: string
+                nullable: true
+              is_bot:
+                type: boolean
+              left:
+                type: boolean
+              auto:
+                type: boolean
+        created_at:
+          type: string
+        finished_at:
+          type: string
+          nullable: true
+    AdminMatchDetail:
+      allOf:
+      - $ref: '#/components/schemas/AdminMatchRow'
+      - type: object
+        properties:
+          initial_hands:
+            type: array
+            description: Bài lúc chia của từng ghế (index = ghế).
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Card'
+          result:
+            type: object
+            nullable: true
+            description: Kết quả gốc của engine; null khi ván đang chơi.
+            properties:
+              order:
+                type: array
+                description: Thứ tự về (không gồm người cóng / bỏ ván).
+                items:
+                  type: integer
+              ranks:
+                type: array
+                description: Hạng theo ghế.
+                items:
+                  type: integer
+              scores:
+                type: array
+                description: Điểm ván theo ghế.
+                items:
+                  type: integer
+              chops:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    chopper:
+                      type: integer
+                    victim:
+                      type: integer
+                    units:
+                      type: integer
+              penalties:
+                type: array
+                description: Như Penalty nhưng không có field cards dạng object.
+                items:
+                  type: object
+              forfeit:
+                type: integer
+                nullable: true
+              rewards:
+                type: object
+                description: Điểm thưởng theo ghế người thật (key = số ghế).
+                additionalProperties:
+                  $ref: '#/components/schemas/RewardBreakdown'
+              reward:
+                allOf:
+                - $ref: '#/components/schemas/RewardBreakdown'
+                nullable: true
+                description: Điểm thưởng của ghế 0 (giữ cho ván với máy).
+          moves:
+            type: array
+            items:
+              type: object
+              properties:
+                event_no:
+                  type: integer
+                seat:
+                  type: integer
+                  nullable: true
+                type:
+                  type: string
+                cards:
+                  type: array
+                  nullable: true
+                  items:
+                    $ref: '#/components/schemas/Card'
+                payload:
+                  type: object
+                  description: Các field còn lại của sự kiện (xem Event).
+                created_at:
+                  type: string
+    TienLenStats:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        matches:
+          type: integer
+        finished:
+          type: integer
+        abandoned:
+          type: integer
+        players:
+          type: integer
+          description: Số khách khác nhau là chủ ván / chủ phòng.
+        customer_first:
+          type: integer
+        instant_wins:
+          type: integer
+        by_player_count:
+          type: array
+          items:
+            type: object
+            properties:
+              player_count:
+                type: integer
+              matches:
+                type: integer
+              customer_first:
+                type: integer
+        points_awarded:
+          type: integer
+    AdminRoom:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        status:
+          type: string
+          enum: [waiting, playing, closed]
+        is_public:
+          type: boolean
+        max_players:
+          type: integer
+        host:
+          $ref: '#/components/schemas/CustomerBrief'
+        seats:
+          type: array
+          items:
+            type: object
+            properties:
+              seat:
+                type: integer
+              is_bot:
+                type: boolean
+              customer_id:
+                type: string
+                nullable: true
+              name:
+                type: string
+                nullable: true
+              is_ready:
+                type: boolean
+              last_seen_at:
+                type: string
+                nullable: true
+        current_match_id:
+          type: string
+          nullable: true
+        last_match_id:
+          type: string
+          nullable: true
+        created_at:
+          type: string

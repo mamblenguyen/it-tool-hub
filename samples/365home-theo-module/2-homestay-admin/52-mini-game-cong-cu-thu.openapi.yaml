@@ -1,0 +1,460 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Mini game - Công cụ thử
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Mini game - Công cụ thử** của API 365home-cms — 9 endpoint.
+
+    - `GET /admin/games/dev/context` — Xem ngữ cảnh thử
+    - `POST /admin/games/dev/customers` — Tạo khách hàng
+    - `GET /admin/games/dev/customers/{id}/orders` — Danh sách đơn đặt phòng (thuộc khách hàng)
+    - `POST /admin/games/dev/customers/{id}/token` — Tạo token (thuộc khách hàng)
+    - `POST /admin/games/dev/orders` — Tạo đơn demo cho khách ở 1 chi nhánh
+    - `POST /admin/games/dev/orders/{id}/complete` — Hoàn tất đơn đặt phòng
+    - `POST /admin/games/dev/orders/{id}/refund` — Hoàn tiền đơn đặt phòng
+    - `POST /admin/games/dev/reset` — Đặt lại mini game
+    - `POST /admin/games/dev/seed` — Tạo dữ liệu mẫu mini game
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Mini game - Công cụ thử
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/games/dev/context:
+    get:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: getAdminGamesDevContext
+      summary: Xem ngữ cảnh thử
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  branches: {}
+                  rooms: {}
+                  customers: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.dev.context
+  /admin/games/dev/customers:
+    post:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: postAdminGamesDevCustomers
+      summary: Tạo khách hàng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 60
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customer: {}
+                  token: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.games.dev.customers.store
+  /admin/games/dev/customers/{id}/orders:
+    get:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: getAdminGamesDevCustomersByIdOrders
+      summary: Danh sách đơn đặt phòng (thuộc khách hàng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.dev.customers.orders
+  /admin/games/dev/customers/{id}/token:
+    post:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: postAdminGamesDevCustomersByIdToken
+      summary: Tạo token (thuộc khách hàng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customer: {}
+                  token: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.dev.customers.token
+  /admin/games/dev/orders:
+    post:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: postAdminGamesDevOrders
+      summary: Tạo đơn demo cho khách ở 1 chi nhánh
+      description: |-
+        Tạo đơn demo cho khách ở 1 chi nhánh. status = paid | deposit; complete = true thì cho trả phòng ngay (đi qua hook thật như khi lễ tân bấm trả phòng).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                branch_id:
+                  type: integer
+                room_id:
+                  type: string
+                  nullable: true
+                status:
+                  type: string
+                  enum:
+                  - paid
+                  - deposit
+                complete:
+                  type: boolean
+              required:
+              - customer_id
+              - branch_id
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.games.dev.orders.store
+  /admin/games/dev/orders/{id}/complete:
+    post:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: postAdminGamesDevOrdersByIdComplete
+      summary: Hoàn tất đơn đặt phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.dev.orders.complete
+  /admin/games/dev/orders/{id}/refund:
+    post:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: postAdminGamesDevOrdersByIdRefund
+      summary: Hoàn tiền đơn đặt phòng
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.dev.orders.refund
+  /admin/games/dev/reset:
+    post:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: postAdminGamesDevReset
+      summary: Đặt lại mini game
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã dọn {->count()} khách demo.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.games.dev.reset
+  /admin/games/dev/seed:
+    post:
+      tags:
+      - Homestay Admin · Mini game - Công cụ thử
+      operationId: postAdminGamesDevSeed
+      summary: Tạo dữ liệu mẫu mini game
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  campaign_id:
+                    type: integer
+              example:
+                message: Đã nạp dữ liệu mẫu.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chưa có chi nhánh nào trong hệ thống để tạo mảnh ghép.
+      x-route-name: api.admin.games.dev.seed

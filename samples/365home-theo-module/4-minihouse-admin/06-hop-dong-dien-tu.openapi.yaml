@@ -1,0 +1,408 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Hợp đồng điện tử
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Hợp đồng điện tử** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/minihouse/contracts/{id}/document` — Xem hồ sơ hợp đồng điện tử (thuộc hợp đồng)
+    - `PATCH /admin/minihouse/contracts/{id}/document` — Cập nhật hồ sơ hợp đồng điện tử (thuộc hợp đồng)
+    - `GET /admin/minihouse/contracts/{id}/document/audit` — Danh sách nhật ký thao tác (thuộc hồ sơ hợp đồng điện tử)
+    - `POST /admin/minihouse/contracts/{id}/document/recall` — Thu hồi hồ sơ hợp đồng điện tử
+    - `POST /admin/minihouse/contracts/{id}/document/send` — Gửi hồ sơ hợp đồng điện tử
+    - `POST /admin/minihouse/contracts/{id}/document/sign` — Ký hồ sơ hợp đồng điện tử
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Hợp đồng điện tử
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/contracts/{id}/document:
+    get:
+      tags:
+      - Minihouse Admin · Hợp đồng điện tử
+      operationId: getAdminMinihouseContractsByIdDocument
+      summary: Xem hồ sơ hợp đồng điện tử (thuộc hợp đồng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem hợp đồng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hợp đồng.
+      x-route-name: api.admin.minihouse.contracts.document.show
+    patch:
+      tags:
+      - Minihouse Admin · Hợp đồng điện tử
+      operationId: patchAdminMinihouseContractsByIdDocument
+      summary: Cập nhật hồ sơ hợp đồng điện tử (thuộc hợp đồng)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sign_date:
+                  type: string
+                  format: date
+                  nullable: true
+                signed_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                max_occupants:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                  nullable: true
+                payment_day:
+                  type: integer
+                  minimum: 1
+                  maximum: 28
+                  nullable: true
+                extra_terms:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  errors: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa hợp đồng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hợp đồng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.contracts.document.update
+  /admin/minihouse/contracts/{id}/document/audit:
+    get:
+      tags:
+      - Minihouse Admin · Hợp đồng điện tử
+      operationId: getAdminMinihouseContractsByIdDocumentAudit
+      summary: Danh sách nhật ký thao tác (thuộc hồ sơ hợp đồng điện tử)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem hợp đồng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hợp đồng.
+      x-route-name: api.admin.minihouse.contracts.document.audit
+  /admin/minihouse/contracts/{id}/document/recall:
+    post:
+      tags:
+      - Minihouse Admin · Hợp đồng điện tử
+      operationId: postAdminMinihouseContractsByIdDocumentRecall
+      summary: Thu hồi hồ sơ hợp đồng điện tử
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  errors: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền thu hồi hợp đồng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hợp đồng.
+      x-route-name: api.admin.minihouse.contracts.document.recall
+  /admin/minihouse/contracts/{id}/document/send:
+    post:
+      tags:
+      - Minihouse Admin · Hợp đồng điện tử
+      operationId: postAdminMinihouseContractsByIdDocumentSend
+      summary: Gửi hồ sơ hợp đồng điện tử
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  errors: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền gửi hợp đồng cho khách ký.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hợp đồng.
+      x-route-name: api.admin.minihouse.contracts.document.send
+  /admin/minihouse/contracts/{id}/document/sign:
+    post:
+      tags:
+      - Minihouse Admin · Hợp đồng điện tử
+      operationId: postAdminMinihouseContractsByIdDocumentSign
+      summary: Ký hồ sơ hợp đồng điện tử
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                signature:
+                  type: string
+                document_hash:
+                  type: string
+                consent:
+                  type: boolean
+                consent_text:
+                  type: string
+                signer_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+              required:
+              - signature
+              - document_hash
+              - consent
+              - consent_text
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  errors: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền ký chốt hợp đồng.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hợp đồng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.contracts.document.sign

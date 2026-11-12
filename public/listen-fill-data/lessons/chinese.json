@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 1,
+  "language": "zh",
+  "lessons": [
+    {
+      "schemaVersion": 1,
+      "id": "zh-hotel-001",
+      "title": "酒店入住",
+      "description": "在酒店前台办理入住。",
+      "language": "zh",
+      "locale": "zh-CN",
+      "level": "A2",
+      "category": "Hotel",
+      "tags": [
+        "酒店",
+        "入住"
+      ],
+      "status": "published",
+      "duration": 11,
+      "transcript": "你好，我预订了一个双人间。请出示您的护照。早餐在二楼，从七点到十点。这是您的房卡，祝您入住愉快。",
+      "translation": "Xin chào, tôi đã đặt một phòng đôi. Vui lòng xuất trình hộ chiếu của quý khách. Bữa sáng ở tầng hai, từ bảy giờ đến mười giờ. Đây là thẻ phòng của quý khách, chúc quý khách lưu trú vui vẻ.",
+      "vocabulary": [
+        {
+          "term": "预订",
+          "reading": "yùdìng",
+          "meaning": "đặt trước"
+        },
+        {
+          "term": "双人间",
+          "reading": "shuāngrénjiān",
+          "meaning": "phòng đôi"
+        },
+        {
+          "term": "护照",
+          "reading": "hùzhào",
+          "meaning": "hộ chiếu"
+        },
+        {
+          "term": "房卡",
+          "reading": "fángkǎ",
+          "meaning": "thẻ phòng"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "zh-hotel-001-q1",
+          "type": "missing-word",
+          "text": "你好，我预订了一个双人间。",
+          "sentence": "你好，我预订了一个____。",
+          "answer": "双人间",
+          "acceptedAnswers": [
+            "双人间"
+          ],
+          "hint": "shuāngrénjiān",
+          "explanation": "双人间 = phòng đôi.",
+          "translation": "Xin chào, tôi đã đặt một phòng đôi.",
+          "points": 10
+        },
+        {
+          "id": "zh-hotel-001-q2",
+          "type": "missing-word",
+          "text": "请出示您的护照。",
+          "sentence": "请出示您的____。",
+          "answer": "护照",
+          "acceptedAnswers": [
+            "护照"
+          ],
+          "hint": "hùzhào",
+          "explanation": "护照 = hộ chiếu.",
+          "translation": "Vui lòng xuất trình hộ chiếu của quý khách.",
+          "points": 10
+        },
+        {
+          "id": "zh-hotel-001-q3",
+          "type": "missing-phrase",
+          "text": "早餐在二楼，从七点到十点。",
+          "sentence": "早餐在二楼，____。",
+          "answer": "从七点到十点",
+          "acceptedAnswers": [
+            "从七点到十点",
+            "从7点到10点"
+          ],
+          "hint": "从…到…",
+          "explanation": "从…到… = từ … đến ….",
+          "translation": "Bữa sáng ở tầng hai, từ bảy giờ đến mười giờ.",
+          "points": 15
+        },
+        {
+          "id": "zh-hotel-001-q4",
+          "type": "full-sentence",
+          "text": "这是您的房卡，祝您入住愉快。",
+          "answer": "这是您的房卡，祝您入住愉快。",
+          "acceptedAnswers": [
+            "这是您的房卡，祝您入住愉快。"
+          ],
+          "hint": "Lễ tân đưa thẻ phòng.",
+          "explanation": "祝您… = chúc quý khách ….",
+          "translation": "Đây là thẻ phòng của quý khách, chúc quý khách lưu trú vui vẻ.",
+          "points": 20
+        }
+      ],
+      "featured": true,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "zh-daily-001",
+      "title": "我的一天",
+      "description": "简单介绍每天的生活。",
+      "language": "zh",
+      "locale": "zh-CN",
+      "level": "A1",
+      "category": "Daily Life",
+      "tags": [
+        "生活",
+        "日常"
+      ],
+      "status": "published",
+      "duration": 8,
+      "transcript": "我每天早上七点起床。我坐地铁去公司。中午我和同事一起吃饭。晚上我喜欢看书。",
+      "translation": "Mỗi sáng tôi dậy lúc bảy giờ. Tôi đi tàu điện ngầm đến công ty. Buổi trưa tôi ăn cơm cùng đồng nghiệp. Buổi tối tôi thích đọc sách.",
+      "vocabulary": [
+        {
+          "term": "起床",
+          "reading": "qǐchuáng",
+          "meaning": "thức dậy"
+        },
+        {
+          "term": "地铁",
+          "reading": "dìtiě",
+          "meaning": "tàu điện ngầm"
+        },
+        {
+          "term": "同事",
+          "reading": "tóngshì",
+          "meaning": "đồng nghiệp"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "zh-daily-001-q1",
+          "type": "missing-word",
+          "text": "我每天早上七点起床。",
+          "sentence": "我每天早上七点____。",
+          "answer": "起床",
+          "acceptedAnswers": [
+            "起床"
+          ],
+          "hint": "qǐchuáng",
+          "explanation": "起床 = thức dậy (rời giường).",
+          "translation": "Mỗi sáng tôi dậy lúc bảy giờ.",
+          "points": 10
+        },
+        {
+          "id": "zh-daily-001-q2",
+          "type": "missing-word",
+          "text": "我坐地铁去公司。",
+          "sentence": "我坐____去公司。",
+          "answer": "地铁",
+          "acceptedAnswers": [
+            "地铁"
+          ],
+          "hint": "dìtiě",
+          "explanation": "坐地铁 = đi tàu điện ngầm.",
+          "translation": "Tôi đi tàu điện ngầm đến công ty.",
+          "points": 10
+        },
+        {
+          "id": "zh-daily-001-q3",
+          "type": "missing-phrase",
+          "text": "中午我和同事一起吃饭。",
+          "sentence": "中午我和同事____。",
+          "answer": "一起吃饭",
+          "acceptedAnswers": [
+            "一起吃饭"
+          ],
+          "hint": "yìqǐ chīfàn",
+          "explanation": "一起吃饭 = cùng ăn cơm.",
+          "translation": "Buổi trưa tôi ăn cơm cùng đồng nghiệp.",
+          "points": 15
+        },
+        {
+          "id": "zh-daily-001-q4",
+          "type": "dictation",
+          "text": "我每天早上七点起床。我坐地铁去公司。中午我和同事一起吃饭。晚上我喜欢看书。",
+          "answer": "我每天早上七点起床。我坐地铁去公司。中午我和同事一起吃饭。晚上我喜欢看书。",
+          "acceptedAnswers": [
+            "我每天早上七点起床。我坐地铁去公司。中午我和同事一起吃饭。晚上我喜欢看书。"
+          ],
+          "hint": "Nghe cả đoạn.",
+          "explanation": "Trạng từ thời gian (每天早上, 中午, 晚上) đứng trước động từ.",
+          "translation": "Mỗi sáng tôi dậy lúc bảy giờ. Tôi đi tàu điện ngầm đến công ty. Buổi trưa tôi ăn cơm cùng đồng nghiệp. Buổi tối tôi thích đọc sách.",
+          "points": 30
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "zh-shop-001",
+      "title": "买东西",
+      "description": "在商店买衣服。",
+      "language": "zh",
+      "locale": "zh-CN",
+      "level": "A2",
+      "category": "Shopping",
+      "tags": [
+        "购物",
+        "价格"
+      ],
+      "status": "published",
+      "duration": 7,
+      "transcript": "这件衣服多少钱？有没有大一点的？可以用手机支付吗？我要这件蓝色的。",
+      "translation": "Bộ quần áo này bao nhiêu tiền? Có cái nào lớn hơn một chút không? Có thể thanh toán bằng điện thoại không? Tôi lấy cái màu xanh này.",
+      "vocabulary": [
+        {
+          "term": "多少钱",
+          "reading": "duōshao qián",
+          "meaning": "bao nhiêu tiền"
+        },
+        {
+          "term": "大一点",
+          "reading": "dà yìdiǎn",
+          "meaning": "lớn hơn một chút"
+        },
+        {
+          "term": "支付",
+          "reading": "zhīfù",
+          "meaning": "thanh toán"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "zh-shop-001-q1",
+          "type": "missing-word",
+          "text": "这件衣服多少钱？",
+          "sentence": "这件____多少钱？",
+          "answer": "衣服",
+          "acceptedAnswers": [
+            "衣服"
+          ],
+          "hint": "yīfu",
+          "explanation": "衣服 = quần áo; 件 là lượng từ cho áo.",
+          "translation": "Bộ quần áo này bao nhiêu tiền?",
+          "points": 10
+        },
+        {
+          "id": "zh-shop-001-q2",
+          "type": "missing-phrase",
+          "text": "有没有大一点的？",
+          "sentence": "有没有____的？",
+          "answer": "大一点",
+          "acceptedAnswers": [
+            "大一点"
+          ],
+          "hint": "dà yìdiǎn",
+          "explanation": "形容词 + 一点 = … hơn một chút.",
+          "translation": "Có cái nào lớn hơn một chút không?",
+          "points": 15
+        },
+        {
+          "id": "zh-shop-001-q3",
+          "type": "missing-word",
+          "text": "可以用手机支付吗？",
+          "sentence": "可以用____支付吗？",
+          "answer": "手机",
+          "acceptedAnswers": [
+            "手机"
+          ],
+          "hint": "shǒujī",
+          "explanation": "用手机支付 = thanh toán bằng điện thoại.",
+          "translation": "Có thể thanh toán bằng điện thoại không?",
+          "points": 10
+        },
+        {
+          "id": "zh-shop-001-q4",
+          "type": "full-sentence",
+          "text": "我要这件蓝色的。",
+          "answer": "我要这件蓝色的。",
+          "acceptedAnswers": [
+            "我要这件蓝色的。"
+          ],
+          "hint": "Chọn màu.",
+          "explanation": "这件蓝色的 = cái màu xanh này.",
+          "translation": "Tôi lấy cái màu xanh này.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "zh-travel-001",
+      "title": "问路",
+      "description": "向路人问去火车站的路。",
+      "language": "zh",
+      "locale": "zh-CN",
+      "level": "A2",
+      "category": "Travel",
+      "tags": [
+        "问路",
+        "旅行"
+      ],
+      "status": "published",
+      "duration": 10,
+      "transcript": "请问，火车站怎么走？一直往前走，然后在第二个路口左转。走路大概需要十分钟。谢谢你的帮助！",
+      "translation": "Xin hỏi, đi đến ga tàu thế nào? Đi thẳng, rồi rẽ trái ở ngã tư thứ hai. Đi bộ mất khoảng mười phút. Cảm ơn bạn đã giúp đỡ!",
+      "vocabulary": [
+        {
+          "term": "火车站",
+          "reading": "huǒchēzhàn",
+          "meaning": "ga tàu hỏa"
+        },
+        {
+          "term": "路口",
+          "reading": "lùkǒu",
+          "meaning": "ngã tư, giao lộ"
+        },
+        {
+          "term": "左转",
+          "reading": "zuǒzhuǎn",
+          "meaning": "rẽ trái"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 0.95
+      },
+      "questions": [
+        {
+          "id": "zh-travel-001-q1",
+          "type": "missing-word",
+          "text": "请问，火车站怎么走？",
+          "sentence": "请问，____怎么走？",
+          "answer": "火车站",
+          "acceptedAnswers": [
+            "火车站"
+          ],
+          "hint": "huǒchēzhàn",
+          "explanation": "火车站 = ga tàu hỏa.",
+          "translation": "Xin hỏi, đi đến ga tàu thế nào?",
+          "points": 10
+        },
+        {
+          "id": "zh-travel-001-q2",
+          "type": "missing-phrase",
+          "text": "一直往前走，然后在第二个路口左转。",
+          "sentence": "一直往前走，然后在____左转。",
+          "answer": "第二个路口",
+          "acceptedAnswers": [
+            "第二个路口",
+            "第2个路口"
+          ],
+          "hint": "dì èr ge lùkǒu",
+          "explanation": "第二个路口 = ngã tư thứ hai.",
+          "translation": "Đi thẳng, rồi rẽ trái ở ngã tư thứ hai.",
+          "points": 15
+        },
+        {
+          "id": "zh-travel-001-q3",
+          "type": "missing-phrase",
+          "text": "走路大概需要十分钟。",
+          "sentence": "走路大概需要____。",
+          "answer": "十分钟",
+          "acceptedAnswers": [
+            "十分钟",
+            "10分钟"
+          ],
+          "hint": "shí fēnzhōng",
+          "explanation": "十分钟 = mười phút.",
+          "translation": "Đi bộ mất khoảng mười phút.",
+          "points": 15
+        },
+        {
+          "id": "zh-travel-001-q4",
+          "type": "full-sentence",
+          "text": "谢谢你的帮助！",
+          "answer": "谢谢你的帮助！",
+          "acceptedAnswers": [
+            "谢谢你的帮助！"
+          ],
+          "hint": "Lời cảm ơn.",
+          "explanation": "帮助 = sự giúp đỡ.",
+          "translation": "Cảm ơn bạn đã giúp đỡ!",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "zh-it-001",
+      "title": "软件更新",
+      "description": "通知同事更新软件。",
+      "language": "zh",
+      "locale": "zh-CN",
+      "level": "B1",
+      "category": "Technology",
+      "tags": [
+        "软件",
+        "更新",
+        "IT"
+      ],
+      "status": "published",
+      "duration": 12,
+      "transcript": "新版本的软件已经发布了。这次更新修复了几个重要的问题。请在今天下班前完成更新。如果遇到问题，请联系技术支持。",
+      "translation": "Phiên bản phần mềm mới đã được phát hành. Lần cập nhật này đã sửa vài lỗi quan trọng. Vui lòng hoàn tất cập nhật trước khi tan làm hôm nay. Nếu gặp vấn đề, vui lòng liên hệ bộ phận hỗ trợ kỹ thuật.",
+      "vocabulary": [
+        {
+          "term": "发布",
+          "reading": "fābù",
+          "meaning": "phát hành"
+        },
+        {
+          "term": "修复",
+          "reading": "xiūfù",
+          "meaning": "sửa chữa (lỗi)"
+        },
+        {
+          "term": "下班",
+          "reading": "xiàbān",
+          "meaning": "tan làm"
+        },
+        {
+          "term": "技术支持",
+          "reading": "jìshù zhīchí",
+          "meaning": "hỗ trợ kỹ thuật"
+        }
+      ],
+      "audio": {
+        "mode": "tts",
+        "ttsEnabled": true,
+        "ttsRate": 1
+      },
+      "questions": [
+        {
+          "id": "zh-it-001-q1",
+          "type": "missing-word",
+          "text": "新版本的软件已经发布了。",
+          "sentence": "新版本的软件已经____了。",
+          "answer": "发布",
+          "acceptedAnswers": [
+            "发布"
+          ],
+          "hint": "fābù",
+          "explanation": "发布 = phát hành, công bố.",
+          "translation": "Phiên bản phần mềm mới đã được phát hành.",
+          "points": 10
+        },
+        {
+          "id": "zh-it-001-q2",
+          "type": "missing-phrase",
+          "text": "这次更新修复了几个重要的问题。",
+          "sentence": "这次更新修复了几个____。",
+          "answer": "重要的问题",
+          "acceptedAnswers": [
+            "重要的问题"
+          ],
+          "hint": "zhòngyào de wèntí",
+          "explanation": "重要的问题 = vấn đề quan trọng.",
+          "translation": "Lần cập nhật này đã sửa vài lỗi quan trọng.",
+          "points": 15
+        },
+        {
+          "id": "zh-it-001-q3",
+          "type": "missing-word",
+          "text": "请在今天下班前完成更新。",
+          "sentence": "请在今天____前完成更新。",
+          "answer": "下班",
+          "acceptedAnswers": [
+            "下班"
+          ],
+          "hint": "xiàbān",
+          "explanation": "下班前 = trước khi tan làm.",
+          "translation": "Vui lòng hoàn tất cập nhật trước khi tan làm hôm nay.",
+          "points": 10
+        },
+        {
+          "id": "zh-it-001-q4",
+          "type": "full-sentence",
+          "text": "如果遇到问题，请联系技术支持。",
+          "answer": "如果遇到问题，请联系技术支持。",
+          "acceptedAnswers": [
+            "如果遇到问题，请联系技术支持。"
+          ],
+          "hint": "Lời dặn cuối.",
+          "explanation": "如果…，请… = nếu …, xin hãy ….",
+          "translation": "Nếu gặp vấn đề, vui lòng liên hệ bộ phận hỗ trợ kỹ thuật.",
+          "points": 20
+        }
+      ],
+      "featured": false,
+      "demo": true,
+      "createdAt": "2026-11-11T00:00:00.000Z",
+      "updatedAt": "2026-11-11T00:00:00.000Z"
+    }
+  ]
+}

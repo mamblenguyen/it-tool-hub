@@ -1,0 +1,266 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Đối tác (công khai) · Đăng ký hợp tác
+  version: 1.0.0
+  description: |-
+    Module **Đối tác (công khai) · Đăng ký hợp tác** của API 365home-cms — 5 endpoint.
+
+    - `POST /public/partner-onboarding` — Tạo đăng ký hợp tác
+    - `POST /public/partner-onboarding/recover` — Khôi phục đăng ký hợp tác
+    - `GET /public/partner-onboarding/{token}` — Chi tiết đăng ký hợp tác
+    - `POST /public/partner-onboarding/{token}/submit` — Gửi đăng ký hợp tác
+    - `POST /public/partner-onboarding/{token}/withdraw` — Rút lại đăng ký hợp tác
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Đối tác (công khai) · Đăng ký hợp tác
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /public/partner-onboarding:
+    post:
+      tags:
+      - Đối tác (công khai) · Đăng ký hợp tác
+      operationId: postPublicPartnerOnboarding
+      summary: Tạo đăng ký hợp tác
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding-register`.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                partner_type: {}
+      security: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      onboarding_token: {}
+              example:
+                message: Đã tạo hồ sơ đăng ký hợp tác. Lưu lại mã hồ sơ để tiếp tục nộp giấy tờ và ký hợp đồng.
+                data: {}
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.register
+  /public/partner-onboarding/recover:
+    post:
+      tags:
+      - Đối tác (công khai) · Đăng ký hợp tác
+      operationId: postPublicPartnerOnboardingRecover
+      summary: Khôi phục đăng ký hợp tác
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding-register`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+              required:
+              - phone
+              - email
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Nếu thông tin khớp hồ sơ đã đăng ký, liên kết tiếp tục hồ sơ đã được gửi về email đó.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.recover
+  /public/partner-onboarding/{token}:
+    get:
+      tags:
+      - Đối tác (công khai) · Đăng ký hợp tác
+      operationId: getPublicPartnerOnboardingByToken
+      summary: Chi tiết đăng ký hợp tác
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.show
+  /public/partner-onboarding/{token}/submit:
+    post:
+      tags:
+      - Đối tác (công khai) · Đăng ký hợp tác
+      operationId: postPublicPartnerOnboardingByTokenSubmit
+      summary: Gửi đăng ký hợp tác
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.submit
+  /public/partner-onboarding/{token}/withdraw:
+    post:
+      tags:
+      - Đối tác (công khai) · Đăng ký hợp tác
+      operationId: postPublicPartnerOnboardingByTokenWithdraw
+      summary: Rút lại đăng ký hợp tác
+      description: '- Giới hạn tần suất theo cấu hình `partner-onboarding`.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã rút hồ sơ về bản nháp. Bạn có thể chỉnh sửa rồi gửi duyệt lại.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.partner-onboarding.withdraw

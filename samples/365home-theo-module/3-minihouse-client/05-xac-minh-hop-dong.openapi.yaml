@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Xác minh hợp đồng
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Xác minh hợp đồng** của API 365home-cms — 2 endpoint.
+
+    - `GET /minihouse/contract-document/{document}/html` — Danh sách HTML (thuộc contract document)
+    - `GET /minihouse/contract-verify/{code}` — Chi tiết contract verify
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Xác minh hợp đồng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /minihouse/contract-document/{document}/html:
+    get:
+      tags:
+      - Minihouse Client · Xác minh hợp đồng
+      operationId: getMinihouseContractDocumentByDocumentHtml
+      summary: Danh sách HTML (thuộc contract document)
+      description: '- URL phải có chữ ký hợp lệ (signed URL).'
+      parameters:
+      - name: document
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.contract-document.html
+  /minihouse/contract-verify/{code}:
+    get:
+      tags:
+      - Minihouse Client · Xác minh hợp đồng
+      operationId: getMinihouseContractVerifyByCode
+      summary: Chi tiết contract verify
+      description: '- Giới hạn 30 request / 1 phút.'
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      'no': {}
+                      status: {}
+                      sealed_hash: {}
+                      final_hash: {}
+                      sealed_at:
+                        type: string
+                      parties:
+                        type: object
+                        properties:
+                          owner: {}
+                          tenant: {}
+                      room:
+                        type: string
+                      signed_at:
+                        type: object
+                        properties:
+                          tenant:
+                            type: string
+                          owner:
+                            type: string
+                      digital_signature:
+                        type: string
+              example:
+                data:
+                  parties: {}
+                  signed_at: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy hợp đồng với mã này.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.contract-verify

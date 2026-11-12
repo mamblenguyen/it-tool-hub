@@ -1,0 +1,437 @@
+// Tool "Tài liệu API" (từ dự án Docs-api)
+
+enum DocsRole {
+  ADMIN
+  EDITOR
+  REVIEWER
+}
+
+enum DocStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReviewEventKind {
+  COMMENT
+  SUBMITTED
+  APPROVED
+  CHANGES_REQUESTED
+  PUBLISHED
+  STATUS_CHANGE
+}
+
+enum HttpMethod {
+  GET
+  POST
+  PUT
+  PATCH
+  DELETE
+  HEAD
+  OPTIONS
+}
+
+enum ParamLocation {
+  PATH
+  QUERY
+  HEADER
+  COOKIE
+}
+
+enum NavLocation {
+  HEADER
+  FOOTER
+}
+
+// What happened to an endpoint in the version it belongs to.
+enum EndpointChange {
+  INITIAL // part of the first load, nothing to highlight
+  NEW // added later
+  UPDATED // content changed (a new version, the old one is kept as an EndpointRevision)
+  DEPRECATED // marked deprecated
+  REMOVED // marked x-removed: still shown so clients know to stop using it
+}
+
+enum ImportStatus {
+  SUCCESS
+  FAILED
+}
+
+model Space {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  isPublic    Boolean  @default(true)
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  categories  Category[]
+  documents   Document[]
+  navItems    NavItem[]
+  apiVersions ApiVersion[]
+  servers     ApiServer[]
+  errorCodes  ErrorCode[]
+  imports     OpenApiImport[]
+  members     SpaceMember[]
+}
+
+// Per-project access: who may see a private space and with which role.
+model SpaceMember {
+  id        String   @id @default(cuid())
+  spaceId   String
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      DocsRole @default(EDITOR)
+  createdAt DateTime @default(now())
+
+  @@unique([spaceId, userId])
+  @@index([userId])
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  spaceId   String
+  space     Space      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Category[] @relation("CategoryTree")
+  slug      String
+  title     String
+  position  Int        @default(0)
+  collapsed Boolean    @default(false)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  documents Document[]
+
+  @@unique([spaceId, slug])
+  @@index([spaceId, parentId, position])
+}
+
+model NavItem {
+  id       String      @id @default(cuid())
+  spaceId  String
+  space    Space       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  location NavLocation @default(HEADER)
+  label    String
+  url      String
+  position Int         @default(0)
+  parentId String?
+  parent   NavItem?    @relation("NavTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children NavItem[]   @relation("NavTree")
+
+  @@index([spaceId, location, position])
+}
+
+model Document {
+  id             String    @id @default(cuid())
+  spaceId        String
+  space          Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  categoryId     String?
+  category       Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  slug           String
+  title          String
+  summary        String?
+  content        String
+  status         DocStatus @default(DRAFT)
+  tags           Json?
+  position       Int       @default(0)
+  seoTitle       String?
+  seoDescription String?
+  canonicalUrl   String?
+  ogImage        String?
+  currentVersion Int       @default(1)
+  authorId       String?
+  author         User?     @relation("DocumentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  versions     DocumentVersion[]
+  feedback     Feedback[]
+  reviewEvents ReviewEvent[]
+
+  @@unique([spaceId, slug])
+  @@index([spaceId, status, position])
+  @@index([categoryId, position])
+  @@index([status, updatedAt])
+  // Chỉ mục trigram cho tìm kiếm ILIKE (cần extension pg_trgm, tạo ở migration search_indexes).
+  // Khai báo ở đây để `prisma migrate dev` không sinh lệnh xóa chúng.
+  @@index([title(ops: raw("gin_trgm_ops"))], map: "Document_title_trgm_idx", type: Gin)
+  @@index([content(ops: raw("gin_trgm_ops"))], map: "Document_content_trgm_idx", type: Gin)
+}
+
+model DocumentVersion {
+  id          String   @id @default(cuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  version     Int
+  title       String
+  summary     String?
+  content     String
+  note        String?
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@unique([documentId, version])
+  @@index([documentId, createdAt])
+}
+
+// Timeline of a document's review: comments and every status decision.
+model ReviewEvent {
+  id         String          @id @default(cuid())
+  documentId String
+  document   Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  kind       ReviewEventKind
+  body       String?
+  version    Int
+  createdAt  DateTime        @default(now())
+
+  @@index([documentId, createdAt])
+}
+
+model Media {
+  id           String   @id @default(cuid())
+  filename     String
+  mime         String
+  size         Int
+  alt          String?
+  data         Bytes
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// ---------- API Reference ----------
+
+model ApiVersion {
+  id         String   @id @default(cuid())
+  spaceId    String
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  label      String
+  title      String?
+  isDefault  Boolean  @default(false)
+  deprecated Boolean  @default(false)
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  groups  ApiGroup[]
+  schemas ApiSchema[]
+  imports OpenApiImport[]
+
+  @@unique([spaceId, label])
+  @@index([spaceId, position])
+}
+
+model ApiServer {
+  id           String  @id @default(cuid())
+  spaceId      String
+  space        Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  url          String
+  description  String?
+  // Only servers flagged here may be called by the "Try it" proxy.
+  tryItEnabled Boolean @default(false)
+
+  @@unique([spaceId, url])
+}
+
+model ApiGroup {
+  id          String     @id @default(cuid())
+  versionId   String
+  version     ApiVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  slug        String
+  title       String
+  description String?
+  position    Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  endpoints Endpoint[]
+
+  @@unique([versionId, slug])
+  @@index([versionId, position])
+}
+
+model Endpoint {
+  id                 String     @id @default(cuid())
+  groupId            String
+  group              ApiGroup   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  slug               String
+  operationId        String?
+  method             HttpMethod
+  path               String
+  baseUrl            String?
+  summary            String
+  description        String?
+  authRequired       Boolean    @default(false)
+  authScheme         String?
+  requiredScopes     Json?
+  tags               Json?
+  deprecated         Boolean    @default(false)
+  deprecatedNote     String?
+  published          Boolean    @default(true)
+  requestContentType String?
+  requestBodySchema  Json?
+  requestBodyExample Json?
+  position           Int        @default(0)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  // Change tracking filled by the OpenAPI import (see src/lib/endpoint-diff.ts).
+  // versionLabel: version in which the current content appeared ("1.1.0"); null = loaded before versions were tracked.
+  versionLabel String?
+  revision     Int            @default(1)
+  changeKind   EndpointChange @default(INITIAL)
+  breaking     Boolean        @default(false)
+  // string[] of human readable changes compared with the previous revision
+  changeNotes  Json?
+  changedAt    DateTime?
+
+  parameters EndpointParameter[]
+  responses  EndpointResponse[]
+  examples   EndpointExample[]
+  revisions  EndpointRevision[]
+
+  @@unique([groupId, slug])
+  @@index([groupId, position])
+  @@index([method, path])
+  @@index([published, deprecated])
+  // Chỉ mục trigram cho tìm kiếm ILIKE (cần extension pg_trgm, tạo ở migration search_indexes).
+  // Khai báo ở đây để `prisma migrate dev` không sinh lệnh xóa chúng.
+  @@index([path(ops: raw("gin_trgm_ops"))], map: "Endpoint_path_trgm_idx", type: Gin)
+  @@index([summary(ops: raw("gin_trgm_ops"))], map: "Endpoint_summary_trgm_idx", type: Gin)
+}
+
+model EndpointParameter {
+  id          String        @id @default(cuid())
+  endpointId  String
+  endpoint    Endpoint      @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  location    ParamLocation
+  name        String
+  required    Boolean       @default(false)
+  type        String        @default("string")
+  description String?
+  schema      Json?
+  example     String?
+  position    Int           @default(0)
+
+  @@unique([endpointId, location, name])
+}
+
+model EndpointResponse {
+  id          String   @id @default(cuid())
+  endpointId  String
+  endpoint    Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  statusCode  Int
+  description String?
+  contentType String?
+  schema      Json?
+  example     Json?
+
+  @@unique([endpointId, statusCode])
+}
+
+// An earlier version of an endpoint, archived when an import changed it. `snapshot` holds the full content
+// (summary, description, auth, parameters, request body, responses) as it was in that version.
+model EndpointRevision {
+  id           String         @id @default(cuid())
+  endpointId   String
+  endpoint     Endpoint       @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  revision     Int
+  versionLabel String?
+  changeKind   EndpointChange
+  breaking     Boolean        @default(false)
+  changeNotes  Json?
+  snapshot     Json
+  changedAt    DateTime?
+  createdAt    DateTime       @default(now())
+
+  @@unique([endpointId, revision])
+}
+
+// Hand-written code samples that override the generated ones.
+model EndpointExample {
+  id         String   @id @default(cuid())
+  endpointId String
+  endpoint   Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  language   String
+  label      String?
+  code       String
+
+  @@unique([endpointId, language])
+}
+
+model ApiSchema {
+  id          String     @id @default(cuid())
+  versionId   String
+  version     ApiVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  schema      Json
+
+  @@unique([versionId, name])
+}
+
+model ErrorCode {
+  id          String  @id @default(cuid())
+  spaceId     String
+  space       Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  code        String
+  httpStatus  Int
+  title       String
+  description String?
+  resolution  String?
+
+  @@unique([spaceId, code])
+  @@index([httpStatus])
+}
+
+model OpenApiImport {
+  id        String       @id @default(cuid())
+  spaceId   String
+  space     Space        @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  versionId String?
+  version   ApiVersion?  @relation(fields: [versionId], references: [id], onDelete: SetNull)
+  userId    String?
+  user      User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  filename  String
+  format    String
+  size      Int
+  sha256    String
+  status    ImportStatus
+  summary   Json?
+  error     String?
+  createdAt DateTime     @default(now())
+
+  @@index([spaceId, createdAt])
+}
+
+model Feedback {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  helpful    Boolean
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@index([documentId, createdAt])
+}
+
+model SearchQueryLog {
+  id          String   @id @default(cuid())
+  query       String
+  resultCount Int
+  createdAt   DateTime @default(now())
+
+  @@index([resultCount, createdAt])
+}

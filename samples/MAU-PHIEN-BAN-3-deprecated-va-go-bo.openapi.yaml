@@ -1,0 +1,81 @@
+# =====================================================================================
+# BỘ MẪU PHIÊN BẢN · BƯỚC 3/5 — DEPRECATED, GỠ BỎ, THAY ĐỔI PHÁ VỠ (v1.2.0)
+# -------------------------------------------------------------------------------------
+# Kết quả mong đợi khi import sau bước 2:
+#   • DEPRECATED  GET    /demo/partners/{partner}/contracts — thêm `deprecated: true`
+#                 → nhãn "Deprecated" (luôn hiển thị), FE nên chuyển sang API thay thế.
+#   • ĐÃ GỠ       DELETE /demo/partners/{partner}           — thêm `x-removed: true`
+#                 → nhãn "Đã gỡ" + "Breaking", path gạch ngang, ẩn nút "Try it". FE xóa lời gọi API này.
+#                 (Endpoint vẫn hiển thị để FE biết; muốn xóa hẳn khỏi docs thì xóa tay trong Admin.)
+#   • CẬP NHẬT    GET    /demo/partners/{partner}           — response bỏ `phone`, thêm `contact`;
+#                 thêm query `include` (không bắt buộc) → "Cập nhật" + "Breaking" (vì bỏ field FE đang đọc)
+# =====================================================================================
+openapi: 3.0.3
+info:
+  title: Mẫu phiên bản — Đối tác
+  version: 1.2.0
+servers:
+  - url: https://api.example.com
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+security:
+  - bearerAuth: []
+tags:
+  - name: Mẫu phiên bản · Đối tác
+paths:
+  /demo/partners/{partner}:
+    parameters:
+      - { name: partner, in: path, required: true, schema: { type: integer }, description: ID đối tác }
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoGetPartner
+      summary: Chi tiết đối tác
+      parameters:
+        - { name: include, in: query, schema: { type: string, enum: [contracts, share_links] }, description: Kèm dữ liệu liên quan }
+      responses:
+        "200":
+          description: Thông tin đối tác
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  name: { type: string }
+                  contact:                       # ← MỚI: thay cho "phone"
+                    type: object
+                    properties:
+                      phone: { type: string }
+                      email: { type: string, nullable: true }
+                  # "phone" ở cấp ngoài đã BỎ → Breaking
+              example: { id: 1, name: "Homestay Hoa Mai", contact: { phone: "0901234567", email: null } }
+        "404": { description: Không tìm thấy đối tác }
+    delete:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoDeletePartner
+      summary: Xóa đối tác
+      x-removed: true                           # ← ĐÃ GỠ
+      x-changes:
+        - "Không còn xóa đối tác. Dùng chức năng Tạm dừng hợp tác thay thế."
+      responses:
+        "204": { description: Đã xóa }
+  /demo/partners/{partner}/contracts:
+    get:
+      tags: [Mẫu phiên bản · Đối tác]
+      operationId: demoListContracts
+      summary: Danh sách hợp đồng của đối tác
+      deprecated: true                          # ← DEPRECATED
+      x-changes:
+        - "Dùng GET /demo/partners/{partner}/share-links để lấy link tải hợp đồng."
+      parameters:
+        - { name: partner, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Danh sách hợp đồng
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, properties: { id: { type: integer }, file_url: { type: string } } }
+              example: [{ id: 10, file_url: "https://cdn.example.com/hd-10.pdf" }]

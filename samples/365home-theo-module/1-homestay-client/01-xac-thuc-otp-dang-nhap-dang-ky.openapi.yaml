@@ -1,0 +1,565 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)** của API 365home-cms — 5 endpoint.
+
+    - `POST /auth/login` — Đăng nhập bằng số điện thoại và mật khẩu
+    - `POST /auth/logout` — Đăng xuất
+    - `POST /auth/register` — Tạo tài khoản sau khi xác thực OTP
+    - `POST /auth/send-otp` — Gửi OTP về Zalo
+    - `POST /auth/verify-otp` — Xác nhận OTP
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+    Coupon:
+      type: object
+      properties:
+        code:
+          type: string
+          example: WELCOME50
+        name:
+          type: string
+          example: Quà chào mừng
+        type:
+          type: string
+          example: fixed
+        value:
+          type: number
+          example: 50000
+        max_discount:
+          type: number
+          nullable: true
+        min_order_value:
+          type: number
+          nullable: true
+        expires_at:
+          type: string
+          format: date
+          nullable: true
+        is_exclusive:
+          type: boolean
+          description: Nếu true, mã không được áp chung với mã khác.
+    Companion:
+      type: object
+      description: Người đi cùng đã lưu CCCD trong hồ sơ.
+      properties:
+        id:
+          type: integer
+          example: 12
+        full_name:
+          type: string
+          nullable: true
+          example: Trần Thị B
+        cccd_front:
+          type: string
+          nullable: true
+          description: URL ảnh mặt trước.
+        cccd_back:
+          type: string
+          nullable: true
+          description: URL ảnh mặt sau.
+        cccd_qr_image:
+          type: string
+          nullable: true
+          description: URL ảnh mặt có mã QR.
+        cccd_data:
+          type: object
+          nullable: true
+          description: Dữ liệu đọc được từ mã QR CCCD.
+    Membership:
+      type: object
+      properties:
+        tier:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+              example: Vàng
+            slug:
+              type: string
+              example: gold
+            welcome_coupon_value:
+              type: number
+        total_spending:
+          type: number
+          example: 3500000
+        next_tier:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            min_spending:
+              type: number
+            remaining:
+              type: number
+              description: Số tiền còn thiếu để lên hạng kế tiếp.
+        coupons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coupon'
+    Customer:
+      type: object
+      required:
+      - id
+      - phone
+      - status
+      properties:
+        id:
+          type: integer
+          example: 101
+        fullname:
+          type: string
+          example: Nguyễn Văn A
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+          example: '1995-04-20'
+        phone:
+          type: string
+          description: Số điện thoại đã chuẩn hoá dạng 84xxxxxxxxx.
+          example: '84912345678'
+        status:
+          type: string
+          enum:
+          - active
+          - inactive
+        scratch_cards_available:
+          type: integer
+          description: Số thẻ cào đang có.
+        phone_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        cccd_front:
+          type: string
+          nullable: true
+        cccd_back:
+          type: string
+          nullable: true
+        cccd_qr_image:
+          type: string
+          nullable: true
+        cccd_data:
+          type: object
+          nullable: true
+        companions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Companion'
+        membership:
+          $ref: '#/components/schemas/Membership'
+    LoginResponse:
+      type: object
+      properties:
+        is_new_user:
+          type: boolean
+          example: false
+        is_tenant:
+          type: boolean
+          description: Số điện thoại này cũng là khách thuê MiniHouse.
+        token:
+          type: string
+          example: 12|AbCdEfGhIjKlMnOpQrStUvWxYz0123456789
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/Customer'
+paths:
+  /auth/login:
+    post:
+      tags:
+      - Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)
+      operationId: login
+      summary: Đăng nhập bằng số điện thoại và mật khẩu
+      description: Giới hạn 6 lần/phút. Khách thuê MiniHouse có thể dùng chính mật khẩu của cổng khách thuê.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - phone
+              - password
+              properties:
+                phone:
+                  type: string
+                  pattern: ^(0|\+84)[0-9]{9}$
+                  example: 0912345678
+                password:
+                  type: string
+                  format: password
+            example:
+              phone: 0912345678
+              password: matkhau123
+      responses:
+        '200':
+          description: Đăng nhập thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                is_new_user: false
+                is_tenant: false
+                token: 12|AbCdEfGhIjKlMnOpQrStUvWxYz0123456789
+                expires_at: '2026-11-22T10:00:00+07:00'
+                user:
+                  id: 101
+                  fullname: Nguyễn Văn A
+                  phone: '84912345678'
+                  status: active
+        '401':
+          description: Sai số điện thoại hoặc mật khẩu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Số điện thoại hoặc mật khẩu không đúng.
+        '403':
+          description: Tài khoản bị vô hiệu hóa hoặc đã bị xoá.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Thiếu hoặc sai định dạng dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-curated: true
+  /auth/logout:
+    post:
+      tags:
+      - Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)
+      operationId: logout
+      summary: Đăng xuất
+      description: Xoá Sanctum token hiện tại.
+      responses:
+        '200':
+          description: Đã đăng xuất.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Đăng xuất thành công.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Unauthenticated.
+      security:
+      - bearerAuth: []
+      x-curated: true
+  /auth/register:
+    post:
+      tags:
+      - Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)
+      operationId: register
+      summary: Tạo tài khoản sau khi xác thực OTP
+      description: |
+        Dùng `phone_token` nhận từ `POST /auth/verify-otp` (còn hiệu lực 30 phút). Mật khẩu là tuỳ chọn.
+        Mã giới thiệu sai **không** chặn đăng ký, kết quả nằm ở trường `referral` trong response.
+        Giới hạn: 5 lần/phút/IP và 3 lần/giờ/IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - phone_token
+              - fullname
+              - date_of_birth
+              properties:
+                phone_token:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                fullname:
+                  type: string
+                  maxLength: 255
+                  example: Nguyễn Văn A
+                date_of_birth:
+                  type: string
+                  description: Định dạng d-m-Y, phải trước hôm nay.
+                  example: 20-04-1995
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  nullable: true
+                password_confirmation:
+                  type: string
+                  format: password
+                  nullable: true
+                  description: Bắt buộc khớp với password nếu có password.
+                referral_code:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                device_id:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+            example:
+              phone_token: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+              fullname: Nguyễn Văn A
+              date_of_birth: 20-04-1995
+              password: matkhau123
+              password_confirmation: matkhau123
+      responses:
+        '201':
+          description: Tạo tài khoản thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+                  is_new_user:
+                    type: boolean
+                  user:
+                    $ref: '#/components/schemas/Customer'
+                  referral:
+                    type: object
+                    description: Chỉ có khi gửi referral_code.
+                    properties:
+                      applied:
+                        type: boolean
+                      applied_code:
+                        type: string
+                      message:
+                        type: string
+                      coupon:
+                        $ref: '#/components/schemas/Coupon'
+              example:
+                token: 13|XyZ0123456789AbCdEfGhIjKlMnOpQrSt
+                expires_at: '2026-11-22T10:00:00+07:00'
+                is_new_user: true
+                user:
+                  id: 102
+                  fullname: Nguyễn Văn A
+                  phone: '84912345678'
+                  status: active
+        '409':
+          description: Số điện thoại đã có tài khoản.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  redirect:
+                    type: string
+                    example: login
+              example:
+                message: Số điện thoại này đã có tài khoản. Vui lòng đăng nhập.
+                redirect: login
+        '422':
+          description: Dữ liệu không hợp lệ hoặc phiên đăng ký (phone_token) đã hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-curated: true
+  /auth/send-otp:
+    post:
+      tags:
+      - Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)
+      operationId: sendOtp
+      summary: Gửi OTP về Zalo
+      description: |
+        Gửi mã OTP 6 số tới Zalo của số điện thoại. Giới hạn: 5 lần/phút/IP, 2 lần/phút/số điện thoại,
+        cách nhau 60 giây và có hạn mức mỗi ngày.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - phone
+              properties:
+                phone:
+                  type: string
+                  pattern: ^(0|\+84)[0-9]{9}$
+                  description: Số điện thoại Việt Nam, dạng 0xxxxxxxxx hoặc +84xxxxxxxxx.
+                  example: 0912345678
+            example:
+              phone: 0912345678
+      responses:
+        '200':
+          description: Đã gửi OTP.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: OTP đã được gửi đến Zalo của bạn. Vui lòng kiểm tra ứng dụng Zalo.
+        '422':
+          description: Số điện thoại sai định dạng, hoặc chưa đăng ký Zalo / không gửi được tin nhắn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Số điện thoại chưa đăng ký Zalo hoặc không thể gửi tin nhắn. Vui lòng kiểm tra lại.
+        '429':
+          description: Gửi quá nhiều (hết hạn mức trong ngày, chưa hết 60 giây chờ, hoặc bị throttle).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Vui lòng đợi 60 giây trước khi gửi lại OTP.
+      x-curated: true
+  /auth/verify-otp:
+    post:
+      tags:
+      - Homestay Client · Xác thực (OTP, đăng nhập, đăng ký)
+      operationId: verifyOtp
+      summary: Xác nhận OTP
+      description: |
+        - Số điện thoại **đã có tài khoản**: đăng nhập luôn, trả `token` và `user`.
+        - Số điện thoại **chưa có tài khoản**: trả `phone_token` (hiệu lực 30 phút) để gọi tiếp `POST /auth/register`.
+
+        Giới hạn: 10 lần/phút/IP, 5 lần/phút/số điện thoại. Khách thuê MiniHouse chưa có tài khoản sẽ được tạo tài khoản tự động từ hồ sơ khách thuê.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - phone
+              - otp
+              properties:
+                phone:
+                  type: string
+                  pattern: ^(0|\+84)[0-9]{9}$
+                  example: 0912345678
+                otp:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+                  example: '123456'
+            example:
+              phone: 0912345678
+              otp: '123456'
+      responses:
+        '200':
+          description: OTP đúng. Trường trả về phụ thuộc `is_new_user`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  is_new_user:
+                    type: boolean
+                  is_tenant:
+                    type: boolean
+                    description: Chỉ có khi `is_new_user = false`.
+                  token:
+                    type: string
+                    description: Chỉ có khi `is_new_user = false`.
+                  expires_at:
+                    type: string
+                    format: date-time
+                    description: Chỉ có khi `is_new_user = false`.
+                  user:
+                    $ref: '#/components/schemas/Customer'
+                  phone_token:
+                    type: string
+                    description: Chỉ có khi `is_new_user = true` (64 ký tự).
+                  expires_in:
+                    type: integer
+                    description: Chỉ có khi `is_new_user = true`, tính bằng giây.
+              example:
+                is_new_user: true
+                phone_token: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+                expires_in: 1800
+        '403':
+          description: Tài khoản đã bị xoá hoặc bị vô hiệu hóa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ hỗ trợ để được kích hoạt lại.
+        '422':
+          description: OTP sai, hết hạn hoặc dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: OTP không đúng hoặc đã hết hạn.
+      x-curated: true

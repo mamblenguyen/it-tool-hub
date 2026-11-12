@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Tìm phòng - Yêu cầu thuê
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Tìm phòng - Yêu cầu thuê** của API 365home-cms — 1 endpoint.
+
+    - `POST /minihouse/public/rental-inquiries` — Body
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Tìm phòng - Yêu cầu thuê
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/public/rental-inquiries:
+    post:
+      tags:
+      - Minihouse Client · Tìm phòng - Yêu cầu thuê
+      operationId: postMinihousePublicRentalInquiries
+      summary: Body
+      description: |-
+        Body: { full_name, phone, room_id?, building_id?, email?, note?, preferred_move_in_date? }
+        Phải có ÍT NHẤT 1 trong 2: room_id (quan tâm 1 phòng cụ thể) hoặc building_id (quan tâm 1 toà
+        nói chung). Nếu truyền room_id, building_id tự suy ra từ chính phòng đó (bỏ qua giá trị client
+        gửi nếu có, tránh lệch nhau).
+
+        - Giới hạn 60 request / 1 phút.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                  maxLength: 255
+                phone:
+                  type: string
+                  maxLength: 20
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                  nullable: true
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                building_id:
+                  type: integer
+                  nullable: true
+                  description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `categories`.
+                note:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                preferred_move_in_date:
+                  type: string
+                  format: date
+                  nullable: true
+              required:
+              - full_name
+              - phone
+      security: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+              example:
+                message: Đã ghi nhận yêu cầu. Nhân viên sẽ liên hệ lại với bạn trong thời gian sớm nhất.
+                data: {}
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Phòng không hợp lệ.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.public.rental-inquiries.store

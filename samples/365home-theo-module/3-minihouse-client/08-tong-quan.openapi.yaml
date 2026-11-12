@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Tổng quan
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Tổng quan** của API 365home-cms — 1 endpoint.
+
+    - `GET /minihouse/portal/dashboard` — Xem tổng quan
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Tổng quan
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /minihouse/portal/dashboard:
+    get:
+      tags:
+      - Minihouse Client · Tổng quan
+      operationId: getMinihousePortalDashboard
+      summary: Xem tổng quan
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      tenant:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          fullname: {}
+                          phone: {}
+                      active_contract:
+                        type: integer
+                      unpaid_total: {}
+                      unpaid_invoice_count: {}
+                      unread_notification_count:
+                        type: integer
+                      owner: {}
+              example:
+                data:
+                  tenant: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.dashboard

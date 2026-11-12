@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Hệ thống · Media camera
+  version: 1.0.0
+  description: |-
+    Module **Hệ thống · Media camera** của API 365home-cms — 1 endpoint.
+
+    - `GET /camera-media/{token}/{filename}` — Chi tiết camera media
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Hệ thống · Media camera
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /camera-media/{token}/{filename}:
+    get:
+      tags:
+      - Hệ thống · Media camera
+      operationId: getCameraMediaByTokenByFilename
+      summary: Chi tiết camera media
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: filename
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.camera-media.stream

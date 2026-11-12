@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Hạng thành viên
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Hạng thành viên** của API 365home-cms — 2 endpoint.
+
+    - `GET /membership` — Trả về hạng thành viên hiện tại, tổng chi tiêu,
+    - `GET /membership/tiers` — Danh sách tất cả hạng thành viên (công khai, không cần đăng nhập)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Hạng thành viên
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /membership:
+    get:
+      tags:
+      - Homestay Client · Hạng thành viên
+      operationId: getMembership
+      summary: Trả về hạng thành viên hiện tại, tổng chi tiêu,
+      description: |-
+        Trả về hạng thành viên hiện tại, tổng chi tiêu,
+        danh sách coupon cá nhân còn dùng được, và hạng kế tiếp.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  membership:
+                    type: object
+                    properties:
+                      tier:
+                        type: integer
+                      total_spending: {}
+                      next_tier:
+                        type: integer
+                      coupons:
+                        type: number
+              example:
+                membership: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.membership.show
+  /membership/tiers:
+    get:
+      tags:
+      - Homestay Client · Hạng thành viên
+      operationId: getMembershipTiers
+      summary: Danh sách tất cả hạng thành viên (công khai, không cần đăng nhập)
+      description: Danh sách tất cả hạng thành viên (công khai, không cần đăng nhập).
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tiers:
+                    type: integer
+      x-route-name: api.membership.tiers

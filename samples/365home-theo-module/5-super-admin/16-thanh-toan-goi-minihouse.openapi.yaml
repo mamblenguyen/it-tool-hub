@@ -1,0 +1,187 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Thanh toán gói Minihouse
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Thanh toán gói Minihouse** của API 365home-cms — 2 endpoint.
+
+    - `GET /admin/minihouse/subscription-payments` — Danh sách thanh toán gói
+    - `POST /admin/minihouse/subscription-payments/{id}/confirm` — Xác nhận thanh toán gói
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Thanh toán gói Minihouse
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/subscription-payments:
+    get:
+      tags:
+      - Super Admin · Thanh toán gói Minihouse
+      operationId: getAdminMinihouseSubscriptionPayments
+      summary: Danh sách thanh toán gói
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      per_page: {}
+                      total: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.subscription-payments.index
+  /admin/minihouse/subscription-payments/{id}/confirm:
+    post:
+      tags:
+      - Super Admin · Thanh toán gói Minihouse
+      operationId: postAdminMinihouseSubscriptionPaymentsByIdConfirm
+      summary: Xác nhận thanh toán gói
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `minihouse`.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+                reference:
+                  type: string
+                  maxLength: 120
+              required:
+              - amount
+              - reference
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: string
+              example:
+                message: Đã xác nhận và gia hạn gói.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chỉ xác nhận được giao dịch đang chờ thanh toán.
+      x-route-name: api.admin.minihouse.subscription-payments.confirm

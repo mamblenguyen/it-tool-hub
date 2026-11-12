@@ -1,0 +1,297 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Thông báo
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Thông báo** của API 365home-cms — 6 endpoint.
+
+    - `GET /guest/notifications` — Danh sách thông báo đã nhận của guest (xác định qua device_token)
+    - `POST /guest/notifications/read-all` — Đánh dấu tất cả thông báo đã xem
+    - `POST /guest/notifications/{id}/read` — Đánh dấu 1 thông báo đã xem
+    - `GET /notifications` — Danh sách thông báo đã nhận của customer
+    - `POST /notifications/read-all` — Đánh dấu tất cả thông báo đã xem
+    - `POST /notifications/{id}/read` — Đánh dấu thông báo đã xem
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Thông báo
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /guest/notifications:
+    get:
+      tags:
+      - Homestay Client · Thông báo
+      operationId: getGuestNotifications
+      summary: Danh sách thông báo đã nhận của guest (xác định qua device_token)
+      description: Danh sách thông báo đã nhận của guest (xác định qua device_token).
+      parameters:
+      - name: device_token
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 500
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  current_page: {}
+                  last_page: {}
+                  total: {}
+                  unread_count: {}
+      x-route-name: api.guest.notifications.index
+  /guest/notifications/read-all:
+    post:
+      tags:
+      - Homestay Client · Thông báo
+      operationId: postGuestNotificationsReadAll
+      summary: Đánh dấu tất cả thông báo đã xem
+      description: Đánh dấu tất cả thông báo đã xem.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_token:
+                  type: string
+                  maxLength: 500
+              required:
+              - device_token
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  updated: {}
+              example:
+                message: Đã đánh dấu đã xem  thông báo.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.guest.notifications.read-all
+  /guest/notifications/{id}/read:
+    post:
+      tags:
+      - Homestay Client · Thông báo
+      operationId: postGuestNotificationsByIdRead
+      summary: Đánh dấu 1 thông báo đã xem
+      description: Đánh dấu 1 thông báo đã xem.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_token:
+                  type: string
+                  maxLength: 500
+              required:
+              - device_token
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {}
+                  is_read:
+                    type: boolean
+                  read_at:
+                    type: string
+              example:
+                is_read: true
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy thông báo.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.guest.notifications.read
+  /notifications:
+    get:
+      tags:
+      - Homestay Client · Thông báo
+      operationId: getNotifications
+      summary: Danh sách thông báo đã nhận của customer
+      description: |-
+        Danh sách thông báo đã nhận của customer.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  current_page: {}
+                  last_page: {}
+                  total: {}
+                  unread_count:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.notifications.index
+  /notifications/read-all:
+    post:
+      tags:
+      - Homestay Client · Thông báo
+      operationId: postNotificationsReadAll
+      summary: Đánh dấu tất cả thông báo đã xem
+      description: |-
+        Đánh dấu tất cả thông báo đã xem.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  updated: {}
+              example:
+                message: Đã đánh dấu đã xem  thông báo.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.notifications.read-all
+  /notifications/{id}/read:
+    post:
+      tags:
+      - Homestay Client · Thông báo
+      operationId: postNotificationsByIdRead
+      summary: Đánh dấu thông báo đã xem
+      description: |-
+        Đánh dấu thông báo đã xem.
+
+        - Cần đăng nhập (Bearer token Sanctum).
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {}
+                  is_read:
+                    type: boolean
+                  read_at:
+                    type: string
+              example:
+                is_read: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy thông báo.
+      x-route-name: api.notifications.read

@@ -1,0 +1,532 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Khai báo CCCD
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Khai báo CCCD** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/cccd-declarations` — declared (đã khai báo) | all (tất cả)
+    - `GET /admin/cccd-declarations/export` — Xuất Excel đúng mẫu chính thức "Thông báo lưu trú" của Bộ Công an
+    - `GET /admin/cccd-declarations/{id}` — Chi tiết khai báo CCCD
+    - `POST /admin/cccd-declarations/{id}` — Sửa thông tin khai báo lưu trú
+    - `PUT /admin/cccd-declarations/{id}` — Sửa thông tin khai báo lưu trú
+    - `DELETE /admin/cccd-declarations/{id}` — Xoá vĩnh viễn (bảng không dùng soft delete)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Khai báo CCCD
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/cccd-declarations:
+    get:
+      tags:
+      - Homestay Admin · Khai báo CCCD
+      operationId: getAdminCccdDeclarations
+      summary: declared (đã khai báo) | all (tất cả)
+      description: |-
+        Query params:
+         - tab      : today (mặc định — cần khai báo hôm nay) | upcoming (sắp tới hạn) |
+                      declared (đã khai báo) | all (tất cả)
+         - search   : họ tên / số CCCD / mã đơn
+         - from, until : lọc theo "ngày đến" (checked_in_at), định dạng yyyy-mm-dd
+         - per_page : mặc định 20
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: tab
+        in: query
+        required: false
+        schema:
+          type: string
+        description: today (mặc định — cần khai báo hôm nay) | upcoming (sắp tới hạn) | declared (đã khai báo) | all (tất cả)
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: họ tên / số CCCD / mã đơn
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: until
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định 20
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.cccd-declarations.index
+  /admin/cccd-declarations/export:
+    get:
+      tags:
+      - Homestay Admin · Khai báo CCCD
+      operationId: getAdminCccdDeclarationsExport
+      summary: Xuất Excel đúng mẫu chính thức "Thông báo lưu trú" của Bộ Công an
+      description: |-
+        Xuất Excel đúng mẫu chính thức "Thông báo lưu trú" của Bộ Công an — CHỈ nhóm "cần khai báo
+        hôm nay" (chưa khai báo + đã/đang tới hạn trong ngày), giới hạn đúng phạm vi đối tác đang
+        gọi (super_admin xuất hết) — cùng nội dung với nút "Xuất Excel" ở CMS
+        (ListCccdDeclarations::exportExcel()), chỉ khác là API này lọc thêm theo đối tác.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.cccd-declarations.export
+  /admin/cccd-declarations/{id}:
+    get:
+      tags:
+      - Homestay Admin · Khai báo CCCD
+      operationId: getAdminCccdDeclarationsById
+      summary: Chi tiết khai báo CCCD
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bản ghi khai báo lưu trú.
+      x-route-name: api.admin.cccd-declarations.show
+    post:
+      tags:
+      - Homestay Admin · Khai báo CCCD
+      operationId: postAdminCccdDeclarationsById
+      summary: Sửa thông tin khai báo lưu trú
+      description: |-
+        Sửa thông tin khai báo lưu trú — khớp các field sửa được trên form CMS
+        (CccdDeclarationResource::form()), KHÔNG gồm declared_at/declared_by (đánh dấu "đã khai
+        báo" là 1 hành động riêng, không phải sửa thông tin — tương tự confirm-cleaning của phòng).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                date_of_birth:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                gender:
+                  type: string
+                  nullable: true
+                nationality:
+                  type: string
+                  nullable: true
+                document_type:
+                  type: string
+                  nullable: true
+                cccd_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                phone_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                info:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                room_number:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                stay_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                reason_for_stay:
+                  type: string
+                  nullable: true
+                custom_reason:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                checked_in_at:
+                  type: string
+                  format: date
+                  nullable: true
+                checked_out_at:
+                  type: string
+                  format: date
+                  nullable: true
+                current_residence:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                residence_type:
+                  type: string
+                  nullable: true
+                province:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                ward:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                address_detail:
+                  type: string
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bản ghi khai báo lưu trú.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường "Nhập lý do" (custom_reason) là bắt buộc khi lý do lưu trú là "Mục đích khác".
+      x-route-name: api.admin.cccd-declarations.update.post
+    put:
+      tags:
+      - Homestay Admin · Khai báo CCCD
+      operationId: putAdminCccdDeclarationsById
+      summary: Sửa thông tin khai báo lưu trú
+      description: |-
+        Sửa thông tin khai báo lưu trú — khớp các field sửa được trên form CMS
+        (CccdDeclarationResource::form()), KHÔNG gồm declared_at/declared_by (đánh dấu "đã khai
+        báo" là 1 hành động riêng, không phải sửa thông tin — tương tự confirm-cleaning của phòng).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                date_of_birth:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                gender:
+                  type: string
+                  nullable: true
+                nationality:
+                  type: string
+                  nullable: true
+                document_type:
+                  type: string
+                  nullable: true
+                cccd_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                phone_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                info:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                room_number:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                stay_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                reason_for_stay:
+                  type: string
+                  nullable: true
+                custom_reason:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                checked_in_at:
+                  type: string
+                  format: date
+                  nullable: true
+                checked_out_at:
+                  type: string
+                  format: date
+                  nullable: true
+                current_residence:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                residence_type:
+                  type: string
+                  nullable: true
+                province:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                ward:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                address_detail:
+                  type: string
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bản ghi khai báo lưu trú.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Trường "Nhập lý do" (custom_reason) là bắt buộc khi lý do lưu trú là "Mục đích khác".
+      x-route-name: api.admin.cccd-declarations.update
+    delete:
+      tags:
+      - Homestay Admin · Khai báo CCCD
+      operationId: deleteAdminCccdDeclarationsById
+      summary: Xoá vĩnh viễn (bảng không dùng soft delete)
+      description: |-
+        Xoá vĩnh viễn (bảng không dùng soft delete) — LƯU Ý: đây là hồ sơ phục vụ khai báo lưu trú
+        theo Luật Cư trú, xoá đi sẽ mất dấu vết đã từng khai báo/chưa khai báo cho lượt khách đó.
+        Filament CMS KHÔNG có nút xoá cho resource này (chỉ Sửa + đánh dấu đã khai báo) — cân nhắc kỹ
+        trước khi gọi trên dữ liệu thật.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá bản ghi khai báo lưu trú.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy bản ghi khai báo lưu trú.
+      x-route-name: api.admin.cccd-declarations.destroy

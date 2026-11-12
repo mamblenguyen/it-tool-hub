@@ -1,0 +1,324 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Phòng** của API 365home-cms — 5 endpoint.
+
+    - `GET /rooms/{id}` — Chi tiết phòng
+    - `GET /rooms/{id}/dates` — Chế độ calendar (tháng)
+    - `GET /rooms/{id}/guest-surcharge-preview` — Danh sách guest surcharge preview (thuộc phòng)
+    - `GET /rooms/{id}/price-preview` — Tính giá tạm tính
+    - `GET /slots` — Danh sách khung giờ
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /rooms/{id}:
+    get:
+      tags:
+      - Homestay Client · Phòng
+      operationId: getRoomsById
+      summary: Chi tiết phòng
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+      x-route-name: api.rooms.show
+  /rooms/{id}/dates:
+    get:
+      tags:
+      - Homestay Client · Phòng
+      operationId: getRoomsByIdDates
+      summary: Chế độ calendar (tháng)
+      description: |-
+        Chế độ calendar (tháng):
+          ?month=YYYY-MM  → toàn bộ tháng, không có totals
+
+        Chế độ booking preview (khoảng ngày):
+          ?from=YYYY-MM-DD&to=YYYY-MM-DD
+          from = checkin, to = checkout (exclusive — không tính ngày checkout)
+          Trả về per-night breakdown + subtotal + deposit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Định dạng ngày/giờ PHP `Y-m-d`
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Định dạng ngày/giờ PHP `Y-m-d`
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Khoảng ngày tối đa 3 tháng.
+      x-route-name: api.rooms.daily.dates
+  /rooms/{id}/guest-surcharge-preview:
+    get:
+      tags:
+      - Homestay Client · Phòng
+      operationId: getRoomsByIdGuestSurchargePreview
+      summary: Danh sách guest surcharge preview (thuộc phòng)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: guest_count
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dates
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: checkin
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: checkout
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room_id:
+                    type: integer
+                  type: {}
+                  nights: {}
+                  guest_surcharge: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Thiếu hoặc sai tham số guest_count.
+      x-route-name: api.rooms.guest-surcharge-preview
+  /rooms/{id}/price-preview:
+    get:
+      tags:
+      - Homestay Client · Phòng
+      operationId: getRoomsByIdPricePreview
+      summary: Tính giá tạm tính
+      description: 'Tính giá tạm tính — gộp đủ: per-night breakdown, availability, deposit.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: checkin
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Định dạng ngày/giờ PHP `Y-m-d`
+      - name: checkout
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Định dạng ngày/giờ PHP `Y-m-d`
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nights: {}
+                  checkin_date:
+                    type: string
+                  checkout_date:
+                    type: string
+                  checkin_time: {}
+                  checkout_time: {}
+                  base_price:
+                    type: integer
+                  default_checkin: {}
+                  default_checkout: {}
+                  nights_breakdown: {}
+                  subtotal:
+                    type: integer
+                  promotion_discount:
+                    type: integer
+                  total_after_promo: {}
+                  deposit: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+      x-route-name: api.rooms.daily.price-preview
+  /slots:
+    get:
+      tags:
+      - Homestay Client · Phòng
+      operationId: getSlots
+      summary: Danh sách khung giờ
+      parameters:
+      - name: room_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: session_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days: {}
+                  room: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Thiếu tham số room_id.
+      x-route-name: api.slots

@@ -1,0 +1,532 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Kênh thanh toán đối tác
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Kênh thanh toán đối tác** của API 365home-cms — 7 endpoint.
+
+    - `GET /admin/partners/{partner}/payment-channel` — Xem kênh thanh toán (thuộc đối tác)
+    - `POST /admin/partners/{partner}/payment-channel` — Tạo kênh thanh toán (thuộc đối tác)
+    - `PUT /admin/partners/{partner}/payment-channel/branches/{category}` — Cập nhật chi nhánh (thuộc kênh thanh toán)
+    - `DELETE /admin/partners/{partner}/payment-channel/branches/{category}` — Xóa chi nhánh (thuộc kênh thanh toán)
+    - `POST /admin/partners/{partner}/payment-channel/confirm-webhook` — Xác nhận webhook kênh thanh toán
+    - `POST /admin/partners/{partner}/payment-channel/otp` — Tạo OTP (thuộc kênh thanh toán)
+    - `PUT /admin/partners/{partner}/payment-channel/permission` — Cập nhật permission (thuộc kênh thanh toán)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Kênh thanh toán đối tác
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/partners/{partner}/payment-channel:
+    get:
+      tags:
+      - Super Admin · Kênh thanh toán đối tác
+      operationId: getAdminPartnersByPartnerPaymentChannel
+      summary: Xem kênh thanh toán (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.payment-channel.show
+    post:
+      tags:
+      - Super Admin · Kênh thanh toán đối tác
+      operationId: postAdminPartnersByPartnerPaymentChannel
+      summary: Tạo kênh thanh toán (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                client_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                api_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                checksum_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                is_active:
+                  type: boolean
+                note:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                otp:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã lưu kênh PayOS của đối tác.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đổi kênh PayOS cần mã OTP gửi về email của bạn — gọi POST …/payment-channel/otp trước.
+                code: OTP_REQUIRED
+      x-route-name: api.admin.partners.payment-channel.store
+  /admin/partners/{partner}/payment-channel/branches/{category}:
+    put:
+      tags:
+      - Super Admin · Kênh thanh toán đối tác
+      operationId: putAdminPartnersByPartnerPaymentChannelBranchesByCategory
+      summary: Cập nhật chi nhánh (thuộc kênh thanh toán)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                client_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                api_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                checksum_key:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                is_active:
+                  type: boolean
+                note:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                otp:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã lưu kênh PayOS riêng của chi nhánh.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.payment-channel.branches.store
+    delete:
+      tags:
+      - Super Admin · Kênh thanh toán đối tác
+      operationId: deleteAdminPartnersByPartnerPaymentChannelBranchesByCategory
+      summary: Xóa chi nhánh (thuộc kênh thanh toán)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: otp
+        in: query
+        required: false
+        schema:
+          type: string
+          nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã xoá kênh PayOS riêng của chi nhánh — chi nhánh dùng kênh của đối tác.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chi nhánh này chưa có kênh PayOS riêng.
+      x-route-name: api.admin.partners.payment-channel.branches.destroy
+  /admin/partners/{partner}/payment-channel/confirm-webhook:
+    post:
+      tags:
+      - Super Admin · Kênh thanh toán đối tác
+      operationId: postAdminPartnersByPartnerPaymentChannelConfirmWebhook
+      summary: Xác nhận webhook kênh thanh toán
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã đăng ký webhook cho kênh PayOS.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Đối tác chưa cấu hình kênh PayOS.
+      x-route-name: api.admin.partners.payment-channel.confirm-webhook
+  /admin/partners/{partner}/payment-channel/otp:
+    post:
+      tags:
+      - Super Admin · Kênh thanh toán đối tác
+      operationId: postAdminPartnersByPartnerPaymentChannelOtp
+      summary: Tạo OTP (thuộc kênh thanh toán)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+        - Giới hạn 5 request / 1 phút.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Super Admin không cần OTP.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Vui lòng chờ 1 phút trước khi xin mã mới.
+        '500':
+          description: Lỗi máy chủ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không gửi được email OTP — thử lại sau.
+      x-route-name: api.admin.partners.payment-channel.otp
+  /admin/partners/{partner}/payment-channel/permission:
+    put:
+      tags:
+      - Super Admin · Kênh thanh toán đối tác
+      operationId: putAdminPartnersByPartnerPaymentChannelPermission
+      summary: Cập nhật permission (thuộc kênh thanh toán)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                partner_setup_allowed:
+                  type: boolean
+              required:
+              - partner_setup_allowed
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được phân quyền cấu hình kênh PayOS.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.payment-channel.permission

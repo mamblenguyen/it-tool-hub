@@ -1,0 +1,94 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Loại phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Loại phòng** của API 365home-cms — 2 endpoint.
+
+    - `GET /room-types` — Danh sách loại phòng
+    - `GET /v1/room-types/{id}` — Chi tiết loại phòng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Loại phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /room-types:
+    get:
+      tags:
+      - Homestay Client · Loại phòng
+      operationId: getRoomTypes
+      summary: Danh sách loại phòng
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+      x-route-name: api.room-types.index
+  /v1/room-types/{id}:
+    get:
+      tags:
+      - Homestay Client · Loại phòng
+      operationId: getV1RoomTypesById
+      summary: Chi tiết loại phòng
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room_type:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                      slug: {}
+                      branches: {}
+              example:
+                room_type: {}
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy loại phòng.
+      x-route-name: api.v1.room-types.show

@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Hóa đơn & thanh toán
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Hóa đơn & thanh toán** của API 365home-cms — 5 endpoint.
+
+    - `GET /minihouse/portal/invoices` — Danh sách hóa đơn
+    - `GET /minihouse/portal/invoices/{invoice}` — Chi tiết hóa đơn
+    - `POST /minihouse/portal/invoices/{invoice}/pay` — Thanh toán hóa đơn
+    - `GET /minihouse/portal/invoices/{invoice}/pdf` — Xuất PDF hóa đơn
+    - `GET /minihouse/portal/payments` — Danh sách thanh toán
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Hóa đơn & thanh toán
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/invoices:
+    get:
+      tags:
+      - Minihouse Client · Hóa đơn & thanh toán
+      operationId: getMinihousePortalInvoices
+      summary: Danh sách hóa đơn
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.invoices.index
+  /minihouse/portal/invoices/{invoice}:
+    get:
+      tags:
+      - Minihouse Client · Hóa đơn & thanh toán
+      operationId: getMinihousePortalInvoicesByInvoice
+      summary: Chi tiết hóa đơn
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: invoice
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.invoices.show
+  /minihouse/portal/invoices/{invoice}/pay:
+    post:
+      tags:
+      - Minihouse Client · Hóa đơn & thanh toán
+      operationId: postMinihousePortalInvoicesByInvoicePay
+      summary: Thanh toán hóa đơn
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: invoice
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '409':
+          description: Xung đột dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Hoá đơn này đã được thanh toán đủ.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.invoices.pay
+  /minihouse/portal/invoices/{invoice}/pdf:
+    get:
+      tags:
+      - Minihouse Client · Hóa đơn & thanh toán
+      operationId: getMinihousePortalInvoicesByInvoicePdf
+      summary: Xuất PDF hóa đơn
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: invoice
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.invoices.pdf
+  /minihouse/portal/payments:
+    get:
+      tags:
+      - Minihouse Client · Hóa đơn & thanh toán
+      operationId: getMinihousePortalPayments
+      summary: Danh sách thanh toán
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: integer
+                  meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.payments.index

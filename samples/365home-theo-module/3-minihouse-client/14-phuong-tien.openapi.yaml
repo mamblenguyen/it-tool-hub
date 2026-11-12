@@ -1,0 +1,179 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Phương tiện
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Phương tiện** của API 365home-cms — 3 endpoint.
+
+    - `GET /minihouse/portal/vehicles` — Danh sách phương tiện
+    - `POST /minihouse/portal/vehicles` — Tạo phương tiện
+    - `DELETE /minihouse/portal/vehicles/{id}` — Xóa phương tiện
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Phương tiện
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/vehicles:
+    get:
+      tags:
+      - Minihouse Client · Phương tiện
+      operationId: getMinihousePortalVehicles
+      summary: Danh sách phương tiện
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.vehicles.index
+    post:
+      tags:
+      - Minihouse Client · Phương tiện
+      operationId: postMinihousePortalVehicles
+      summary: Tạo phương tiện
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract_id:
+                  type: integer
+                  nullable: true
+                plate:
+                  type: string
+                  maxLength: 30
+                vehicle_type:
+                  type: string
+                name:
+                  type: string
+                  maxLength: 100
+                document_photo:
+                  type: string
+                  format: binary
+                  nullable: true
+              required:
+              - plate
+              - vehicle_type
+              - name
+      security:
+      - tenantAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.minihouse.portal.vehicles.store
+  /minihouse/portal/vehicles/{id}:
+    delete:
+      tags:
+      - Minihouse Client · Phương tiện
+      operationId: deleteMinihousePortalVehiclesById
+      summary: Xóa phương tiện
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã huỷ yêu cầu khai báo xe.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy yêu cầu đang chờ duyệt.
+      x-route-name: api.minihouse.portal.vehicles.destroy

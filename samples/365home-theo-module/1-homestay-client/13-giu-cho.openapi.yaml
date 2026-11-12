@@ -1,0 +1,296 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Client · Giữ chỗ
+  version: 1.0.0
+  description: |-
+    Module **Homestay Client · Giữ chỗ** của API 365home-cms — 4 endpoint.
+
+    - `POST /rooms/{id}/hold` — Tạo giữ chỗ (thuộc phòng)
+    - `DELETE /rooms/{id}/hold` — Xóa giữ chỗ (thuộc phòng)
+    - `POST /rooms/{id}/time-slot-hold` — Tạo giữ khung giờ (thuộc phòng)
+    - `DELETE /rooms/{id}/time-slot-hold` — Xóa giữ khung giờ (thuộc phòng)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Client · Giữ chỗ
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /rooms/{id}/hold:
+    post:
+      tags:
+      - Homestay Client · Giữ chỗ
+      operationId: postRoomsByIdHold
+      summary: Tạo giữ chỗ (thuộc phòng)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                checkin:
+                  type: string
+                  format: date
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                checkout:
+                  type: string
+                  format: date
+                  description: Định dạng ngày/giờ PHP `Y-m-d`
+                session_id:
+                  type: string
+                  maxLength: 64
+              required:
+              - checkin
+              - checkout
+              - session_id
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  expires_at: {}
+              example:
+                ok: true
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.rooms.daily.hold
+    delete:
+      tags:
+      - Homestay Client · Giữ chỗ
+      operationId: deleteRoomsByIdHold
+      summary: Xóa giữ chỗ (thuộc phòng)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: session_id
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+              example:
+                ok: true
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.rooms.daily.hold.release
+  /rooms/{id}/time-slot-hold:
+    post:
+      tags:
+      - Homestay Client · Giữ chỗ
+      operationId: postRoomsByIdTimeSlotHold
+      summary: Tạo giữ khung giờ (thuộc phòng)
+      description: '- Giới hạn tần suất theo cấu hình `hold-slot`.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                session_id:
+                  type: string
+                  maxLength: 64
+                timeslot_id:
+                  type: integer
+                date:
+                  type: string
+              required:
+              - session_id
+              - timeslot_id
+              - date
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  expires_at: {}
+                  hold_token: {}
+              example:
+                ok: true
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Phòng không tồn tại.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Khung giờ không hợp lệ.
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bạn đang giữ tạm quá nhiều khung giờ cùng lúc, vui lòng hoàn tất hoặc huỷ bớt trước khi chọn thêm.
+      x-route-name: api.rooms.time-slot-hold
+    delete:
+      tags:
+      - Homestay Client · Giữ chỗ
+      operationId: deleteRoomsByIdTimeSlotHold
+      summary: Xóa giữ khung giờ (thuộc phòng)
+      description: '- Giới hạn tần suất theo cấu hình `hold-slot`.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: session_id
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+      - name: timeslot_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: hold_token
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+      security: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+              example:
+                ok: true
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền huỷ giữ chỗ này.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '429':
+          description: Gửi quá nhiều yêu cầu, thử lại sau.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.rooms.time-slot-hold.release

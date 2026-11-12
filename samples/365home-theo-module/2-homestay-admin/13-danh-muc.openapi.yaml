@@ -1,0 +1,570 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Danh mục
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Danh mục** của API 365home-cms — 7 endpoint.
+
+    - `GET /admin/categories` — 'all' = toàn bộ (chi nhánh + khu vực) dạng phẳng
+    - `POST /admin/categories` — đối tác qua header X-Partner-Id thì lấy đối tác đó); user thường tự động gán theo
+    - `GET /admin/categories/tree` — Toàn bộ chi nhánh (parent_id=null) KÈM khu vực con (mọi cấp), dạng CÂY lồng nhau
+    - `GET /admin/categories/{id}` — Chi tiết danh mục/chi nhánh
+    - `POST /admin/categories/{id}` — Cập nhật danh mục/chi nhánh
+    - `PUT /admin/categories/{id}` — Cập nhật danh mục/chi nhánh
+    - `DELETE /admin/categories/{id}` — Hard delete (Category không dùng Soft Delete)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Danh mục
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/categories:
+    get:
+      tags:
+      - Homestay Admin · Danh mục
+      operationId: getAdminCategories
+      summary: '''all'' = toàn bộ (chi nhánh + khu vực) dạng phẳng'
+      description: |-
+        Query params:
+         - parent_id: bỏ trống = chi nhánh gốc (mặc định); 1 id = khu vực con của chi nhánh đó;
+                      'all' = toàn bộ (chi nhánh + khu vực) dạng phẳng
+         - search: lọc theo tên
+         - partner_id: uuid đối tác — chỉ lấy chi nhánh GỐC của đối tác đó và khu vực con của
+                      chúng (dùng cho super_admin xem riêng 1 đối tác; user thường vốn đã bị giới
+                      hạn trong đối tác mình nên filter này chỉ thu hẹp thêm)
+        Mỗi item (trừ khi parent_id=all — đã phẳng sẵn) kèm field `children`: TOÀN BỘ khu vực con
+        (mọi cấp, dạng cây lồng nhau, cùng shape đầy đủ với item cha) — để FE không cần gọi thêm 1
+        request/chi nhánh chỉ để lấy danh sách khu vực con của nó.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: parent_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: bỏ trống = chi nhánh gốc (mặc định); 1 id = khu vực con của chi nhánh đó; 'all' = toàn bộ (chi nhánh + khu vực) dạng phẳng
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo tên
+      - name: partner_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: uuid đối tác — chỉ lấy chi nhánh GỐC của đối tác đó và khu vực con của chúng (dùng cho super_admin xem riêng 1 đối tác; user thường vốn đã bị giới hạn trong đối tác mình nên filter này chỉ thu hẹp thêm)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.categories.index
+    post:
+      tags:
+      - Homestay Admin · Danh mục
+      operationId: postAdminCategories
+      summary: đối tác qua header X-Partner-Id thì lấy đối tác đó); user thường tự động gán theo
+      description: |-
+        - parent_id bỏ trống → tạo CHI NHÁNH. super_admin bắt buộc chọn partner_id (hoặc đang chọn
+          đối tác qua header X-Partner-Id thì lấy đối tác đó); user thường tự động gán theo
+          partner_id của mình.
+        - parent_id = id 1 chi nhánh có sẵn → tạo KHU VỰC, partner_id LUÔN kế thừa theo chi nhánh cha
+          (không cho lệch đối tác giữa khu vực và chi nhánh chứa nó).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                  description: Không được trùng với giá trị đã có.
+                description:
+                  type: string
+                  nullable: true
+                parent_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `categories`.
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                status:
+                  type: string
+                  enum:
+                  - '0'
+                  - '1'
+                  - 'true'
+                  - 'false'
+                image:
+                  type: string
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+              required:
+              - name
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản không thuộc đối tác nào, không thể tạo chi nhánh/khu vực.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Chi nhánh cha không hợp lệ.
+      x-route-name: api.admin.categories.store
+  /admin/categories/tree:
+    get:
+      tags:
+      - Homestay Admin · Danh mục
+      operationId: getAdminCategoriesTree
+      summary: Toàn bộ chi nhánh (parent_id=null) KÈM khu vực con (mọi cấp), dạng CÂY lồng nhau
+      description: |-
+        Toàn bộ chi nhánh (parent_id=null) KÈM khu vực con (mọi cấp), dạng CÂY lồng nhau — dùng cho
+        FE hiển thị dropdown/tree chọn "Thuộc chi nhánh" (chi nhánh cha có thể expand ra khu vực con).
+        Phạm vi hiển thị GIỐNG HỆT field "categories" trả về ở POST /api/admin/login: super_admin thấy
+        hết; chủ đối tác (không có bản ghi branchPermissions riêng) thấy toàn bộ chi nhánh của đối tác
+        mình; nhân viên chỉ thấy chi nhánh được cấp quyền — nhưng đã được cấp branch nào thì thấy
+        TOÀN BỘ khu vực con của branch đó (visibleCategoriesQuery() qua allowedCategoryIds() đã tự
+        gồm cả cây con, không cần lọc thêm ở từng cấp).
+
+        Query params:
+         - categories: danh sách slug chi nhánh GỐC cách nhau bởi dấu phẩy (cùng field 'categories'
+                       trả về ở POST /api/admin/login, giống ?categories= của các API admin khác —
+                       dashboard/kpi-stats, rankings, rooms) — chỉ trả về (những) chi nhánh đó kèm
+                       TOÀN BỘ khu vực con của nó, thay vì cả cây. Bỏ trống = trả về mọi chi nhánh
+                       user được xem (mặc định như cũ). Slug không khớp chi nhánh nào user được xem
+                       (gõ nhầm/không có quyền) → trả 'data': [] thay vì bỏ qua filter.
+         - partner_id: uuid đối tác — chỉ trả chi nhánh của đối tác đó (kèm khu vực con), giống
+                       ?partner_id= của GET /api/admin/categories.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: partner_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'danh sách slug chi nhánh GỐC cách nhau bởi dấu phẩy (cùng field ''categories'' trả về ở POST /api/admin/login, giống ?categories= của các API admin khác — dashboard/kpi-stats, rankings, rooms) — chỉ trả về (những) chi nhánh đó kèm TOÀN BỘ khu vực con của nó, thay vì cả cây. Bỏ trống = trả về mọi chi nhánh user được xem (mặc định như cũ). Slug không khớp chi nhánh nào user được xem (gõ nhầm/không có quyền) → trả ''data'': [] thay vì bỏ qua filter.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+              example:
+                data: []
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.categories.tree
+  /admin/categories/{id}:
+    get:
+      tags:
+      - Homestay Admin · Danh mục
+      operationId: getAdminCategoriesById
+      summary: Chi tiết danh mục/chi nhánh
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy chi nhánh/khu vực.
+      x-route-name: api.admin.categories.show
+    post:
+      tags:
+      - Homestay Admin · Danh mục
+      operationId: postAdminCategoriesById
+      summary: Cập nhật danh mục/chi nhánh
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                description:
+                  type: string
+                  nullable: true
+                parent_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `categories`.
+                sort_order:
+                  type: integer
+                  minimum: 0
+                status:
+                  type: string
+                  enum:
+                  - '0'
+                  - '1'
+                  - 'true'
+                  - 'false'
+                image:
+                  type: string
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền chuyển vào chi nhánh này.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy chi nhánh/khu vực.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không thể chọn chính nó làm chi nhánh cha.
+      x-route-name: api.admin.categories.update.multipart
+    put:
+      tags:
+      - Homestay Admin · Danh mục
+      operationId: putAdminCategoriesById
+      summary: Cập nhật danh mục/chi nhánh
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                description:
+                  type: string
+                  nullable: true
+                parent_id:
+                  type: integer
+                  nullable: true
+                  description: Phải tồn tại trong `categories`.
+                sort_order:
+                  type: integer
+                  minimum: 0
+                status:
+                  type: string
+                  enum:
+                  - '0'
+                  - '1'
+                  - 'true'
+                  - 'false'
+                image:
+                  type: string
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền chuyển vào chi nhánh này.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy chi nhánh/khu vực.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không thể chọn chính nó làm chi nhánh cha.
+      x-route-name: api.admin.categories.update
+    delete:
+      tags:
+      - Homestay Admin · Danh mục
+      operationId: deleteAdminCategoriesById
+      summary: Hard delete (Category không dùng Soft Delete)
+      description: |-
+        Hard delete (Category không dùng Soft Delete) — CHẶN xoá nếu còn khu vực con, đang được gán
+        quyền cho nhân viên (user_branch_permissions), còn phòng hoặc đơn đặt phòng gắn vào, để tránh
+        mồ côi dữ liệu (bảng categories không có FK ràng buộc parent_id/category_id ở nơi khác).
+        Trang Filament hiện tại (EditCategory) xoá đơn lẻ KHÔNG có các chặn này — API cố tình chặt chẽ
+        hơn để không mất dữ liệu lịch sử qua đường API.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy chi nhánh/khu vực.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Còn khu vực con bên trong — hãy xoá hoặc chuyển khu vực con trước.
+      x-route-name: api.admin.categories.destroy

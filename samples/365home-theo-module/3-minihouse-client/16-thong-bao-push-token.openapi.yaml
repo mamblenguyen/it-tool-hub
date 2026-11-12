@@ -1,0 +1,289 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Client · Thông báo & push token
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Client · Thông báo & push token** của API 365home-cms — 6 endpoint.
+
+    - `GET /minihouse/portal/notifications` — Danh sách thông báo
+    - `POST /minihouse/portal/notifications/read-all` — Đánh dấu đã đọc tất cả
+    - `GET /minihouse/portal/notifications/unread-count` — Số thông báo chưa đọc
+    - `POST /minihouse/portal/notifications/{id}/read` — Đánh dấu đã đọc
+    - `POST /minihouse/portal/push-token` — Tạo token thông báo đẩy
+    - `DELETE /minihouse/portal/push-token` — Xóa token thông báo đẩy
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Client · Thông báo & push token
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /minihouse/portal/notifications:
+    get:
+      tags:
+      - Minihouse Client · Thông báo & push token
+      operationId: getMinihousePortalNotifications
+      summary: Danh sách thông báo
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  current_page: {}
+                  last_page: {}
+                  total: {}
+                  unread_count:
+                    type: integer
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.notifications
+  /minihouse/portal/notifications/read-all:
+    post:
+      tags:
+      - Minihouse Client · Thông báo & push token
+      operationId: postMinihousePortalNotificationsReadAll
+      summary: Đánh dấu đã đọc tất cả
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  updated: {}
+              example:
+                message: Đã đánh dấu đã xem  thông báo.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.notifications.read-all
+  /minihouse/portal/notifications/unread-count:
+    get:
+      tags:
+      - Minihouse Client · Thông báo & push token
+      operationId: getMinihousePortalNotificationsUnreadCount
+      summary: Số thông báo chưa đọc
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      unread_count: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.notifications.unread-count
+  /minihouse/portal/notifications/{id}/read:
+    post:
+      tags:
+      - Minihouse Client · Thông báo & push token
+      operationId: postMinihousePortalNotificationsByIdRead
+      summary: Đánh dấu đã đọc
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  is_read:
+                    type: boolean
+                  read_at:
+                    type: string
+              example:
+                is_read: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy thông báo.
+      x-route-name: api.minihouse.portal.notifications.read
+  /minihouse/portal/push-token:
+    post:
+      tags:
+      - Minihouse Client · Thông báo & push token
+      operationId: postMinihousePortalPushToken
+      summary: Tạo token thông báo đẩy
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  maxLength: 1000
+                platform:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+              required:
+              - token
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã đăng ký nhận thông báo đẩy trên thiết bị này.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Token không hợp lệ hoặc không được Firebase xác nhận.
+                errors:
+                  token:
+                  - Token không hợp lệ.
+      x-route-name: api.minihouse.portal.push-token.register
+    delete:
+      tags:
+      - Minihouse Client · Thông báo & push token
+      operationId: deleteMinihousePortalPushToken
+      summary: Xóa token thông báo đẩy
+      description: '- Token Sanctum của **khách thuê (cư dân)** Minihouse.'
+      parameters:
+      - name: token
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 1000
+      security:
+      - tenantAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã huỷ đăng ký nhận thông báo đẩy trên thiết bị này.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.minihouse.portal.push-token.unregister

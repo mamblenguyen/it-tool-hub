@@ -1,0 +1,601 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Camera
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Camera** của API 365home-cms — 9 endpoint.
+
+    - `GET /admin/minihouse/cameras` — Danh sách camera
+    - `POST /admin/minihouse/cameras` — Tạo camera
+    - `GET /admin/minihouse/cameras/{id}` — Chi tiết camera
+    - `PUT /admin/minihouse/cameras/{id}` — Cập nhật camera
+    - `DELETE /admin/minihouse/cameras/{id}` — Xóa camera
+    - `POST /admin/minihouse/cameras/{id}/health-check` — Tạo kiểm tra sức khỏe camera (thuộc camera)
+    - `GET /admin/minihouse/cameras/{id}/latest-image-url` — Lấy URL ảnh mới nhất camera
+    - `GET /admin/minihouse/cameras/{id}/live-options` — Lấy tùy chọn xem trực tiếp camera
+    - `POST /admin/minihouse/cameras/{id}/sync-source` — Đồng bộ nguồn camera
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Camera
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/cameras:
+    get:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: getAdminMinihouseCameras
+      summary: Danh sách camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: building_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem camera.
+      x-route-name: api.admin.minihouse.cameras.index
+    post:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: postAdminMinihouseCameras
+      summary: Tạo camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                stream_key:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                frigate_camera_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                rtsp_url:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                provider:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                source_type:
+                  type: string
+                  nullable: true
+                source_url:
+                  type: string
+                  maxLength: 4000
+                  nullable: true
+                external_device_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                external_channel:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                building_id:
+                  type: integer
+                status:
+                  type: boolean
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+              required:
+              - name
+              - stream_key
+              - building_id
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  warning: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền tạo camera.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.cameras.store
+  /admin/minihouse/cameras/{id}:
+    get:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: getAdminMinihouseCamerasById
+      summary: Chi tiết camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.cameras.show
+    put:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: putAdminMinihouseCamerasById
+      summary: Cập nhật camera
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                stream_key:
+                  type: string
+                  maxLength: 255
+                  description: Không được trùng với giá trị đã có.
+                frigate_camera_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                rtsp_url:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                provider:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                source_type:
+                  type: string
+                source_url:
+                  type: string
+                  maxLength: 4000
+                  nullable: true
+                external_device_id:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                external_channel:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                building_id:
+                  type: integer
+                status:
+                  type: boolean
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  warning: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.cameras.update
+    delete:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: deleteAdminMinihouseCamerasById
+      summary: Xóa camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá camera.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xoá camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.cameras.destroy
+  /admin/minihouse/cameras/{id}/health-check:
+    post:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: postAdminMinihouseCamerasByIdHealthCheck
+      summary: Tạo kiểm tra sức khỏe camera (thuộc camera)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.cameras.health
+  /admin/minihouse/cameras/{id}/latest-image-url:
+    get:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: getAdminMinihouseCamerasByIdLatestImageUrl
+      summary: Lấy URL ảnh mới nhất camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      url: {}
+                      expires_in: {}
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+        '502':
+          description: Dịch vụ bên thứ ba lỗi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.minihouse.cameras.latest-image-url
+  /admin/minihouse/cameras/{id}/live-options:
+    get:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: getAdminMinihouseCamerasByIdLiveOptions
+      summary: Lấy tùy chọn xem trực tiếp camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.cameras.live-options
+  /admin/minihouse/cameras/{id}/sync-source:
+    post:
+      tags:
+      - Minihouse Admin · Camera
+      operationId: postAdminMinihouseCamerasByIdSyncSource
+      summary: Đồng bộ nguồn camera
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {}
+                  message:
+                    type: boolean
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa camera.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy.
+      x-route-name: api.admin.minihouse.cameras.sync-source

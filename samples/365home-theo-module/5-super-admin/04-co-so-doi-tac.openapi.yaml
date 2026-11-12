@@ -1,0 +1,390 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Cơ sở đối tác
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Cơ sở đối tác** của API 365home-cms — 4 endpoint.
+
+    - `GET /admin/partners/{partner}/facilities` — Danh sách cơ sở (thuộc đối tác)
+    - `POST /admin/partners/{partner}/facilities` — Tạo cơ sở (thuộc đối tác)
+    - `GET /admin/partners/{partner}/facilities/{facility}` — Chi tiết cơ sở (thuộc đối tác)
+    - `PATCH /admin/partners/{partner}/facilities/{facility}` — Cập nhật cơ sở (thuộc đối tác)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Cơ sở đối tác
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/partners/{partner}/facilities:
+    get:
+      tags:
+      - Super Admin · Cơ sở đối tác
+      operationId: getAdminPartnersByPartnerFacilities
+      summary: Danh sách cơ sở (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+                  summary:
+                    type: object
+                    properties:
+                      total_facilities:
+                        type: integer
+                      active_facilities:
+                        type: integer
+                      total_rooms:
+                        type: integer
+              example:
+                summary: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.facilities.index
+    post:
+      tags:
+      - Super Admin · Cơ sở đối tác
+      operationId: postAdminPartnersByPartnerFacilities
+      summary: Tạo cơ sở (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                status:
+                  type: boolean
+                lodging_type:
+                  type: string
+                  enum:
+                  - hotel
+                  - villa
+                  - homestay
+                  - apartment
+                  nullable: true
+                timezone:
+                  type: string
+                  enum:
+                  - Asia/Ho_Chi_Minh
+                  nullable: true
+                operation_manager_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                area_sqm:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                established_year:
+                  type: integer
+                  minimum: 1990
+                  nullable: true
+                checkin_time:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                checkout_time:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                default_policy:
+                  type: string
+                  maxLength: 5000
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã tạo cơ sở lưu trú.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.facilities.store
+  /admin/partners/{partner}/facilities/{facility}:
+    get:
+      tags:
+      - Super Admin · Cơ sở đối tác
+      operationId: getAdminPartnersByPartnerFacilitiesByFacility
+      summary: Chi tiết cơ sở (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: facility
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.partners.facilities.show
+    patch:
+      tags:
+      - Super Admin · Cơ sở đối tác
+      operationId: patchAdminPartnersByPartnerFacilitiesByFacility
+      summary: Cập nhật cơ sở (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: facility
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                status:
+                  type: boolean
+                lodging_type:
+                  type: string
+                  enum:
+                  - hotel
+                  - villa
+                  - homestay
+                  - apartment
+                  nullable: true
+                timezone:
+                  type: string
+                  enum:
+                  - Asia/Ho_Chi_Minh
+                  nullable: true
+                operation_manager_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                area_sqm:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                established_year:
+                  type: integer
+                  minimum: 1990
+                  nullable: true
+                checkin_time:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                checkout_time:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                default_policy:
+                  type: string
+                  maxLength: 5000
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã cập nhật cơ sở lưu trú.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.facilities.update

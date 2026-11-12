@@ -1,0 +1,575 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Minihouse Admin · Cư dân
+  version: 1.0.0
+  description: |-
+    Module **Minihouse Admin · Cư dân** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/minihouse/tenants` — Danh sách cư dân (khách thuê)
+    - `POST /admin/minihouse/tenants` — Tạo cư dân (khách thuê)
+    - `GET /admin/minihouse/tenants/{id}` — Chi tiết cư dân (khách thuê)
+    - `POST /admin/minihouse/tenants/{id}` — Cập nhật cư dân (khách thuê)
+    - `PUT /admin/minihouse/tenants/{id}` — Cập nhật cư dân (khách thuê)
+    - `DELETE /admin/minihouse/tenants/{id}` — Xóa cư dân (khách thuê)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Minihouse Admin · Cư dân
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/minihouse/tenants:
+    get:
+      tags:
+      - Minihouse Admin · Cư dân
+      operationId: getAdminMinihouseTenants
+      summary: Danh sách cư dân (khách thuê)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: has_room
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: room_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem khách thuê.
+      x-route-name: api.admin.minihouse.tenants.index
+    post:
+      tags:
+      - Minihouse Admin · Cư dân
+      operationId: postAdminMinihouseTenants
+      summary: Tạo cư dân (khách thuê)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullname:
+                  type: string
+                  maxLength: 255
+                phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                password:
+                  type: string
+                  minLength: 6
+                  nullable: true
+                id_card_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                id_card_issued_date:
+                  type: string
+                  format: date
+                  nullable: true
+                id_card_issued_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                id_card_front:
+                  type: string
+                id_card_back:
+                  type: string
+                id_card_qr_image:
+                  type: string
+                date_of_birth:
+                  type: string
+                  format: date
+                  nullable: true
+                gender:
+                  type: string
+                  nullable: true
+                hometown:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                permanent_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                occupation:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                workplace:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                emergency_contact_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                emergency_contact_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                note:
+                  type: string
+                  nullable: true
+              required:
+              - fullname
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền tạo khách thuê.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.tenants.store
+  /admin/minihouse/tenants/{id}:
+    get:
+      tags:
+      - Minihouse Admin · Cư dân
+      operationId: getAdminMinihouseTenantsById
+      summary: Chi tiết cư dân (khách thuê)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xem khách thuê.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách thuê.
+      x-route-name: api.admin.minihouse.tenants.show
+    post:
+      tags:
+      - Minihouse Admin · Cư dân
+      operationId: postAdminMinihouseTenantsById
+      summary: Cập nhật cư dân (khách thuê)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullname:
+                  type: string
+                  maxLength: 255
+                phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                password:
+                  type: string
+                  minLength: 6
+                  nullable: true
+                id_card_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                id_card_issued_date:
+                  type: string
+                  format: date
+                  nullable: true
+                id_card_issued_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                id_card_front:
+                  type: string
+                id_card_back:
+                  type: string
+                id_card_qr_image:
+                  type: string
+                date_of_birth:
+                  type: string
+                  format: date
+                  nullable: true
+                gender:
+                  type: string
+                  nullable: true
+                hometown:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                permanent_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                occupation:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                workplace:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                emergency_contact_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                emergency_contact_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                note:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa khách thuê.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách thuê.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.tenants.update.post
+    put:
+      tags:
+      - Minihouse Admin · Cư dân
+      operationId: putAdminMinihouseTenantsById
+      summary: Cập nhật cư dân (khách thuê)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Cũng nhận `PATCH` với cùng nội dung.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullname:
+                  type: string
+                  maxLength: 255
+                phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                password:
+                  type: string
+                  minLength: 6
+                  nullable: true
+                id_card_number:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                id_card_issued_date:
+                  type: string
+                  format: date
+                  nullable: true
+                id_card_issued_place:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                id_card_front:
+                  type: string
+                id_card_back:
+                  type: string
+                id_card_qr_image:
+                  type: string
+                date_of_birth:
+                  type: string
+                  format: date
+                  nullable: true
+                gender:
+                  type: string
+                  nullable: true
+                hometown:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                permanent_address:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                occupation:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                workplace:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                emergency_contact_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                emergency_contact_phone:
+                  type: string
+                  maxLength: 20
+                  nullable: true
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                note:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền sửa khách thuê.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách thuê.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.minihouse.tenants.update
+    delete:
+      tags:
+      - Minihouse Admin · Cư dân
+      operationId: deleteAdminMinihouseTenantsById
+      summary: Xóa cư dân (khách thuê)
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá khách thuê.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không có quyền xoá khách thuê.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy khách thuê.
+      x-route-name: api.admin.minihouse.tenants.destroy

@@ -1,0 +1,18 @@
+import type { MetadataRoute } from "next";
+import { db } from "@/core/db";
+
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const [spaces, docs, groups] = await Promise.all([
+    db.space.findMany({ where: { isPublic: true }, select: { slug: true, updatedAt: true } }),
+    db.document.findMany({ where: { status: "PUBLISHED", space: { isPublic: true } }, select: { slug: true, updatedAt: true, space: { select: { slug: true } } } }),
+    db.apiGroup.findMany({ where: { version: { space: { isPublic: true } } }, select: { slug: true, version: { select: { label: true, space: { select: { slug: true } } } } } }),
+  ]);
+  return [
+    ...spaces.map((s) => ({ url: `${base}/docs/${s.slug}`, lastModified: s.updatedAt })),
+    ...docs.map((d) => ({ url: `${base}/docs/${d.space.slug}/${d.slug}`, lastModified: d.updatedAt })),
+    ...groups.map((g) => ({ url: `${base}/docs/${g.version.space.slug}/api/${g.version.label}/${g.slug}` })),
+  ];
+}

@@ -1,0 +1,1219 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Super Admin · Hợp đồng đối tác Homestay
+  version: 1.0.0
+  description: |-
+    Module **Super Admin · Hợp đồng đối tác Homestay** của API 365home-cms — 18 endpoint.
+
+    - `GET /admin/partners/{partner}/contract` — Xem hợp đồng (thuộc đối tác)
+    - `POST /admin/partners/{partner}/contract/addendum` — Thêm phụ lục hợp đồng
+    - `POST /admin/partners/{partner}/contract/confirm-hand-signed` — Tạo confirm hand signed (thuộc hợp đồng)
+    - `GET /admin/partners/{partner}/contract/display-pdf` — Xem bản PDF hợp đồng hợp đồng
+    - `GET /admin/partners/{partner}/contract/partner-manual-files` — Danh sách partner manual files (thuộc hợp đồng)
+    - `POST /admin/partners/{partner}/contract/partner-manual-upload` — Tải lên bản đối tác ký tay hợp đồng
+    - `GET /admin/partners/{partner}/contract/partner-pdf-to-sign` — Danh sách partner pdf to sign (thuộc hợp đồng)
+    - `POST /admin/partners/{partner}/contract/partner-upload` — Tải lên bản của đối tác hợp đồng
+    - `GET /admin/partners/{partner}/contract/pdf-to-sign` — Danh sách pdf to sign (thuộc hợp đồng)
+    - `POST /admin/partners/{partner}/contract/platform-resign` — Ký lại bên nền tảng hợp đồng
+    - `POST /admin/partners/{partner}/contract/platform-sign` — Ký bên nền tảng hợp đồng
+    - `POST /admin/partners/{partner}/contract/platform-upload` — Tải lên bản của nền tảng hợp đồng
+    - `POST /admin/partners/{partner}/contract/renew` — Gia hạn hợp đồng
+    - `POST /admin/partners/{partner}/contract/send` — Gửi hợp đồng
+    - `GET /admin/partners/{partner}/contract/signed-pdf` — Tải bản PDF đã ký hợp đồng
+    - `POST /admin/partners/{partner}/contract/terminate` — Chấm dứt hợp đồng
+    - `GET /admin/partners/{partner}/contract/versions` — Danh sách phiên bản hợp đồng (thuộc hợp đồng)
+    - `POST /admin/partners/{partner}/contract/versions` — Tạo phiên bản hợp đồng (thuộc hợp đồng)
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Super Admin · Hợp đồng đối tác Homestay
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/partners/{partner}/contract:
+    get:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: getAdminPartnersByPartnerContract
+      summary: Xem hợp đồng (thuộc đối tác)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      partner_id:
+                        type: integer
+                      contract_status: {}
+                      can_create_contract:
+                        type: boolean
+                      version_id:
+                        type: integer
+                      content_hash: {}
+                      content: {}
+                      content_body: {}
+                      partner_confirmed_at:
+                        type: string
+                      platform_signed_at:
+                        type: string
+                      is_fully_signed:
+                        type: boolean
+                      platform_sign_method: {}
+                      platform_auto_sign_allowed: {}
+                      otp_allowed: {}
+                      awaiting_platform_sign:
+                        type: boolean
+                      awaiting_partner_sign:
+                        type: boolean
+                      can_platform_sign:
+                        type: boolean
+                      signing_order:
+                        type: boolean
+                      platform_sign_prepared_at:
+                        type: string
+                      platform_signing_provider_in_use: {}
+                      platform_signing_is_test:
+                        type: boolean
+                      can_platform_resign:
+                        type: boolean
+                      platform_signed_method: {}
+                      hand_signed: {}
+                      can_confirm_hand_signed:
+                        type: boolean
+                      partner_sign_method:
+                        type: boolean
+                      partner_manual_files: {}
+                      partner_certificate:
+                        type: boolean
+                      platform_certificate:
+                        type: boolean
+              example:
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.show
+  /admin/partners/{partner}/contract/addendum:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractAddendum
+      summary: Thêm phụ lục hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      version_id:
+                        type: integer
+                      kind:
+                        type: string
+                      content_hash: {}
+                      mail_sent: {}
+                      email: {}
+                      signing_url: {}
+              example:
+                message: Đã tạo phụ lục và xử lý gửi email.
+                data:
+                  kind: addendum
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.addendum
+  /admin/partners/{partner}/contract/confirm-hand-signed:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractConfirmHandSigned
+      summary: Tạo confirm hand signed (thuộc hợp đồng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_at:
+                  type: string
+                  format: date
+                  nullable: true
+                signer_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+                signed_files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 10
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.contract.confirm-hand-signed
+  /admin/partners/{partner}/contract/display-pdf:
+    get:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: getAdminPartnersByPartnerContractDisplayPdf
+      summary: Xem bản PDF hợp đồng hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.display-pdf
+  /admin/partners/{partner}/contract/partner-manual-files:
+    get:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: getAdminPartnersByPartnerContractPartnerManualFiles
+      summary: Danh sách partner manual files (thuộc hợp đồng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: file
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.partner-manual-files
+  /admin/partners/{partner}/contract/partner-manual-upload:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractPartnerManualUpload
+      summary: Tải lên bản đối tác ký tay hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 10
+                signer_name:
+                  type: string
+                  maxLength: 255
+              required:
+              - signed_files
+              - signer_name
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      partner_confirmed_at:
+                        type: string
+                      partner_sign_method:
+                        type: string
+                      partner_manual_files: {}
+                      is_fully_signed:
+                        type: boolean
+                      contract_status: {}
+              example:
+                message: Đã ghi nhận hợp đồng đối tác ký tay.
+                data:
+                  partner_sign_method: manual
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.contract.partner-manual-upload
+  /admin/partners/{partner}/contract/partner-pdf-to-sign:
+    get:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: getAdminPartnersByPartnerContractPartnerPdfToSign
+      summary: Danh sách partner pdf to sign (thuộc hợp đồng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.partner-pdf-to-sign
+  /admin/partners/{partner}/contract/partner-upload:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractPartnerUpload
+      summary: Tải lên bản của đối tác hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_pdf:
+                  type: string
+                  format: binary
+                  description: 'Định dạng: pdf'
+                signer_name:
+                  type: string
+                  maxLength: 255
+                  nullable: true
+              required:
+              - signed_pdf
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      partner_confirmed_at:
+                        type: string
+                      partner_sign_method:
+                        type: string
+                      partner_certificate:
+                        type: object
+                        properties:
+                          subject: {}
+                          organization: {}
+                          issuer: {}
+                          tax_code: {}
+                          valid_to: {}
+              example:
+                message: Đã kiểm tra chữ ký số của đối tác và ghi nhận hợp đồng.
+                data:
+                  partner_sign_method: cks
+                  partner_certificate: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.contract.partner-upload
+  /admin/partners/{partner}/contract/pdf-to-sign:
+    get:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: getAdminPartnersByPartnerContractPdfToSign
+      summary: Danh sách pdf to sign (thuộc hợp đồng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.pdf-to-sign
+  /admin/partners/{partner}/contract/platform-resign:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractPlatformResign
+      summary: Ký lại bên nền tảng hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.platform-resign
+  /admin/partners/{partner}/contract/platform-sign:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractPlatformSign
+      summary: Ký bên nền tảng hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method:
+                  type: string
+                  nullable: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.contract.platform-sign
+  /admin/partners/{partner}/contract/platform-upload:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractPlatformUpload
+      summary: Tải lên bản của nền tảng hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signed_pdf:
+                  type: string
+                  format: binary
+                  description: 'Định dạng: pdf'
+              required:
+              - signed_pdf
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      is_fully_signed:
+                        type: boolean
+                      awaiting_partner_sign:
+                        type: boolean
+                      contract_status: {}
+                      platform_certificate:
+                        type: object
+                        properties:
+                          subject: {}
+                          organization: {}
+                          issuer: {}
+                          serial: {}
+                          valid_from: {}
+                          valid_to: {}
+                          tax_code: {}
+                          signing_time: {}
+              example:
+                data:
+                  platform_certificate: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.contract.platform-upload
+  /admin/partners/{partner}/contract/renew:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractRenew
+      summary: Gia hạn hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      contract_status: {}
+                      contract_expires_at: {}
+              example:
+                message: Đã gia hạn hợp đồng thêm 12 tháng.
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.renew
+  /admin/partners/{partner}/contract/send:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractSend
+      summary: Gửi hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      version_id:
+                        type: integer
+                      contract_code: {}
+                      content_hash: {}
+                      mail_sent: {}
+                      email: {}
+                      signing_url: {}
+              example:
+                message: Đã tạo hợp đồng và xử lý gửi email.
+                data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.send
+  /admin/partners/{partner}/contract/signed-pdf:
+    get:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: getAdminPartnersByPartnerContractSignedPdf
+      summary: Tải bản PDF đã ký hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.signed-pdf
+  /admin/partners/{partner}/contract/terminate:
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractTerminate
+      summary: Chấm dứt hợp đồng
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      contract_status:
+                        type: string
+              example:
+                message: Đã đánh dấu hợp đồng chấm dứt.
+                data:
+                  contract_status: terminated
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Hợp đồng đã được đánh dấu chấm dứt.
+      x-route-name: api.admin.partners.contract.terminate
+  /admin/partners/{partner}/contract/versions:
+    get:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: getAdminPartnersByPartnerContractVersions
+      summary: Danh sách phiên bản hợp đồng (thuộc hợp đồng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+      x-route-name: api.admin.partners.contract.versions.index
+    post:
+      tags:
+      - Super Admin · Hợp đồng đối tác Homestay
+      operationId: postAdminPartnersByPartnerContractVersions
+      summary: Tạo phiên bản hợp đồng (thuộc hợp đồng)
+      description: |-
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+        - Chỉ áp dụng cho đối tác loại `homestay`.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                version_label:
+                  type: string
+                  maxLength: 50
+                change_note:
+                  type: string
+                  maxLength: 2000
+                  nullable: true
+                document:
+                  type: string
+                  format: binary
+                  nullable: true
+                  description: 'Định dạng: pdf,jpg,jpeg,png,webp'
+              required:
+              - version_label
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data: {}
+              example:
+                message: Đã thêm phiên bản hợp đồng mới.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: MiniHouse không dùng hợp đồng đối tác (mua gói để sử dụng).
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.partners.contract.versions.store

@@ -1,0 +1,43 @@
+# File mẫu để thêm MỘT endpoint vào một nhóm có sẵn.
+# Cách dùng: ở trang /admin/api, bấm "Import endpoint vào nhóm này" ngay dưới tên nhóm, chọn file này.
+# Khi import theo cách đó, phần `tags` bên dưới bị bỏ qua: endpoint luôn vào đúng nhóm bạn đang mở.
+openapi: 3.0.3
+info:
+  title: Thêm endpoint
+  version: 1.0.0
+servers:
+  - url: https://365home.vn/api
+paths:
+  /minihouse/portal/example:
+    get:
+      tags: [Minihouse Client · Tổng quan]
+      operationId: portalExample
+      summary: Ví dụ endpoint mới
+      description: Mô tả ngắn gọn endpoint làm gì. Có thể viết nhiều dòng.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: Tháng cần xem, dạng YYYY-MM.
+          schema:
+            type: string
+          example: '2026-10'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: OK
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

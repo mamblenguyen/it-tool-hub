@@ -1,0 +1,700 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Mã giảm giá
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Mã giảm giá** của API 365home-cms — 6 endpoint.
+
+    - `GET /admin/coupons` — mọi chi nhánh) HOẶC coupon specific_room/specific_rooms/specific_slot mà
+    - `POST /admin/coupons` — Tạo mã giảm giá
+    - `GET /admin/coupons/{id}` — Chi tiết mã giảm giá
+    - `POST /admin/coupons/{id}` — Cập nhật mã giảm giá
+    - `PUT /admin/coupons/{id}` — Cập nhật mã giảm giá
+    - `DELETE /admin/coupons/{id}` — Chặn xoá nếu coupon đang là MẪU của 1+ hạng thành viên (membership_tier_coupon) hoặc đã có
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Mã giảm giá
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/coupons:
+    get:
+      tags:
+      - Homestay Admin · Mã giảm giá
+      operationId: getAdminCoupons
+      summary: mọi chi nhánh) HOẶC coupon specific_room/specific_rooms/specific_slot mà
+      description: |-
+        Query params:
+         - search      : lọc theo code/name
+         - type        : percentage|fixed
+         - apply_type  : all_rooms|specific_room|specific_rooms|specific_slot
+         - is_active   : 1/0
+         - customer_id : lọc coupon cá nhân của 1 khách hàng (personal — customer_id trực tiếp)
+         - categories  : slug chi nhánh gốc, cách nhau dấu phẩy — trả về coupon 'all_rooms' (áp dụng
+                         mọi chi nhánh) HOẶC coupon specific_room/specific_rooms/specific_slot mà
+                         (1 trong các) phòng gắn thuộc chi nhánh đó
+         - per_page    : mặc định 20
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc theo code/name
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: percentage|fixed
+      - name: apply_type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: all_rooms|specific_room|specific_rooms|specific_slot
+      - name: is_active
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 1/0
+      - name: customer_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: lọc coupon cá nhân của 1 khách hàng (personal — customer_id trực tiếp)
+      - name: categories
+        in: query
+        required: false
+        schema:
+          type: string
+        description: slug chi nhánh gốc, cách nhau dấu phẩy — trả về coupon 'all_rooms' (áp dụng mọi chi nhánh) HOẶC coupon specific_room/specific_rooms/specific_slot mà (1 trong các) phòng gắn thuộc chi nhánh đó
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định 20
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.coupons.index
+    post:
+      tags:
+      - Homestay Admin · Mã giảm giá
+      operationId: postAdminCoupons
+      summary: Tạo mã giảm giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  maxLength: 50
+                  description: Không được trùng với giá trị đã có.
+                name:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                value:
+                  type: number
+                  minimum: 0.0
+                apply_type:
+                  type: string
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                room_ids:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                room_time_slot_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                min_order_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                max_discount:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                start_at:
+                  type: string
+                  format: date
+                end_at:
+                  type: string
+                  format: date
+                  nullable: true
+                validity_days:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                is_exclusive:
+                  type: boolean
+                  nullable: true
+                customer_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `customers`.
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                funded_by:
+                  type: string
+                  enum:
+                  - partner
+                  - platform
+                  - shared
+                  nullable: true
+                partner_share_pct:
+                  type: integer
+                  minimum: 1
+                  maximum: 99
+                  nullable: true
+                category_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+              required:
+              - code
+              - name
+              - type
+              - value
+              - start_at
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Tài khoản không thuộc đối tác nào, không thể tạo mã khuyến mãi.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.coupons.store
+  /admin/coupons/{id}:
+    get:
+      tags:
+      - Homestay Admin · Mã giảm giá
+      operationId: getAdminCouponsById
+      summary: Chi tiết mã giảm giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy mã khuyến mãi.
+      x-route-name: api.admin.coupons.show
+    post:
+      tags:
+      - Homestay Admin · Mã giảm giá
+      operationId: postAdminCouponsById
+      summary: Cập nhật mã giảm giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  maxLength: 50
+                  description: Không được trùng với giá trị đã có.
+                name:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                value:
+                  type: number
+                  minimum: 0.0
+                apply_type:
+                  type: string
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                room_ids:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                room_time_slot_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                min_order_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                max_discount:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                start_at:
+                  type: string
+                  format: date
+                end_at:
+                  type: string
+                  format: date
+                  nullable: true
+                validity_days:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                is_exclusive:
+                  type: boolean
+                  nullable: true
+                customer_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `customers`.
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                funded_by:
+                  type: string
+                  enum:
+                  - partner
+                  - platform
+                  - shared
+                  nullable: true
+                partner_share_pct:
+                  type: integer
+                  minimum: 1
+                  maximum: 99
+                  nullable: true
+                category_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+              required:
+              - code
+              - name
+              - type
+              - value
+              - start_at
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy mã khuyến mãi.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.coupons.update.post
+    put:
+      tags:
+      - Homestay Admin · Mã giảm giá
+      operationId: putAdminCouponsById
+      summary: Cập nhật mã giảm giá
+      description: '- Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  maxLength: 50
+                  description: Không được trùng với giá trị đã có.
+                name:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                type:
+                  type: string
+                  enum:
+                  - percentage
+                  - fixed
+                value:
+                  type: number
+                  minimum: 0.0
+                apply_type:
+                  type: string
+                room_id:
+                  type: string
+                  nullable: true
+                  description: Phải tồn tại trong `products`.
+                room_ids:
+                  type: array
+                  items:
+                    type: string
+                  nullable: true
+                room_time_slot_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+                min_order_value:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                max_discount:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                usage_limit:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                start_at:
+                  type: string
+                  format: date
+                end_at:
+                  type: string
+                  format: date
+                  nullable: true
+                validity_days:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                  nullable: true
+                is_active:
+                  type: boolean
+                  nullable: true
+                is_exclusive:
+                  type: boolean
+                  nullable: true
+                customer_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `customers`.
+                partner_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Phải tồn tại trong `partners`.
+                funded_by:
+                  type: string
+                  enum:
+                  - partner
+                  - platform
+                  - shared
+                  nullable: true
+                partner_share_pct:
+                  type: integer
+                  minimum: 1
+                  maximum: 99
+                  nullable: true
+                category_ids:
+                  type: array
+                  items:
+                    type: integer
+                  nullable: true
+              required:
+              - code
+              - name
+              - type
+              - value
+              - start_at
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy mã khuyến mãi.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.coupons.update
+    delete:
+      tags:
+      - Homestay Admin · Mã giảm giá
+      operationId: deleteAdminCouponsById
+      summary: Chặn xoá nếu coupon đang là MẪU của 1+ hạng thành viên (membership_tier_coupon) hoặc đã có
+      description: |-
+        Chặn xoá nếu coupon đang là MẪU của 1+ hạng thành viên (membership_tier_coupon) hoặc đã có
+        bản sao cá nhân được cấp ra (template_coupon_id) — tránh mất cấu hình/lịch sử đang dùng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá mã khuyến mãi.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy mã khuyến mãi.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Không thể xoá — mã khuyến mãi đang là mẫu voucher của 1 hoặc nhiều hạng thành viên.
+      x-route-name: api.admin.coupons.destroy

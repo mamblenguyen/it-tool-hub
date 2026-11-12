@@ -1,0 +1,375 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Chat
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Chat** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/chat` — Danh sách conversation, sắp theo tin mới nhất
+    - `GET /admin/chat/{id}` — Chi tiết conversation + tin nhắn
+    - `POST /admin/chat/{id}/messages` — Admin gửi tin nhắn cho khách
+    - `GET /admin/chat/{id}/orders` — Danh sách các đơn mà khách đã nhắn tin hỗ trợ trong cuộc trò chuyện này
+    - `POST /admin/chat/{id}/read` — Đánh dấu admin đã đọc toàn bộ tin từ khách
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Chat
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/chat:
+    get:
+      tags:
+      - Homestay Admin · Chat
+      operationId: getAdminChat
+      summary: Danh sách conversation, sắp theo tin mới nhất
+      description: |-
+        Danh sách conversation, sắp theo tin mới nhất. Super_admin thấy TẤT CẢ. User khác chỉ thấy
+        hội thoại có khung chat của 1 ĐƠN thuộc đúng đối tác mình (thu hẹp thêm theo chi nhánh được
+        gán — User::allowedCategoryIds(), rỗng = mọi chi nhánh của đối tác), hoặc tin hỗ trợ chung
+        của khách từng đặt đơn trong phạm vi đó — xem scopedOrders()/constrainConversations(). Cùng
+        phạm vi áp dụng cho show/orders/send/read theo {id} (ngoài phạm vi → 404).
+
+        Query param tuỳ chọn 'categories': danh sách SLUG chi nhánh (bảng categories.slug), CHỌN
+        NHIỀU bằng dấu phẩy (vd "89-xuan-thuy-an-binh-can-tho,254-xuan-thuy-an-binh-can-tho") để LỌC
+        THÊM về đúng 1 hoặc nhiều chi nhánh cụ thể — vẫn phải nằm trong phạm vi quyền ở trên (nếu
+        admin bị giới hạn quyền, gửi slug ngoài phạm vi sẽ bị bỏ qua, không lộ dữ liệu chi nhánh
+        khác). Slug không khớp category nào thì bị bỏ qua luôn (không báo lỗi — coi như không lọc
+        theo slug đó).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+                  meta:
+                    type: object
+                    properties:
+                      current_page: {}
+                      last_page: {}
+                      total: {}
+                      per_page: {}
+              example:
+                meta: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.chat.index
+  /admin/chat/{id}:
+    get:
+      tags:
+      - Homestay Admin · Chat
+      operationId: getAdminChatById
+      summary: Chi tiết conversation + tin nhắn
+      description: |-
+        Chi tiết conversation + tin nhắn. Tự động đánh dấu admin đã đọc.
+
+        Query param tuỳ chọn 'order_code': lọc chỉ lấy tin nhắn của ĐÚNG 1 đơn (khớp cách khách hàng
+        nhắn "hỗ trợ ở đơn" — xem ChatController::showByOrder() phía client). Không truyền = giữ
+        nguyên hành vi cũ (lấy TẤT CẢ tin nhắn của khách, mọi đơn trộn chung) để không phá caller cũ.
+        Dù lọc hay không, mỗi tin nhắn trả về đều kèm sẵn order_code/room_name (xem formatMessage())
+        để admin luôn biết tin đó đang nói về đơn nào mà không cần tra cứu thêm.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: before_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order_code
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status: {}
+                      admin_unread:
+                        type: integer
+                      last_message_at:
+                        type: string
+                      last_message_preview: {}
+                      customer:
+                        type: integer
+                  messages: {}
+                  has_more: {}
+                  order: {}
+              example:
+                conversation:
+                  admin_unread: 0
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy cuộc trò chuyện.
+      x-route-name: api.admin.chat.show
+  /admin/chat/{id}/messages:
+    post:
+      tags:
+      - Homestay Admin · Chat
+      operationId: postAdminChatByIdMessages
+      summary: Admin gửi tin nhắn cho khách
+      description: |-
+        Admin gửi tin nhắn cho khách.
+
+        Body tuỳ chọn 'order_code': chọn đúng khung chat của 1 đơn để trả lời (khớp cách khách hàng
+        gửi 'order_code' khi nhắn — xem ChatController::send() phía client). Không truyền = tin hỗ trợ
+        chung (order_id = null), khớp khung chat chung của khách (GET /api/chat chỉ lấy tin
+        order_id IS NULL) và trang Filament CustomerChat. KHÔNG lấy theo $conv->order_id — đó chỉ là
+        con trỏ "đơn khách thao tác gần nhất", dùng nó sẽ đẩy câu trả lời chung vào khung của đơn đó.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  maxLength: 2000
+                order_code:
+                  type: string
+                  nullable: true
+              required:
+              - body
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy cuộc trò chuyện.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+      x-route-name: api.admin.chat.send
+  /admin/chat/{id}/orders:
+    get:
+      tags:
+      - Homestay Admin · Chat
+      operationId: getAdminChatByIdOrders
+      summary: Danh sách các đơn mà khách đã nhắn tin hỗ trợ trong cuộc trò chuyện này
+      description: |-
+        Danh sách các đơn mà khách đã nhắn tin hỗ trợ trong cuộc trò chuyện này — mỗi đơn 1 "khung
+        chat" riêng (tin nhắn có order_id trỏ tới đơn đó). Dùng để admin biết khách đã hỏi về những
+        đơn nào, rồi gọi GET .../{id}?order_code=... để xem đúng khung chat của đơn đó.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy cuộc trò chuyện.
+      x-route-name: api.admin.chat.orders
+  /admin/chat/{id}/read:
+    post:
+      tags:
+      - Homestay Admin · Chat
+      operationId: postAdminChatByIdRead
+      summary: Đánh dấu admin đã đọc toàn bộ tin từ khách
+      description: |-
+        Đánh dấu admin đã đọc toàn bộ tin từ khách.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+              example:
+                ok: true
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy cuộc trò chuyện.
+      x-route-name: api.admin.chat.read

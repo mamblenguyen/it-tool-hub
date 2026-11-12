@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-11T00:00:00.000Z",
+  "lessons": [
+    {
+      "id": "hotel-001",
+      "title": "Booking a Hotel Room",
+      "description": "A guest calls the front desk to book a room for tonight.",
+      "language": "en",
+      "level": "A2",
+      "category": "Hotel",
+      "tags": [
+        "hotel",
+        "booking",
+        "phone call"
+      ],
+      "duration": 13,
+      "featured": true,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "travel-001",
+      "title": "At the Airport",
+      "description": "Useful announcements and questions at the airport.",
+      "language": "en",
+      "level": "A2",
+      "category": "Travel",
+      "tags": [
+        "airport",
+        "flight"
+      ],
+      "duration": 12,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "daily-001",
+      "title": "My Morning Routine",
+      "description": "A simple description of an everyday morning.",
+      "language": "en",
+      "level": "A1",
+      "category": "Daily Life",
+      "tags": [
+        "routine",
+        "present simple"
+      ],
+      "duration": 11,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "shop-001",
+      "title": "Shopping for Clothes",
+      "description": "Trying on a jacket in a clothes shop.",
+      "language": "en",
+      "level": "A2",
+      "category": "Shopping",
+      "tags": [
+        "clothes",
+        "shop",
+        "size"
+      ],
+      "duration": 9,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "biz-001",
+      "title": "A Short Business Meeting",
+      "description": "A manager gives a quick update at a weekly meeting.",
+      "language": "en",
+      "level": "B1",
+      "category": "Business",
+      "tags": [
+        "meeting",
+        "report",
+        "office"
+      ],
+      "duration": 14,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "tech-001",
+      "title": "Fixing a Login Bug",
+      "description": "A developer explains what happened after a release.",
+      "language": "en",
+      "level": "B1",
+      "category": "IT",
+      "tags": [
+        "bug",
+        "release",
+        "testing"
+      ],
+      "duration": 13,
+      "featured": true,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "food-001",
+      "title": "Ordering at a Restaurant",
+      "description": "Ordering food and asking for the bill.",
+      "language": "en",
+      "level": "A1",
+      "category": "Food",
+      "tags": [
+        "restaurant",
+        "food"
+      ],
+      "duration": 9,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "comm-001",
+      "title": "Leaving a Voicemail",
+      "description": "A support agent leaves a phone message for a customer.",
+      "language": "en",
+      "level": "B1",
+      "category": "Communication",
+      "tags": [
+        "phone",
+        "voicemail",
+        "support"
+      ],
+      "duration": 12,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "health-001",
+      "title": "At the Doctor's",
+      "description": "A patient describes symptoms and gets advice.",
+      "language": "en",
+      "level": "B2",
+      "category": "Health",
+      "tags": [
+        "doctor",
+        "health",
+        "advice"
+      ],
+      "duration": 14,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "tech-002",
+      "title": "Cloud Backups",
+      "description": "How a company protects its data with automatic backups.",
+      "language": "en",
+      "level": "C1",
+      "category": "Technology",
+      "tags": [
+        "backup",
+        "security",
+        "cloud"
+      ],
+      "duration": 16,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/english.json"
+    },
+    {
+      "id": "ja-hotel-001",
+      "title": "ホテルのチェックイン",
+      "description": "ホテルのフロントでのチェックイン。",
+      "language": "ja",
+      "level": "A2",
+      "category": "Hotel",
+      "tags": [
+        "ホテル",
+        "予約"
+      ],
+      "duration": 8,
+      "featured": true,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/japanese.json"
+    },
+    {
+      "id": "ja-daily-001",
+      "title": "毎日の生活",
+      "description": "朝から夜までの一日。",
+      "language": "ja",
+      "level": "A1",
+      "category": "Daily Life",
+      "tags": [
+        "生活",
+        "ます形"
+      ],
+      "duration": 7,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/japanese.json"
+    },
+    {
+      "id": "ja-shop-001",
+      "title": "買い物",
+      "description": "お店でシャツを買う。",
+      "language": "ja",
+      "level": "A2",
+      "category": "Shopping",
+      "tags": [
+        "買い物",
+        "値段"
+      ],
+      "duration": 7,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/japanese.json"
+    },
+    {
+      "id": "ja-biz-001",
+      "title": "会議の連絡",
+      "description": "上司からの会議の連絡。",
+      "language": "ja",
+      "level": "B1",
+      "category": "Business",
+      "tags": [
+        "会議",
+        "ビジネス"
+      ],
+      "duration": 10,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/japanese.json"
+    },
+    {
+      "id": "ja-it-001",
+      "title": "システムの不具合",
+      "description": "ログインの不具合についての報告。",
+      "language": "ja",
+      "level": "B2",
+      "category": "IT",
+      "tags": [
+        "IT",
+        "不具合",
+        "報告"
+      ],
+      "duration": 12,
+      "featured": true,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/japanese.json"
+    },
+    {
+      "id": "zh-hotel-001",
+      "title": "酒店入住",
+      "description": "在酒店前台办理入住。",
+      "language": "zh",
+      "level": "A2",
+      "category": "Hotel",
+      "tags": [
+        "酒店",
+        "入住"
+      ],
+      "duration": 11,
+      "featured": true,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/chinese.json"
+    },
+    {
+      "id": "zh-daily-001",
+      "title": "我的一天",
+      "description": "简单介绍每天的生活。",
+      "language": "zh",
+      "level": "A1",
+      "category": "Daily Life",
+      "tags": [
+        "生活",
+        "日常"
+      ],
+      "duration": 8,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/chinese.json"
+    },
+    {
+      "id": "zh-shop-001",
+      "title": "买东西",
+      "description": "在商店买衣服。",
+      "language": "zh",
+      "level": "A2",
+      "category": "Shopping",
+      "tags": [
+        "购物",
+        "价格"
+      ],
+      "duration": 7,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/chinese.json"
+    },
+    {
+      "id": "zh-travel-001",
+      "title": "问路",
+      "description": "向路人问去火车站的路。",
+      "language": "zh",
+      "level": "A2",
+      "category": "Travel",
+      "tags": [
+        "问路",
+        "旅行"
+      ],
+      "duration": 10,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/chinese.json"
+    },
+    {
+      "id": "zh-it-001",
+      "title": "软件更新",
+      "description": "通知同事更新软件。",
+      "language": "zh",
+      "level": "B1",
+      "category": "Technology",
+      "tags": [
+        "软件",
+        "更新",
+        "IT"
+      ],
+      "duration": 12,
+      "featured": false,
+      "demo": true,
+      "updatedAt": "2026-11-11T00:00:00.000Z",
+      "questionCount": 4,
+      "hasMp3": false,
+      "file": "lessons/chinese.json"
+    }
+  ]
+}

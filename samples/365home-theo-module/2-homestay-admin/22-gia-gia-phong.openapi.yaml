@@ -1,0 +1,456 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Giá - Giá phòng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Giá - Giá phòng** của API 365home-cms — 5 endpoint.
+
+    - `GET /admin/rooms/{id}/pricing` — Trả giá khung giờ + điều kiện giảm giá hiện tại của 1 phòng
+    - `POST /admin/rooms/{id}/pricing` — Cần ít nhất 'time_slots', 'price' HOẶC 1 field điều kiện giảm giá
+    - `DELETE /admin/rooms/{id}/pricing/bulk-discount-rules` — Xoá điều kiện giảm giá theo SỐ KHUNG GIỜ (products.bulk_discount_rules → null)
+    - `DELETE /admin/rooms/{id}/pricing/bulk-discount-rules/{ruleId}` — Xoá 1 rule trong bulk_discount_rules
+    - `DELETE /admin/rooms/{id}/pricing/room-time-slots/{roomTimeSlotId}` — Gỡ HẲN 1 khung giờ ra khỏi phòng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Giá - Giá phòng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+    ValidationError:
+      type: object
+      description: Lỗi dữ liệu (HTTP 422).
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        message: Trường phone là bắt buộc.
+        errors:
+          phone:
+          - Trường phone là bắt buộc.
+paths:
+  /admin/rooms/{id}/pricing:
+    get:
+      tags:
+      - Homestay Admin · Giá - Giá phòng
+      operationId: getAdminRoomsByIdPricing
+      summary: Trả giá khung giờ + điều kiện giảm giá hiện tại của 1 phòng
+      description: |-
+        Trả giá khung giờ + điều kiện giảm giá hiện tại của 1 phòng.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+      x-route-name: api.admin.rooms.pricing.show
+    post:
+      tags:
+      - Homestay Admin · Giá - Giá phòng
+      operationId: postAdminRoomsByIdPricing
+      summary: Cần ít nhất 'time_slots', 'price' HOẶC 1 field điều kiện giảm giá
+      description: |-
+        Cần ít nhất 'time_slots', 'price' HOẶC 1 field điều kiện giảm giá.
+
+        Body:
+         - time_slots : mảng { timeslot_id (required), price, over_night, checkin, checkout } —
+           updateOrCreate theo (room_id, timeslot_id, date=null) — tạo mới nếu phòng chưa có đúng
+           timeslot_id này. Chỉ áp dụng phòng styles=1 (khung giờ).
+         - price : giá phòng cơ bản (cột products.price) — CHỈ có ý nghĩa với phòng styles=2 (theo
+           ngày/đêm, dùng làm giá gốc/đêm ở BuildsRoomBooking); phòng styles=1 định giá theo TỪNG
+           khung giờ (time_slots[].price ở trên) nên gửi 'price' không có tác dụng gì với phòng đó.
+         - full_booking_discount, bulk_discount_rules, room_config, deposit_1_night,
+           deposit_multi_night, deposit_min_nights, default_checkin, default_checkout : như
+           ProductController::updateBookingSettings() — 'room_config' merge NÔNG với giá trị hiện có
+           (không ghi đè toàn bộ), giữ nguyên 'blocked_ranges' nếu có.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                time_slots:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      timeslot_id:
+                        type: integer
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác). Phải tồn tại trong `time_slots`.
+                      price:
+                        type: integer
+                        minimum: 0
+                        nullable: true
+                      over_night:
+                        type: boolean
+                        nullable: true
+                      checkin:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                      checkout:
+                        type: string
+                        nullable: true
+                        description: Định dạng ngày/giờ PHP `H:i`
+                  nullable: true
+                  description: mảng { timeslot_id (required), price, over_night, checkin, checkout } — updateOrCreate theo (room_id, timeslot_id, date=null) — tạo mới nếu phòng chưa có đúng timeslot_id này. Chỉ áp dụng phòng styles=1 (khung giờ).
+                price:
+                  type: number
+                  minimum: 0.0
+                  nullable: true
+                  description: giá phòng cơ bản (cột products.price) — CHỈ có ý nghĩa với phòng styles=2 (theo ngày/đêm, dùng làm giá gốc/đêm ở BuildsRoomBooking); phòng styles=1 định giá theo TỪNG khung giờ (time_slots[].price ở trên) nên gửi 'price' không có tác dụng gì với phòng đó.
+                full_booking_discount:
+                  type: string
+                  maxLength: 50
+                  nullable: true
+                bulk_discount_rules:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      slots:
+                        type: integer
+                        minimum: 1
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                      discount:
+                        type: number
+                        minimum: 0.0
+                        maximum: 100.0
+                        description: Bắt buộc có điều kiện (phụ thuộc trường khác).
+                  nullable: true
+                room_config:
+                  type: array
+                  items: {}
+                  nullable: true
+                  properties:
+                    max_free_guests:
+                      type: integer
+                      minimum: 0
+                      nullable: true
+                    extra_guest_fee:
+                      type: number
+                      minimum: 0.0
+                      nullable: true
+                deposit_1_night:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  nullable: true
+                deposit_multi_night:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  nullable: true
+                deposit_min_nights:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                default_checkin:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+                default_checkout:
+                  type: string
+                  nullable: true
+                  description: Định dạng ngày/giờ PHP `H:i`
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Cần nhập ít nhất time_slots, price hoặc 1 field điều kiện giảm giá.
+      x-route-name: api.admin.rooms.pricing.update
+  /admin/rooms/{id}/pricing/bulk-discount-rules:
+    delete:
+      tags:
+      - Homestay Admin · Giá - Giá phòng
+      operationId: deleteAdminRoomsByIdPricingBulkDiscountRules
+      summary: Xoá điều kiện giảm giá theo SỐ KHUNG GIỜ (products.bulk_discount_rules → null)
+      description: |-
+        Xoá điều kiện giảm giá theo SỐ KHUNG GIỜ (products.bulk_discount_rules → null) — chỉ áp dụng
+        phòng styles=1. Không đụng tới full_booking_discount/room_config (xoá riêng nếu cần bằng
+        POST .../pricing với field đó = null).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá giảm giá theo số khung giờ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: bulk_discount_rules chỉ áp dụng cho phòng theo khung giờ (styles=1).
+      x-route-name: api.admin.rooms.pricing.bulk-discount-rules.destroy
+  /admin/rooms/{id}/pricing/bulk-discount-rules/{ruleId}:
+    delete:
+      tags:
+      - Homestay Admin · Giá - Giá phòng
+      operationId: deleteAdminRoomsByIdPricingBulkDiscountRulesByRuleId
+      summary: Xoá 1 rule trong bulk_discount_rules
+      description: |-
+        Xoá 1 rule trong bulk_discount_rules — ruleId LÀ 'id' trả về ở discount_settings.bulk_discount_rules
+        (xem mapBulkDiscountRules(), vị trí 1-based tại lần GET/POST gần nhất — gọi lại GET trước nếu
+        đã lâu chưa xem, tránh xoá nhầm rule khác do mảng đã bị ghi đè ở nơi khác).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá giảm giá theo số khung giờ.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: bulk_discount_rules chỉ áp dụng cho phòng theo khung giờ (styles=1).
+      x-route-name: api.admin.rooms.pricing.bulk-discount-rules.destroy-one
+  /admin/rooms/{id}/pricing/room-time-slots/{roomTimeSlotId}:
+    delete:
+      tags:
+      - Homestay Admin · Giá - Giá phòng
+      operationId: deleteAdminRoomsByIdPricingRoomTimeSlotsByRoomTimeSlotId
+      summary: Gỡ HẲN 1 khung giờ ra khỏi phòng
+      description: |-
+        Gỡ HẲN 1 khung giờ ra khỏi phòng — xoá bản ghi room_time_slots theo ĐÚNG khoá chính của nó
+        (cột 'id' trong bảng room_time_slots — CHÍNH LÀ 'room_time_slot_id' trả về ở
+        GET/POST .../pricing, KHÔNG PHẢI 'timeslot_id'), KHÁC với việc sửa giá (giữ nguyên bản ghi,
+        chỉ đổi price/over_night — xem update() ở trên). Chỉ áp dụng phòng styles=1. Gỡ luôn ưu
+        đãi/coupon đang gán cho khung giờ này của phòng (promotion_room_time_slot,
+        coupon_room_time_slot) — tránh mồ côi dữ liệu vì 2 bảng đó không có ràng buộc FK cascade.
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: roomTimeSlotId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Đã xoá khung giờ, giá và ưu đãi gán cho khung giờ này.
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Không tìm thấy phòng.
+        '422':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: time_slots chỉ áp dụng cho phòng theo khung giờ (styles=1).
+      x-route-name: api.admin.rooms.pricing.room-time-slots.destroy

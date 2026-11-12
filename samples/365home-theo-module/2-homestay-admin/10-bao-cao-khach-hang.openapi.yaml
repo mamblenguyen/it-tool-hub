@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Báo cáo - Khách hàng
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Báo cáo - Khách hàng** của API 365home-cms — 1 endpoint.
+
+    - `GET /admin/reports/customer` — Báo cáo khách hàng
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Báo cáo - Khách hàng
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/reports/customer:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Khách hàng
+      operationId: getAdminReportsCustomer
+      summary: Báo cáo khách hàng
+      description: |-
+        BÁO CÁO KHÁCH HÀNG: khách hàng mới theo ngày, cơ cấu khách hàng (mới/quay lại), top 5 khách
+        chi tiêu nhiều nhất.
+
+        Query params riêng:
+         - filter: mặc định '7d'
+         - limit: số khách hiển thị ở top_customers, mặc định 5
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định '7d'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: số khách hiển thị ở top_customers, mặc định 5
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.customer

@@ -1,0 +1,195 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Báo cáo - Doanh thu & tài chính
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Báo cáo - Doanh thu & tài chính** của API 365home-cms — 3 endpoint.
+
+    - `GET /admin/reports/end-of-day` — Báo cáo cuối ngày
+    - `GET /admin/reports/financial` — Báo cáo tài chính
+    - `GET /admin/reports/revenue` — Báo cáo doanh thu
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Báo cáo - Doanh thu & tài chính
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/reports/end-of-day:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Doanh thu & tài chính
+      operationId: getAdminReportsEndOfDay
+      summary: Báo cáo cuối ngày
+      description: |-
+        BÁO CÁO CUỐI NGÀY: tổng kết thu chi + phương thức thanh toán + tổng kết bán hàng.
+
+        Query params riêng:
+         - filter: mặc định '7d'
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định '7d'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.end-of-day
+  /admin/reports/financial:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Doanh thu & tài chính
+      operationId: getAdminReportsFinancial
+      summary: Báo cáo tài chính
+      description: |-
+        BÁO CÁO TÀI CHÍNH: thu chi theo ngày (thu/chi/lợi nhuận) + cơ cấu chi phí theo nhóm vật tư.
+
+        Query params riêng:
+         - filter: mặc định '7d'
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định '7d'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.financial
+  /admin/reports/revenue:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Doanh thu & tài chính
+      operationId: getAdminReportsRevenue
+      summary: Báo cáo doanh thu
+      description: |-
+        BÁO CÁO DOANH THU: doanh thu + doanh số + lợi nhuận theo từng chi nhánh.
+
+        Query params riêng:
+         - filter: mặc định '7d'
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định '7d'
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.revenue

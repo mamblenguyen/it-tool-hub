@@ -1,0 +1,240 @@
+openapi: 3.0.3
+info:
+  title: 365Home API - Homestay Admin · Báo cáo - Lễ tân & đối tác
+  version: 1.0.0
+  description: |-
+    Module **Homestay Admin · Báo cáo - Lễ tân & đối tác** của API 365home-cms — 3 endpoint.
+
+    - `GET /admin/reports/partners` — Query
+    - `GET /admin/reports/partners/{partner}` — với endpoint báo cáo riêng
+    - `GET /admin/reports/receptionist` — Báo cáo lễ tân
+servers:
+- url: https://365home.vn/api
+  description: Hệ thống 365Home (tiền tố /api)
+tags:
+- name: Homestay Admin · Báo cáo - Lễ tân & đối tác
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token (khách hoặc admin/đối tác tùy endpoint).
+    tenantAuth:
+      type: http
+      scheme: bearer
+      description: Laravel Sanctum token của khách thuê (cư dân) Minihouse.
+    ttlockCardToken:
+      type: apiKey
+      in: header
+      name: X-Card-App-Token
+      description: Token cố định của ứng dụng đọc thẻ TTLock.
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Thông báo lỗi.
+paths:
+  /admin/reports/partners:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Lễ tân & đối tác
+      operationId: getAdminReportsPartners
+      summary: Query
+      description: |-
+        Query: filter (today|7d|custom, mặc định 7d), start_date/end_date, search (tên), sort (revenue|sales_count|profit|expense|name),
+        direction (asc|desc), hide_empty=1 (ẩn đối tác không có đơn/chi phí trong kỳ).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: hide_empty
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được xem báo cáo theo đối tác.
+      x-route-name: api.admin.reports.partners
+  /admin/reports/partners/{partner}:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Lễ tân & đối tác
+      operationId: getAdminReportsPartnersByPartner
+      summary: với endpoint báo cáo riêng
+      description: |-
+        với endpoint báo cáo riêng. Query: filter/start_date/end_date, categories|branch_id, sections (cách nhau dấu phẩy, mặc định
+        revenue,booking,room,customer,financial; cho phép thêm receptionist,end-of-day).
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: partner
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sections
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  partner: {}
+                  filter: {}
+                  data: {}
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Chỉ Super Admin được xem báo cáo theo đối tác.
+        '404':
+          description: Không tìm thấy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.partners.show
+  /admin/reports/receptionist:
+    get:
+      tags:
+      - Homestay Admin · Báo cáo - Lễ tân & đối tác
+      operationId: getAdminReportsReceptionist
+      summary: Báo cáo lễ tân
+      description: |-
+        BÁO CÁO LỄ TÂN: phòng trống/đang sử dụng/dự kiến trả/dự kiến nhận + công suất sử dụng.
+
+        Query params riêng:
+         - filter: mặc định 'today'
+         - type: capacity (mặc định) | overbooking — overbooking trả kèm danh sách đơn phòng bị trùng
+
+        - Token Sanctum của **tài khoản admin/đối tác**. Super Admin gửi thêm header `X-Partner-Id` để thao tác hộ một đối tác.
+      parameters:
+      - name: filter
+        in: query
+        required: false
+        schema:
+          type: string
+        description: mặc định 'today'
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: capacity (mặc định) | overbooking — overbooking trả kèm danh sách đơn phòng bị trùng
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: Chưa đăng nhập hoặc token hết hạn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '403':
+          description: Không có quyền thực hiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+      x-route-name: api.admin.reports.receptionist
