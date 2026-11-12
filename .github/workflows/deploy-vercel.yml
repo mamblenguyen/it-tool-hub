@@ -8,7 +8,7 @@ name: Deploy Vercel
 # so `npm run build:vercel` applies the database migrations exactly as before.
 #
 # Repository settings (docs/DEPLOY-VERCEL.md, Bước 3b):
-#   Variables: VERCEL_ORG_ID, VERCEL_PROJECT_ID   (Vercel → project → Settings → General)
+#   Variables: VERCEL_ORG_ID, VERCEL_PROJECT_ID   (VERCEL_ORG_ID optional: detected from the token; Vercel → project → Settings → General)
 #              SITE_URL                           (public address, for the post-deploy health check)
 #   Secrets:   VERCEL_TOKEN                        (Vercel → Account Settings → Tokens)
 # Does nothing until VERCEL_PROJECT_ID is set.
@@ -45,7 +45,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.SHA }}
           fetch-depth: 0
@@ -61,7 +61,7 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.latest.outputs.skip != 'true'
         with:
           node-version: 22
@@ -70,8 +70,28 @@ jobs:
         id: deploy
         if: steps.latest.outputs.skip != 'true'
         run: |
+          # values pasted into GitHub settings often carry a trailing newline / spaces
+          VERCEL_TOKEN="$(printf '%s' "$VERCEL_TOKEN" | tr -d '[:space:]')"
+          VERCEL_PROJECT_ID="$(printf '%s' "$VERCEL_PROJECT_ID" | tr -d '[:space:]')"
+          VERCEL_ORG_ID="$(printf '%s' "$VERCEL_ORG_ID" | tr -d '[:space:]')"
           test -n "$VERCEL_TOKEN" || { echo "::error::Thiếu secret VERCEL_TOKEN"; exit 1; }
-          test -n "$VERCEL_ORG_ID" || { echo "::error::Thiếu variable VERCEL_ORG_ID"; exit 1; }
+          test -n "$VERCEL_PROJECT_ID" || { echo "::error::Thiếu variable VERCEL_PROJECT_ID"; exit 1; }
+
+          if [ -z "$VERCEL_ORG_ID" ]; then
+            # Not set: ask the Vercel API which account / team owns the project (the token must have access to it).
+            api() { curl -fsS --max-time 20 -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com$1"; }
+            VERCEL_ORG_ID="$(api "/v9/projects/$VERCEL_PROJECT_ID" 2>/dev/null | jq -r '.accountId // empty' || true)"
+            if [ -z "$VERCEL_ORG_ID" ]; then
+              for TEAM in $(api "/v2/teams?limit=100" | jq -r '.teams[].id' || true); do
+                VERCEL_ORG_ID="$(api "/v9/projects/$VERCEL_PROJECT_ID?teamId=$TEAM" 2>/dev/null | jq -r '.accountId // empty' || true)"
+                [ -n "$VERCEL_ORG_ID" ] && break
+              done
+            fi
+            test -n "$VERCEL_ORG_ID" || { echo "::error::Không tìm thấy project $VERCEL_PROJECT_ID bằng VERCEL_TOKEN: kiểm tra Project ID và Scope của token (phải là tài khoản/team chứa project)"; exit 1; }
+            echo "Org ID tự nhận diện: $VERCEL_ORG_ID"
+          fi
+          export VERCEL_TOKEN VERCEL_PROJECT_ID VERCEL_ORG_ID
+
           URL=$(npx --yes vercel@65.14.0 deploy --prod --yes --archive=tgz --token="$VERCEL_TOKEN")
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "Đã phát hành: $URL"
