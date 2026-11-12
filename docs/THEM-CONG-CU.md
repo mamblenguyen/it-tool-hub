@@ -14,14 +14,29 @@ Thêm một mục vào `TOOLS` trong [src/core/tools/registry.ts](../src/core/to
   href: "/assets",
   icon: Laptop,                     // icon từ lucide-react
   accent: "bg-orange-500/10 text-orange-600 dark:text-orange-300",
+  category: "tool",                 // "tool" (công cụ) hoặc "game" (trò chơi)
   roles: [                          // từ cao xuống thấp; vai trò đầu tiên = vai trò của Super Admin
     { value: "ADMIN", label: "Quản trị", description: "..." },
     { value: "STAFF", label: "Nhân viên", description: "..." },
+  ],
+  settings: [                       // bắt buộc có (để [] nếu không có cài đặt)
+    { key: "ASSETS_MAX_ITEMS", kind: "int", default: "500", min: 1, max: 10000, label: "Số tài sản tối đa" },
+    { key: "ASSETS_ALLOW_EXPORT", kind: "bool", default: "true", label: "Cho xuất Excel" },
   ],
 },
 ```
 
 Chỉ với bước này: công cụ xuất hiện ở trang chủ, menu chuyển công cụ, trang phân quyền `/admin/users` (thêm một cột), trang tài khoản và bộ lọc nhật ký. **Không cần sửa database** để cấp quyền (bảng `ToolAccess` lưu `tool`/`role` dạng chuỗi).
+
+**Cài đặt** (`settings`) hiện ở `/admin/tool-settings` cho Super Admin. Kiểu: `int` (có `min`/`max`, `vercelMax` nếu bị giới hạn 4.5MB của Vercel), `bool`, `enum` (có `options`), `text`. Đọc ở server (page / action / route) rồi truyền xuống giao diện:
+
+```ts
+import { configBool, configNumber, getToolConfig } from "@/core/tool-settings";
+const config = await getToolConfig("assets");          // database → biến môi trường cùng tên → default
+const max = configNumber(config, "ASSETS_MAX_ITEMS");
+```
+
+Luôn kiểm tra lại giới hạn ở server (action / route), không chỉ ở giao diện.
 
 ## 2. Dữ liệu (nếu có)
 

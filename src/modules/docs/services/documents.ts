@@ -18,10 +18,18 @@ export async function listDocuments(opts: {
 }): Promise<Page<Awaited<ReturnType<typeof findDocs>>[number]>> {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, opts.pageSize ?? 20));
+  const q = opts.q?.trim().slice(0, 100);
+  // Không phân biệt dấu ("dang nhap" khớp "Đăng nhập"), qua hub_fold() (migration 20261113000000_unaccent_search).
+  const matching = q
+    ? await db.$queryRaw<{ id: string }[]>`
+        SELECT d.id FROM "Document" d
+        WHERE hub_fold(d.title) LIKE hub_fold(${`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`})
+           OR hub_fold(d.slug) LIKE hub_fold(${`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`})`
+    : null;
   const where: Prisma.DocumentWhereInput = {
     ...(opts.spaceIds ? { spaceId: { in: opts.spaceIds } } : {}),
     ...(opts.status ? { status: opts.status } : {}),
-    ...(opts.q ? { OR: [{ title: { contains: opts.q, mode: "insensitive" } }, { slug: { contains: opts.q, mode: "insensitive" } }] } : {}),
+    ...(matching ? { id: { in: matching.map((r) => r.id) } } : {}),
   };
   const [items, total] = await Promise.all([findDocs(where, (page - 1) * pageSize, pageSize), db.document.count({ where })]);
   return { items, total, page, pageSize };

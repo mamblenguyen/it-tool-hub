@@ -10,6 +10,7 @@ import { endpointInput, parseInput } from "@/modules/docs/lib/validation";
 import { deleteEndpoint, saveEndpoint } from "@/modules/docs/services/api-reference";
 import { IMPORT_MODES, decodeUpload, importIntoVersion } from "@/modules/docs/services/openapi";
 import { UPLOAD_MAX_BYTES, formatMb } from "@/modules/docs/lib/import-limits";
+import { loadImportLimits } from "@/modules/docs/lib/import-limits-server";
 import { spaceIdOf } from "@/modules/docs/services/space-lookup";
 import { revalidatePublic, run, str } from "@/modules/docs/actions/_util";
 
@@ -64,6 +65,7 @@ export async function importOpenApi(fd: FormData) {
     }
     const mode = parseInput(z.enum(IMPORT_MODES), str(fd, "mode") || (groupId ? "merge_update" : "replace"));
     const continueFirstLoad = str(fd, "continueFirstLoad") === "1";
+    await loadImportLimits();
     const summary = await importIntoVersion({ spaceId: version.spaceId, versionId, userId: user.id, filename: file.name, text: decodeUpload(Buffer.from(await file.arrayBuffer())), mode, groupId, continueFirstLoad });
     revalidatePublic();
     return summary;

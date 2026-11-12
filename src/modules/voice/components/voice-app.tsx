@@ -13,7 +13,7 @@ const TABS = [
   { href: "/voice/stt", label: "Nhận dạng giọng nói", hint: "Giọng nói → văn bản", icon: Mic },
 ] as const;
 
-export function VoiceApp() {
+export function VoiceApp({ sttLanguage }: { sttLanguage?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const tab = pathname.startsWith("/voice/stt") ? "stt" : "tts";
@@ -60,7 +60,7 @@ export function VoiceApp() {
       </header>
       {/* both panels stay mounted so switching tabs keeps results and the loaded model */}
       <div className={tab === "tts" ? "" : "hidden"}><TtsPanel onCheck={check} /></div>
-      <div className={tab === "stt" ? "" : "hidden"}><SttPanel ref={stt} /></div>
+      <div className={tab === "stt" ? "" : "hidden"}><SttPanel ref={stt} defaultLanguage={sttLanguage} /></div>
     </div>
   );
 }

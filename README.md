@@ -11,8 +11,13 @@ Cổng công cụ nội bộ của công ty: **một source code, một database
 | Xử lý ảnh | `/image-studio` | Mới | Người dùng |
 | Chuyển PDF sang Word | `/pdf-to-word` | Mới | Người dùng |
 | So sánh tài liệu | `/doc-compare` | Mới | Người dùng |
+| 365 Translate Studio | `/translate-studio` | Mới (miễn phí, chạy trên trình duyệt) | Người dùng |
 | Luyện gõ phím (trò chơi) | `/speed-typing` | Mới | Người chơi |
 | Nghe & điền từ (trò chơi) | `/listen-fill`, `/listen-fill/studio` | Mới | Biên tập nội dung · Người chơi |
+
+- **365 Translate Studio**: chụp ảnh bằng camera / quét ảnh, PDF (OCR) → dịch Anh ↔ Việt (Google / MyMemory miễn phí, dự phòng mô hình Opus-MT offline), nhận dạng giọng nói, file âm thanh → chữ, đọc to. Không cần API key, không tốn phí.
+- **Cài đặt từng công cụ** (giới hạn dung lượng, mặc định...): Super Admin chỉnh ở `/admin/tool-settings`, có hiệu lực ngay.
+- **Trò chơi** lưu kỷ lục, XP, tiến độ **theo tài khoản** (đổi máy không mất). Bài nghe được **xuất bản thẳng từ Content Studio** (kèm MP3), không cần deploy lại.
 
 Các dự án gốc (`Docs-api`, `OurTask`, `365VoiceSpeech`) **không bị sửa**; Hub là dự án mới, dữ liệu được chuyển sang bằng script chỉ đọc (xem [docs/CHUYEN-DU-LIEU.md](docs/CHUYEN-DU-LIEU.md)).
 

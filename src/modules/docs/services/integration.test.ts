@@ -96,6 +96,17 @@ describe("search permissions", () => {
     await deleteDocument(draft.id, userId);
   });
 
+  it("ignores Vietnamese diacritics on both sides (title, content, endpoint summary)", async () => {
+    const doc = await createDocument(docInput({ title: `Hướng dẫn đăng nhập ${tag}`, slug: `dang-nhap-${tag}`, content: `Bước sắp xếp dữ liệu ${tag}` }), userId);
+    await setDocumentStatus(doc.id, "PUBLISHED");
+    expect((await search(`huong dan dang nhap ${tag}`, { scope: [spaceId] })).docs.map((d) => d.id)).toContain(doc.id);
+    expect((await search(`SAP XEP du lieu ${tag}`, { scope: [spaceId] })).docs.map((d) => d.id)).toContain(doc.id);
+    // typing the accents still works, and a wrong accent on the query still matches (both sides are folded)
+    expect((await search(`Đăng nhập ${tag}`, { scope: [spaceId] })).docs.map((d) => d.id)).toContain(doc.id);
+    expect((await search(`dăng nhâp ${tag}`, { scope: [spaceId] })).docs.map((d) => d.id)).toContain(doc.id);
+    await deleteDocument(doc.id, userId);
+  });
+
   it("treats LIKE wildcards in the query literally", async () => {
     const r = await search("%%__%%", { scope: "all" });
     expect(r.docs).toHaveLength(0);

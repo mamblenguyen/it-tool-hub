@@ -1,6 +1,8 @@
 /**
- * Thư viện bài đã xuất bản: file tĩnh trong public/listen-fill-data (tải theo nhu cầu, có cache).
- * manifest.json chỉ chứa thông tin rút gọn; nội dung từng bài nằm trong lessons/<ngôn ngữ>.json.
+ * Thư viện bài đã xuất bản, gồm 2 nguồn (tải theo nhu cầu, có cache):
+ *  - bài mẫu đi kèm hệ thống: file tĩnh public/listen-fill-data (manifest.json + lessons/<ngôn ngữ>.json);
+ *  - bài biên tập viên xuất bản từ Content Studio: database, qua /api/listen-fill/lessons (file = "db").
+ * Bài trong database cùng id với bài mẫu được ưu tiên (biên tập viên có thể sửa bài mẫu rồi xuất bản).
  */
 import { DATA_BASE, type Lesson, type LessonFile, type LessonSummary, type Manifest } from "../types/lesson";
 import { validateLesson } from "./validation";
@@ -8,13 +10,35 @@ import { validateLesson } from "./validation";
 let manifestPromise: Promise<Manifest> | null = null;
 const filePromises = new Map<string, Promise<Lesson[]>>();
 
+const DB_FILE = "db";
+const DB_API = "/api/listen-fill/lessons";
+
+/** Xoá cache sau khi xuất bản / gỡ bài, để lần tải sau lấy dữ liệu mới. */
+export function invalidateCatalog() {
+  manifestPromise = null;
+  filePromises.clear();
+}
+
+async function fetchStaticManifest(): Promise<Manifest> {
+  const response = await fetch(`${DATA_BASE}/manifest.json`, { cache: "no-cache" });
+  if (response.status === 404) return { schemaVersion: 1, generatedAt: "", lessons: [] };
+  if (!response.ok) throw new Error(`Không tải được danh sách bài học (HTTP ${response.status}).`);
+  const manifest = (await response.json()) as Manifest;
+  return { ...manifest, lessons: Array.isArray(manifest.lessons) ? manifest.lessons : [] };
+}
+
+async function fetchDbSummaries(): Promise<LessonSummary[]> {
+  const response = await fetch(DB_API, { cache: "no-store" });
+  if (!response.ok) throw new Error(`Không tải được bài đã xuất bản (HTTP ${response.status}).`);
+  const data = (await response.json()) as { lessons?: LessonSummary[] };
+  return Array.isArray(data.lessons) ? data.lessons : [];
+}
+
 export function fetchManifest(): Promise<Manifest> {
-  manifestPromise ??= fetch(`${DATA_BASE}/manifest.json`, { cache: "no-cache" })
-    .then(async (response) => {
-      if (response.status === 404) return { schemaVersion: 1, generatedAt: "", lessons: [] } satisfies Manifest;
-      if (!response.ok) throw new Error(`Không tải được danh sách bài học (HTTP ${response.status}).`);
-      const manifest = (await response.json()) as Manifest;
-      return { ...manifest, lessons: Array.isArray(manifest.lessons) ? manifest.lessons : [] };
+  manifestPromise ??= Promise.all([fetchStaticManifest(), fetchDbSummaries()])
+    .then(([manifest, dbLessons]) => {
+      const fromDb = new Set(dbLessons.map((l) => l.id));
+      return { ...manifest, lessons: [...dbLessons, ...manifest.lessons.filter((l) => !fromDb.has(l.id))] };
     })
     .catch((error: unknown) => {
       manifestPromise = null;
@@ -27,10 +51,10 @@ function fetchLessonFile(file: string): Promise<Lesson[]> {
   if (!filePromises.has(file)) {
     filePromises.set(
       file,
-      fetch(`${DATA_BASE}/${file}`, { cache: "no-cache" })
+      fetch(file === DB_FILE ? `${DB_API}?full=1` : `${DATA_BASE}/${file}`, { cache: "no-cache" })
         .then(async (response) => {
-          if (!response.ok) throw new Error(`Không tải được ${file} (HTTP ${response.status}).`);
-          const data = (await response.json()) as LessonFile;
+          if (!response.ok) throw new Error(`Không tải được ${file === DB_FILE ? "bài đã xuất bản" : file} (HTTP ${response.status}).`);
+          const data = (await response.json()) as Pick<LessonFile, "lessons">;
           // Chỉ nhận bài hợp lệ: file hỏng một bài không làm hỏng cả thư viện.
           return (data.lessons ?? []).flatMap((raw) => {
             const result = validateLesson(raw);
@@ -50,15 +74,30 @@ export async function fetchPublishedLesson(id: string): Promise<Lesson | null> {
   const manifest = await fetchManifest();
   const summary = manifest.lessons.find((l) => l.id === id);
   if (!summary) return null;
+  if (summary.file === DB_FILE) {
+    const response = await fetch(`${DB_API}/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Không tải được bài (HTTP ${response.status}).`);
+    const result = validateLesson(((await response.json()) as { lesson?: unknown }).lesson);
+    return result.ok ? result.lesson : null;
+  }
   const lessons = await fetchLessonFile(summary.file);
   return lessons.find((l) => l.id === id) ?? null;
 }
 
-/** Tải mọi bài đã xuất bản (Content Studio cần để xuất trọn thư viện). */
+/** Tải mọi bài đã xuất bản (Content Studio cần để sửa / xuất trọn thư viện). Bài trong database được ưu tiên. */
 export async function fetchAllPublished(): Promise<Lesson[]> {
   const manifest = await fetchManifest();
   const files = [...new Set(manifest.lessons.map((l) => l.file))];
-  return (await Promise.all(files.map(fetchLessonFile))).flat();
+  const byFile = await Promise.all(files.map(async (file) => ({ file, lessons: await fetchLessonFile(file) })));
+  const wanted = new Map(manifest.lessons.map((l) => [l.id, l.file]));
+  return byFile.flatMap(({ file, lessons }) => lessons.filter((l) => wanted.get(l.id) === file));
+}
+
+/** Id các bài đang lưu trong database (xuất bản từ Content Studio), tức là gỡ được khỏi website. */
+export async function publishedInDatabase(): Promise<Set<string>> {
+  const manifest = await fetchManifest();
+  return new Set(manifest.lessons.filter((l) => l.file === DB_FILE).map((l) => l.id));
 }
 
 export function summaryOf(lesson: Lesson, file: string): LessonSummary {

@@ -1,44 +1,73 @@
 import { db } from "@/core/db";
 import { requireSuperAdminPage } from "@/core/auth/session";
-import { TOOL_CATEGORY_LABEL, TOOLS } from "@/core/tools/registry";
+import { TOOL_CATEGORY_LABEL, TOOLS, type ToolSettingField } from "@/core/tools/registry";
+import { defaultValue, effectiveMax, parseSetting, resolveSetting, type SettingValue } from "@/core/tools/settings-spec";
 import { saveToolSettings } from "@/core/actions/admin";
 import { ActionForm } from "@/components/ui/action-form";
-import { Input, Label } from "@/components/ui/form";
+import { Input, Label, Select } from "@/components/ui/form";
 
 export const metadata = { title: "Cài đặt theo tool" };
+
+function display(field: ToolSettingField, value: SettingValue) {
+  if (field.kind === "bool") return value ? "Bật" : "Tắt";
+  if (field.kind === "enum") return field.options?.find((o) => o.value === value)?.label ?? String(value);
+  if (field.kind === "text") return value === "" ? "(trống)" : String(value);
+  return String(value);
+}
+
+function Field({ tool, field, stored }: { tool: string; field: ToolSettingField; stored: string }) {
+  const id = `setting:${tool}:${field.key}`;
+  const name = `setting:${field.key}`;
+  const envRaw = process.env[field.key];
+  const effective = resolveSetting(field, { db: stored, env: envRaw });
+  const fromDb = stored !== "" && "value" in parseSetting(field, stored);
+  const source = fromDb ? "đã lưu ở đây" : envRaw?.trim() ? "biến môi trường" : "mặc định";
+  const max = effectiveMax(field);
+  const fallback = display(field, defaultValue(field));
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{field.label}</Label>
+      {field.kind === "bool" || field.kind === "enum" ? (
+        <Select id={id} name={name} defaultValue={stored}>
+          <option value="">Mặc định ({fallback})</option>
+          {(field.kind === "bool" ? [{ value: "true", label: "Bật" }, { value: "false", label: "Tắt" }] : field.options ?? []).map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </Select>
+      ) : field.kind === "int" ? (
+        <Input id={id} name={name} type="number" inputMode="numeric" min={field.min} max={max} step={1} defaultValue={stored} placeholder={`Mặc định: ${fallback}`} />
+      ) : (
+        <Input id={id} name={name} type="text" defaultValue={stored} placeholder={field.placeholder ?? `Mặc định: ${fallback}`} />
+      )}
+      <p className="text-xs text-muted-foreground">
+        {field.description ? `${field.description} ` : ""}
+        {field.kind === "int" && `Khoảng ${field.min ?? "…"}–${max ?? "…"}. `}
+        Đang dùng: <b className="text-foreground">{display(field, effective)}</b> ({source}).
+      </p>
+    </div>
+  );
+}
 
 export default async function ToolSettingsPage() {
   await requireSuperAdminPage("/admin/tool-settings");
 
-  const groups = await Promise.all(
-    (Object.keys(TOOL_CATEGORY_LABEL) as Array<keyof typeof TOOL_CATEGORY_LABEL>).map(async (category) => {
-      const toolList = TOOLS.filter((tool) => tool.category === category && tool.settings && tool.settings.length > 0);
-      const tools = await Promise.all(
-        toolList.map(async (toolDef) => {
-          const rows = await db.toolSetting.findMany({
-            where: { tool: toolDef.key },
-            orderBy: { key: "asc" },
-          });
-          return {
-            key: toolDef.key,
-            name: toolDef.name,
-            description: toolDef.description,
-            icon: toolDef.icon,
-            settings: toolDef.settings ?? [],
-            values: Object.fromEntries(rows.map((row) => [row.key, row.value ?? ""])),
-          };
-        }),
-      );
-      return { category, label: TOOL_CATEGORY_LABEL[category], tools };
-    }),
-  );
+  const rows = await db.toolSetting.findMany({ select: { tool: true, key: true, value: true } });
+  const stored = (tool: string, key: string) => rows.find((r) => r.tool === tool && r.key === key)?.value ?? "";
+
+  const groups = (Object.keys(TOOL_CATEGORY_LABEL) as Array<keyof typeof TOOL_CATEGORY_LABEL>).map((category) => ({
+    category,
+    label: TOOL_CATEGORY_LABEL[category],
+    tools: TOOLS.filter((tool) => tool.category === category && tool.settings.length > 0),
+  }));
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold">Cài đặt theo tool</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Chỉ Super Admin mới có quyền nhập và sửa thông tin cấu hình của từng công cụ. Các giá trị nhạy cảm được lưu an toàn trong database của Hub.
+          Chỉ Super Admin sửa được. Thay đổi có hiệu lực ngay ở lần mở tool tiếp theo, không cần deploy lại. Để trống / chọn &quot;Mặc định&quot; để dùng giá trị
+          của biến môi trường cùng tên (nếu có) hoặc mặc định của hệ thống.
         </p>
       </div>
 
@@ -63,22 +92,9 @@ export default async function ToolSettingsPage() {
                   <ActionForm action={saveToolSettings} submitLabel="Lưu cài đặt" className="space-y-4">
                     <input type="hidden" name="tool" value={tool.key} />
                     <div className="grid gap-4 md:grid-cols-2">
-                      {tool.settings.map((field) => {
-                        const value = tool.values[field.key] ?? "";
-                        return (
-                          <div key={field.key} className="space-y-2">
-                            <Label htmlFor={`setting:${tool.key}:${field.key}`}>{field.label}</Label>
-                            {field.type === "url" ? (
-                              <Input id={`setting:${tool.key}:${field.key}`} name={`setting:${field.key}`} type="url" defaultValue={value} placeholder={field.placeholder} />
-                            ) : field.type === "password" ? (
-                              <Input id={`setting:${tool.key}:${field.key}`} name={`setting:${field.key}`} type="password" defaultValue={value} placeholder={field.placeholder} autoComplete="off" />
-                            ) : (
-                              <Input id={`setting:${tool.key}:${field.key}`} name={`setting:${field.key}`} type="text" defaultValue={value} placeholder={field.placeholder} />
-                            )}
-                            {field.description && <p className="text-xs text-muted-foreground">{field.description}</p>}
-                          </div>
-                        );
-                      })}
+                      {tool.settings.map((field) => (
+                        <Field key={field.key} tool={tool.key} field={field} stored={stored(tool.key, field.key)} />
+                      ))}
                     </div>
                   </ActionForm>
                 </div>

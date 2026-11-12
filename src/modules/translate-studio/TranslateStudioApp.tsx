@@ -1,18 +1,19 @@
 "use client";
 
 // 365 Translate Studio — 100% free: every feature runs in the user's browser.
-// - OCR: Tesseract.js (+ pdf.js for PDF)              - Live speech: Web Speech API (Chrome / Edge)
+// - OCR: Tesseract.js (+ pdf.js for PDF), photos straight from the camera  - Live speech: Web Speech API (Chrome / Edge)
 // - Audio file → text: Whisper / PhoWhisper (Transformers.js worker, shared with the Voice tool)
 // - Translation: Google / MyMemory free endpoints called from the browser, fallback Opus-MT offline
 // - Text to speech: Piper (offline, good Vietnamese) or the browser's own voices
 // No Vercel function, no API key, no paid provider.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Download, Languages, Loader2, Mic, MicOff, Pause, Play, RotateCcw, Square, UploadCloud, Volume2, Wand2 } from "lucide-react";
+import { Camera, Check, Copy, Download, Languages, Loader2, Mic, MicOff, Pause, Play, RotateCcw, Square, UploadCloud, Volume2, Wand2 } from "lucide-react";
 import { decodeToMono16k, formatClock, mergeWav, splitForSpeech } from "@/modules/voice/audio";
 import { synthesize } from "@/modules/voice/piper";
 import { STT_MODELS } from "@/modules/voice/stt-models";
 import type { SttRequest, SttResponse } from "@/modules/voice/stt.worker";
+import { CameraCapture } from "./CameraCapture";
 import { ENGINE_LABEL, ENGINES, translateText, type EngineId, type OfflineTranslator, type Progress } from "./engines";
 import { useStoredValue } from "./store";
 import { countWords, detectLanguage, type LanguageCode } from "./text";
@@ -49,7 +50,7 @@ const languageOptions = [
 
 const tabList: { key: TabKey; label: string }[] = [
   { key: "translate", label: "Dịch văn bản" },
-  { key: "ocr", label: "Quét chữ OCR" },
+  { key: "ocr", label: "Chụp / quét chữ" },
   { key: "speech", label: "Giọng nói trực tiếp" },
   { key: "audio", label: "File âm thanh" },
   { key: "tts", label: "Văn bản thành giọng nói" },
@@ -145,7 +146,12 @@ export function TranslateStudioApp() {
   const [autoTranslate, setAutoTranslate] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const [ocrFile, setOcrFile] = useState<File | null>(null);
+  const [ocrFile, setOcrFile] = useState<{ name: string; size: number } | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  /** Ảnh vừa chụp (xem lại bên cạnh chữ nhận dạng được) */
+  const [ocrImage, setOcrImage] = useState<string | null>(null);
+  /** Đọc chữ xong thì dịch ngay (chụp → dịch một bước) */
+  const [translateAfterOcr, setTranslateAfterOcr] = useState(true);
   const [ocrText, setOcrText] = useState("");
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrStatus, setOcrStatus] = useState<Status>("idle");
@@ -223,8 +229,8 @@ export function TranslateStudioApp() {
   );
 
   // ---------- Translation ----------
-  const handleTranslate = async () => {
-    const text = inputText.trim();
+  const handleTranslate = async (override?: string) => {
+    const text = (override ?? inputText).trim();
     if (!text) {
       setTranslateStatus("error");
       setTranslateMessage("Văn bản đầu vào không được để trống.");
@@ -317,6 +323,7 @@ export function TranslateStudioApp() {
   const handleOcrFile = async (file: File | null) => {
     if (!file) return;
     setOcrFile(file);
+    setOcrImage(null);
     setOcrStatus("processing");
     setOcrProgress(0);
     setOcrError("");
@@ -363,19 +370,50 @@ export function TranslateStudioApp() {
         text = result.data.text;
       }
 
-      const normalized = text.trim();
-      if (!normalized) {
-        setOcrStatus("error");
-        setOcrError("OCR không tìm thấy văn bản trong file đã chọn.");
-        return;
-      }
-      setOcrText(normalized);
-      setOcrStatus("done");
-      setOcrProgress(100);
-      persistHistory({ kind: "ocr", title: "OCR", source: file.name, result: normalized });
+      finishOcr(text, file.name);
     } catch (error) {
       setOcrStatus("error");
       setOcrError(error instanceof Error ? error.message : "OCR thất bại do lỗi không xác định.");
+    }
+  };
+
+  /** Chữ đọc được (từ file hoặc ảnh chụp): hiển thị, lưu lịch sử và dịch ngay nếu bật "Đọc xong dịch luôn". */
+  const finishOcr = (text: string, source: string) => {
+    const normalized = text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (!normalized) {
+      setOcrStatus("error");
+      setOcrError("Không đọc được chữ nào. Hãy chụp gần hơn, đủ sáng, chữ nằm ngang và rõ nét.");
+      return;
+    }
+    setOcrText(normalized);
+    setOcrStatus("done");
+    setOcrProgress(100);
+    persistHistory({ kind: "ocr", title: "OCR", source, result: normalized });
+    if (translateAfterOcr) {
+      setInputText(normalized);
+      setActiveTab("translate");
+      void handleTranslate(normalized);
+    }
+  };
+
+  /** Ảnh chụp từ camera → OCR (Tesseract, tiếng Anh + tiếng Việt) → (dịch). */
+  const handleCapture = async (image: HTMLCanvasElement) => {
+    setOcrImage(image.toDataURL("image/jpeg", 0.85));
+    setOcrFile(null);
+    setOcrStatus("processing");
+    setOcrProgress(0);
+    setOcrError("");
+    try {
+      const { default: Tesseract } = await import("tesseract.js");
+      const result = await Tesseract.recognize(image, "eng+vie", {
+        logger: ({ progress }) => {
+          if (Number.isFinite(progress)) setOcrProgress(Math.min(100, Math.round(progress * 100)));
+        },
+      });
+      finishOcr(result.data.text, `Ảnh chụp ${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`);
+    } catch (error) {
+      setOcrStatus("error");
+      setOcrError(error instanceof Error ? error.message : "Không đọc được chữ trong ảnh.");
     }
   };
 
@@ -666,15 +704,40 @@ export function TranslateStudioApp() {
           {activeTab === "ocr" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Quét chữ từ hình ảnh / PDF</h2>
+                <h2 className="text-lg font-semibold">Chụp ảnh hoặc quét chữ từ file</h2>
                 <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Tesseract · offline</span>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setCameraOpen((open) => !open)} className={cameraOpen ? ghostButton : primaryButton}>
+                  <Camera className="size-4" /> {cameraOpen ? "Ẩn camera" : "Chụp ảnh để dịch"}
+                </button>
+                <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                  <input type="checkbox" checked={translateAfterOcr} onChange={(event) => setTranslateAfterOcr(event.target.checked)} />
+                  Đọc xong dịch luôn
+                </label>
+              </div>
+
+              {cameraOpen && <CameraCapture busy={ocrStatus === "processing"} onCapture={(image) => void handleCapture(image)} onClose={() => setCameraOpen(false)} />}
+
               <label className={dropZone}>
                 <UploadCloud className="size-8" />
-                <span>Tải lên JPG, PNG, WEBP hoặc PDF (tối đa 15 trang)</span>
+                <span>Hoặc tải lên JPG, PNG, WEBP hoặc PDF (tối đa 15 trang)</span>
                 <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" className="hidden" onChange={(event) => { void handleOcrFile(event.target.files?.[0] ?? null); event.target.value = ""; }} />
               </label>
+
+              {ocrImage && (
+                <div className="rounded-xl border bg-muted/20 p-3 text-sm">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- ảnh chụp tạm (data URL), không cần tối ưu */}
+                  <img src={ocrImage} alt="Ảnh vừa chụp" className="max-h-56 w-full rounded-lg object-contain" />
+                  {ocrStatus === "processing" && (
+                    <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2"><Loader2 className="size-3 animate-spin" /> Đang đọc chữ trong ảnh... (lần đầu tải bộ nhận dạng ~10MB)</div>
+                      <div className="h-2 rounded bg-muted"><div className="h-full rounded bg-teal-500" style={{ width: `${ocrProgress}%` }} /></div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {ocrFile && (
                 <div className="rounded-xl border bg-muted/20 p-3 text-sm">

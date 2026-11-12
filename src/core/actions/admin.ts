@@ -9,6 +9,7 @@ import { AppError, type ActionResult } from "@/core/errors";
 import { audit } from "@/core/audit";
 import { TOOLS, getTool, getToolSettings, isValidToolRole, type ToolKey } from "@/core/tools/registry";
 import { setToolSetting } from "@/core/tool-settings";
+import { parseSetting } from "@/core/tools/settings-spec";
 import { parseInput, userCreateSchema, userUpdateSchema } from "@/core/validation";
 import { run, str } from "./_util";
 
@@ -137,15 +138,16 @@ export async function saveToolSettings(fd: FormData): Promise<ActionResult<void>
 
     const fields = getToolSettings(tool);
     const toolKey = tool as ToolKey;
-    for (const field of fields) {
+    // Validate everything first, so one wrong field never leaves the tool half-saved.
+    const values = fields.map((field) => {
       const raw = fd.get(`setting:${field.key}`);
       const value = typeof raw === "string" ? raw.trim() : "";
-      if (!value) {
-        await db.toolSetting.deleteMany({ where: { tool: toolKey, key: field.key } });
-        continue;
-      }
-      await setToolSetting(toolKey, field.key, value, Boolean(field.secret));
-    }
+      if (!value || value === field.default) return { field, value: "" }; // empty / default = use the default
+      const parsed = parseSetting(field, value);
+      if ("error" in parsed) throw new AppError("VALIDATION", parsed.error);
+      return { field, value: String(parsed.value) };
+    });
+    for (const { field, value } of values) await setToolSetting(toolKey, field.key, value);
 
     await audit(me.id, "tool.settings.save", "ToolSetting", tool, { tool, keys: fields.map((field) => field.key) });
     refresh();

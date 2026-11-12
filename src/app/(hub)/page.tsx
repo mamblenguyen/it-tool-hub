@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Command, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { requirePageUser } from "@/core/auth/session";
 import { TOOLS, TOOL_CATEGORY_LABEL, getTool, roleLabel } from "@/core/tools/registry";
+import { configString, getToolConfig } from "@/core/tool-settings";
 import { ADMIN_NAV, TOOL_NAV } from "@/components/shell/nav";
 import { Badge } from "@/components/ui/form";
 import { cn } from "@/core/utils";
@@ -16,11 +17,11 @@ const greeting = () => {
 };
 
 /** Thẻ công cụ / trò chơi trên trang chủ. Link con theo vai trò (vd. Content Studio) chỉ hiện với người có quyền. */
-function ToolCard({ tool, role }: { tool: (typeof TOOLS)[number]; role: string }) {
+function ToolCard({ tool, role, href = tool.href }: { tool: (typeof TOOLS)[number]; role: string; href?: string }) {
   const links = TOOL_NAV[tool.key].filter((l) => !l.roles || l.roles.includes(role)).slice(0, 4);
   return (
     <li className="group flex flex-col rounded-xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={tool.href} className="flex flex-1 flex-col p-5">
+      <Link href={href} className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-3">
           <span className={cn("grid size-11 place-items-center rounded-xl", tool.accent)}>
             <tool.icon className="size-5" />
@@ -49,6 +50,9 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
   const { denied } = await searchParams;
   const deniedName = denied === "admin" ? "Quản trị Hub" : denied ? getTool(denied)?.name : undefined;
   const available = TOOLS.filter((t) => user.tools[t.key]);
+  // Trang mở ra khi bấm thẻ Công việc (cài đặt TASKS_DEFAULT_VIEW); mục "Tổng quan" trong menu vẫn là /tasks.
+  const tasksView = user.tools.tasks ? configString(await getToolConfig("tasks"), "TASKS_DEFAULT_VIEW") : "overview";
+  const hrefs: Partial<Record<string, string>> = { tasks: tasksView === "overview" ? "/tasks" : `/tasks/${tasksView}` };
   const locked = TOOLS.filter((t) => !user.tools[t.key]);
   const availableTools = available.filter((t) => t.category !== "game");
   const availableGames = available.filter((t) => t.category === "game");
@@ -78,7 +82,7 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
       <h2 className="mt-10 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{TOOL_CATEGORY_LABEL.tool} của bạn</h2>
       <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {availableTools.map((t) => (
-          <ToolCard key={t.key} tool={t} role={user.tools[t.key] ?? ""} />
+          <ToolCard key={t.key} tool={t} role={user.tools[t.key] ?? ""} href={hrefs[t.key]} />
         ))}
         {user.systemRole === "SUPER_ADMIN" && (
           <li className="group flex flex-col rounded-xl border border-dashed bg-card transition hover:-translate-y-0.5 hover:shadow-md">
@@ -108,7 +112,7 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
           <h2 className="mt-10 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{TOOL_CATEGORY_LABEL.game} · vừa chơi vừa học</h2>
           <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {availableGames.map((t) => (
-              <ToolCard key={t.key} tool={t} role={user.tools[t.key] ?? ""} />
+              <ToolCard key={t.key} tool={t} role={user.tools[t.key] ?? ""} href={hrefs[t.key]} />
             ))}
           </ul>
         </>

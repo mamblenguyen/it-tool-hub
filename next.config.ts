@@ -4,8 +4,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // microphone=(self): the Voice tool records from the mic on this site only
-  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+  // microphone=(self): the Voice tool records from the mic; camera=(self): 365 Translate Studio photographs text to
+  // translate. Both only for this site (never for embedded third-party frames).
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
 ];
 
 const nextConfig: NextConfig = {

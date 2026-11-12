@@ -23,7 +23,7 @@ const MAX_MB = 200;
 /** Cho bảng Đọc văn bản gửi âm thanh vừa tạo sang để nhận dạng và đối chiếu với văn bản gốc */
 export type SttHandle = { check(audio: Blob, originalText: string): void };
 
-export function SttPanel({ ref }: { ref?: React.Ref<SttHandle> }) {
+export function SttPanel({ ref, defaultLanguage }: { ref?: React.Ref<SttHandle>; defaultLanguage?: string }) {
   const worker = useRef<Worker | null>(null);
   const pending = useRef(new Map<number, (r: SttResponse) => void>());
   const seq = useRef(0);
@@ -31,7 +31,7 @@ export function SttPanel({ ref }: { ref?: React.Ref<SttHandle> }) {
   /** Văn bản gốc để đối chiếu (đo độ chính xác) */
   const [reference, setReference] = useState("");
   const [compareOpen, setCompareOpen] = useState(false);
-  const [language, setLanguage] = useState(LANGUAGES[0].id);
+  const [language, setLanguage] = useState(LANGUAGES.find((l) => l.id === defaultLanguage)?.id ?? LANGUAGES[0].id);
   const [device, setDevice] = useState<"webgpu" | "wasm" | null>(null);
   const [loadingModel, setLoadingModel] = useState(false);
   const [download, setDownload] = useState<Record<string, { loaded: number; total: number }>>({});

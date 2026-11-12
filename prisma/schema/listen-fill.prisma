@@ -1,0 +1,31 @@
+// Trò chơi: Nghe & điền từ — bài nghe biên tập viên xuất bản từ Content Studio (/listen-fill/studio).
+// Bài mẫu đi kèm hệ thống vẫn là file tĩnh trong public/listen-fill-data; bài trong database cùng id được ưu tiên.
+
+/// Một bài nghe đã xuất bản. `data` là toàn bộ bài (src/modules/listen-fill/types/lesson.ts), đã qua validateLesson.
+model ListenLesson {
+  /// id do biên tập viên đặt (vd. "hotel-002"), dùng trong URL /listen-fill/play/<id>
+  id            String       @id
+  language      String
+  title         String
+  data          Json
+  audioId       String?
+  audio         ListenAudio? @relation(fields: [audioId], references: [id], onDelete: SetNull)
+  publishedById String?
+  publishedBy   User?        @relation("ListenLessonPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([language])
+}
+
+/// File audio (MP3 / M4A / OGG / WAV) của bài nghe, phục vụ qua /api/listen-fill/audio/<id> (hỗ trợ tua - HTTP Range).
+model ListenAudio {
+  id           String         @id @default(cuid())
+  mime         String
+  size         Int
+  data         Bytes
+  uploadedById String?
+  uploadedBy   User?          @relation("ListenAudioUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime       @default(now())
+  lessons      ListenLesson[]
+}

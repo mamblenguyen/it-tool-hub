@@ -17,9 +17,11 @@ type Props = {
   onClose: () => void;
   onPreview: (lesson: Lesson) => void;
   onAudioStored: () => void;
+  /** Dung lượng MP3 tối đa (cài đặt LISTEN_FILL_MAX_AUDIO_MB) */
+  maxAudioMb?: number;
 };
 
-export function LessonEditor({ initial, isNew, takenIds, onSave, onClose, onPreview, onAudioStored }: Props) {
+export function LessonEditor({ initial, isNew, takenIds, onSave, onClose, onPreview, onAudioStored, maxAudioMb = 4 }: Props) {
   const [lesson, setLesson] = useState<Lesson>(initial);
   const [dirty, setDirty] = useState(isNew);
   const [saving, setSaving] = useState(false);
@@ -248,7 +250,7 @@ export function LessonEditor({ initial, isNew, takenIds, onSave, onClose, onPrev
       <section className={section}>
         <h3 className="font-semibold">Âm thanh</h3>
         <div className="mt-3">
-          <AudioField lesson={lesson} onChange={(audio) => set({ audio })} onAudioStored={onAudioStored} />
+          <AudioField lesson={lesson} onChange={(audio) => set({ audio })} onAudioStored={onAudioStored} maxAudioMb={maxAudioMb} />
         </div>
       </section>
 

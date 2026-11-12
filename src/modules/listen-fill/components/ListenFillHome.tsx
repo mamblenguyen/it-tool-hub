@@ -43,10 +43,10 @@ function LessonCard({ lesson, best }: { lesson: LessonSummary; best?: { bestAccu
   );
 }
 
-export function ListenFillHome() {
+export function ListenFillHome({ defaultLanguage = "" }: { defaultLanguage?: string }) {
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<Filters>({ ...EMPTY_FILTERS, language: defaultLanguage });
   const progress = parseProgress(useSyncExternalStore(subscribeProgress, readProgressSnapshot, () => ""));
 
   useEffect(() => {

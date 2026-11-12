@@ -9,13 +9,26 @@ import { AudioLines, BarChart3, BookOpen, FileText, GitCompareArrows, Headphones
  */
 export type ToolRole = { value: string; label: string; description: string };
 
+export type ToolSettingOption = { value: string; label: string };
+
+/**
+ * Một cài đặt của tool (Super Admin sửa ở /admin/tool-settings).
+ * Giá trị dùng theo thứ tự: database → biến môi trường cùng tên → `default`. Giá trị sai kiểu / ngoài khoảng bị bỏ qua.
+ * Đọc ở server bằng getToolConfig() (src/core/tool-settings.ts) rồi truyền xuống giao diện của tool.
+ */
 export type ToolSettingField = {
   key: string;
   label: string;
   description?: string;
+  /** text: chuỗi tự do · int: số nguyên trong [min, max] · bool: bật/tắt · enum: một trong `options` */
+  kind: "text" | "int" | "bool" | "enum";
+  default: string;
+  min?: number;
+  max?: number;
+  /** Giới hạn trên khi chạy trên Vercel (request tối đa ~4.5MB), thay cho `max` */
+  vercelMax?: number;
+  options?: readonly ToolSettingOption[];
   placeholder?: string;
-  secret?: boolean;
-  type?: "text" | "password" | "url";
 };
 
 export type ToolDefinition = {
@@ -52,9 +65,9 @@ export const TOOLS = [
       { value: "REVIEWER", label: "Người duyệt", description: "Đọc và duyệt/yêu cầu sửa tài liệu" },
     ],
     settings: [
-      { key: "TRYIT_ALLOWED_HOSTS", label: "Try-it allowed hosts", description: "Danh sách host được phép gọi thử API; để trống ở production", placeholder: "api.internal.local,localhost", type: "text" },
-      { key: "OPENAPI_MAX_MB", label: "Dung lượng import tối đa (MB)", description: "Giới hạn file OpenAPI upload", placeholder: "20", type: "text" },
-      { key: "OPENAPI_MAX_ENDPOINTS", label: "Số endpoint tối đa", description: "Giới hạn số endpoint import mỗi file", placeholder: "5000", type: "text" },
+      { key: "TRYIT_ALLOWED_HOSTS", kind: "text", default: "", label: "Host nội bộ được phép gọi thử (Try it)", description: "Mặc định Try it chặn mọi địa chỉ IP nội bộ. Liệt kê host (cách nhau bởi dấu phẩy) được ngoại lệ; để trống ở production.", placeholder: "api.internal.local,localhost" },
+      { key: "OPENAPI_MAX_MB", kind: "int", default: "20", min: 1, max: 100, label: "Dung lượng file OpenAPI tối đa (MB)", description: "Tính sau khi giải nén. File được nén trên trình duyệt trước khi gửi nên vẫn vượt được giới hạn 4.5MB của Vercel." },
+      { key: "OPENAPI_MAX_ENDPOINTS", kind: "int", default: "5000", min: 100, max: 20000, label: "Số endpoint tối đa mỗi file", description: "Import bị từ chối nếu file có nhiều endpoint hơn." },
     ],
   },
   {
@@ -71,8 +84,8 @@ export const TOOLS = [
       { value: "MEMBER", label: "Thành viên", description: "Tạo việc; sửa việc mình tạo hoặc đã được duyệt tham gia" },
     ],
     settings: [
-      { key: "TASKS_DEFAULT_VIEW", label: "Giao diện mặc định", description: "board | list | calendar", placeholder: "board", type: "text" },
-      { key: "TASKS_MAX_PROJECTS_PER_USER", label: "Giới hạn dự án / user", description: "Số dự án tối đa mà mỗi người dùng có thể sở hữu", placeholder: "10", type: "text" },
+      { key: "TASKS_DEFAULT_VIEW", kind: "enum", default: "overview", label: "Trang mở ra khi vào Công việc", options: [{ value: "overview", label: "Tổng quan" }, { value: "board", label: "Bảng công việc" }, { value: "calendar", label: "Lịch" }, { value: "projects", label: "Dự án" }] },
+      { key: "TASKS_MAX_PROJECTS_PER_USER", kind: "int", default: "0", min: 0, max: 1000, label: "Số dự án tối đa mỗi người được tạo", description: "0 = không giới hạn. Super Admin và vai trò Quản trị của Công việc không bị giới hạn." },
     ],
   },
   {
@@ -85,10 +98,7 @@ export const TOOLS = [
     accent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
     roles: [{ value: "USER", label: "Người dùng", description: "Dùng đầy đủ chức năng đọc và nhận dạng giọng nói" }],
     settings: [
-      { key: "VOICE_PROVIDER", label: "Provider giọng nói", description: "Ví dụ: openai", placeholder: "openai", type: "text" },
-      { key: "VOICE_API_KEY", label: "API key giọng nói", description: "Key dành cho provider giọng nói", placeholder: "sk-...", type: "password", secret: true },
-      { key: "VOICE_API_URL", label: "API URL giọng nói", description: "Base URL provider tương thích OpenAI", placeholder: "https://api.openai.com/v1", type: "url" },
-      { key: "VOICE_DEFAULT_LANGUAGE", label: "Ngôn ngữ mặc định", description: "vi-VN / en-US", placeholder: "vi-VN", type: "text" },
+      { key: "VOICE_DEFAULT_LANGUAGE", kind: "enum", default: "vi-VN", label: "Ngôn ngữ nhận dạng mặc định", description: "Ngôn ngữ được chọn sẵn khi mở Nhận dạng giọng nói.", options: [{ value: "vi-VN", label: "Tiếng Việt" }, { value: "en-US", label: "Tiếng Anh" }] },
     ],
   },
   {
@@ -101,8 +111,8 @@ export const TOOLS = [
     accent: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300",
     roles: [{ value: "USER", label: "Người dùng", description: "Chạy phân tích nguồn, kiểm tra framework, API và sơ đồ dữ liệu" }],
     settings: [
-      { key: "PROJECT_ANALYZER_MAX_UPLOAD_MB", label: "Dung lượng upload tối đa", description: "Giới hạn file ZIP hoặc source archive", placeholder: "50", type: "text" },
-      { key: "PROJECT_ANALYZER_ALLOW_GIT_URL", label: "Cho phép Git URL", description: "true / false", placeholder: "true", type: "text" },
+      { key: "PROJECT_ANALYZER_MAX_UPLOAD_MB", kind: "int", default: "4", min: 1, max: 30, vercelMax: 4, label: "Dung lượng ZIP tối đa (MB)", description: "Trên Vercel tối đa 4MB (Vercel từ chối request lớn hơn ~4.5MB). Trên VPS tối đa 30MB." },
+      { key: "PROJECT_ANALYZER_ALLOW_GIT_URL", kind: "bool", default: "true", label: "Cho phân tích từ GitHub URL", description: "Tắt để chỉ cho upload ZIP." },
     ],
   },
   {
@@ -115,8 +125,8 @@ export const TOOLS = [
     accent: "bg-pink-500/10 text-pink-600 dark:text-pink-300",
     roles: [{ value: "USER", label: "Người dùng", description: "Xử lý hàng loạt hình ảnh: chuyển đổi, resize, nén và chỉnh sửa cơ bản" }],
     settings: [
-      { key: "IMAGE_STUDIO_MAX_FILE_MB", label: "Dung lượng file tối đa", description: "Giới hạn ảnh upload 1 file", placeholder: "20", type: "text" },
-      { key: "IMAGE_STUDIO_DEFAULT_FORMAT", label: "Định dạng mặc định", description: "png / jpeg / webp", placeholder: "webp", type: "text" },
+      { key: "IMAGE_STUDIO_MAX_FILE_MB", kind: "int", default: "50", min: 1, max: 200, label: "Dung lượng tối đa mỗi ảnh (MB)", description: "Ảnh xử lý ngay trên trình duyệt; ảnh quá lớn có thể làm chậm máy yếu." },
+      { key: "IMAGE_STUDIO_DEFAULT_FORMAT", kind: "enum", default: "jpeg", label: "Định dạng xuất mặc định", options: [{ value: "jpeg", label: "JPEG" }, { value: "webp", label: "WebP" }, { value: "png", label: "PNG" }] },
     ],
   },
   {
@@ -129,8 +139,8 @@ export const TOOLS = [
     accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
     roles: [{ value: "USER", label: "Người dùng", description: "Tải lên PDF, phân tích chất lượng file, chọn chế độ chuyển đổi và xuất DOCX" }],
     settings: [
-      { key: "PDF_TO_WORD_MAX_FILE_MB", label: "Dung lượng file tối đa", description: "Giới hạn PDF upload", placeholder: "25", type: "text" },
-      { key: "PDF_TO_WORD_ENABLE_OCR", label: "Bật OCR", description: "true / false", placeholder: "true", type: "text" },
+      { key: "PDF_TO_WORD_MAX_FILE_MB", kind: "int", default: "50", min: 1, max: 200, label: "Dung lượng PDF tối đa (MB)", description: "Chuyển đổi chạy trên trình duyệt; file quá lớn có thể làm treo tab ở máy yếu." },
+      { key: "PDF_TO_WORD_ENABLE_OCR", kind: "bool", default: "true", label: "Cho phép OCR", description: "Tắt để ẩn chế độ \"OCR toàn bộ\" và bỏ nhận dạng trang scan (nhanh hơn, nhưng trang scan sẽ thành ảnh)." },
     ],
   },
   {
@@ -143,8 +153,8 @@ export const TOOLS = [
     accent: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
     roles: [{ value: "USER", label: "Người dùng", description: "So sánh tài liệu, duyệt thay đổi, xuất báo cáo" }],
     settings: [
-      { key: "DOC_COMPARE_MAX_FILE_MB", label: "Dung lượng file tối đa", description: "Giới hạn tổng tài liệu upload", placeholder: "20", type: "text" },
-      { key: "DOC_COMPARE_MAX_PAGES", label: "Số trang tối đa / file", description: "Giới hạn cho xử lý so sánh", placeholder: "200", type: "text" },
+      { key: "DOC_COMPARE_MAX_FILE_MB", kind: "int", default: "60", min: 1, max: 200, label: "Dung lượng tối đa mỗi tài liệu (MB)" },
+      { key: "DOC_COMPARE_MAX_PAGES", kind: "int", default: "300", min: 1, max: 2000, label: "Số trang PDF tối đa mỗi tài liệu", description: "Tài liệu dài hơn bị từ chối trước khi đọc (OCR trang scan tốn thời gian)." },
     ],
   },
   {
@@ -169,8 +179,8 @@ export const TOOLS = [
     accent: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300",
     roles: [{ value: "USER", label: "Người chơi", description: "Luyện gõ, lưu kỷ lục và lịch sử của mình" }],
     settings: [
-      { key: "SPEED_TYPING_MAX_HISTORY", label: "Số bản ghi lịch sử tối đa", description: "Số record lưu trên hồ sơ người chơi", placeholder: "100", type: "text" },
-      { key: "SPEED_TYPING_DEFAULT_MODE", label: "Chế độ mặc định", description: "english / vietnamese / code", placeholder: "english", type: "text" },
+      { key: "SPEED_TYPING_MAX_HISTORY", kind: "int", default: "100", min: 10, max: 500, label: "Số lượt chơi lưu trong lịch sử", description: "Lịch sử lưu theo tài khoản người chơi." },
+      { key: "SPEED_TYPING_DEFAULT_MODE", kind: "enum", default: "vietnamese", label: "Ngôn ngữ luyện mặc định", options: [{ value: "vietnamese", label: "Tiếng Việt" }, { value: "english", label: "English" }, { value: "code", label: "Code" }] },
     ],
   },
   {
@@ -186,8 +196,8 @@ export const TOOLS = [
       { value: "PLAYER", label: "Người chơi", description: "Luyện nghe, lưu XP và tiến độ của mình" },
     ],
     settings: [
-      { key: "LISTEN_FILL_MAX_AUDIO_MB", label: "Dung lượng audio tối đa", description: "Giới hạn file MP3 upload", placeholder: "12", type: "text" },
-      { key: "LISTEN_FILL_DEFAULT_LANG", label: "Ngôn ngữ mặc định", description: "en-US / ja-JP / zh-CN", placeholder: "en-US", type: "text" },
+      { key: "LISTEN_FILL_MAX_AUDIO_MB", kind: "int", default: "4", min: 1, max: 30, vercelMax: 4, label: "Dung lượng MP3 tối đa mỗi bài (MB)", description: "Trên Vercel tối đa 4MB (~8 phút MP3 64kbps). Trên VPS tối đa 30MB." },
+      { key: "LISTEN_FILL_DEFAULT_LANG", kind: "enum", default: "", label: "Ngôn ngữ lọc sẵn ở thư viện bài", options: [{ value: "", label: "Tất cả ngôn ngữ" }, { value: "en", label: "English" }, { value: "ja", label: "日本語" }, { value: "zh", label: "中文" }, { value: "ko", label: "한국어" }, { value: "fr", label: "Français" }, { value: "de", label: "Deutsch" }, { value: "es", label: "Español" }, { value: "vi", label: "Tiếng Việt" }] },
     ],
   },
 ] as const satisfies readonly ToolDefinition[];

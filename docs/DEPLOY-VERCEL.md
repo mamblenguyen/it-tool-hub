@@ -115,7 +115,7 @@ Script hỏi email, tên hiển thị và mật khẩu (tối thiểu 12 ký t�
 ## Bước 7. Kiểm tra sau khi deploy
 
 1. Mở địa chỉ site khi chưa đăng nhập: phải chuyển tới `/login`.
-2. Đăng nhập bằng tài khoản ở Bước 6: trang chủ hiện ba công cụ và thẻ **Quản trị Hub**.
+2. Đăng nhập bằng tài khoản ở Bước 6: trang chủ hiện mọi công cụ, trò chơi và thẻ **Quản trị Hub** (Super Admin có quyền ở tất cả).
 3. **Quản trị Hub → Người dùng & phân quyền**: tạo một tài khoản thử, cấp quyền một công cụ. Đăng nhập tài khoản đó (cửa sổ ẩn danh): phải đổi mật khẩu tạm, sau đó chỉ thấy công cụ đã được cấp.
 4. **Tài liệu API** (`/docs/manage`): tạo space, import file mẫu (xem *Hướng dẫn import API*), mở `/docs/<slug>`.
 5. **Công việc** (`/tasks`): tạo một việc ở chế độ Danh sách, kéo thả trên Kanban.

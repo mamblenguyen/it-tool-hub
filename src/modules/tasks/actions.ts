@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/core/db";
 import { AppError, type ActionResult } from "@/core/errors";
 import { audit } from "@/core/audit";
+import { configNumber, getToolConfig } from "@/core/tool-settings";
 import { run } from "@/core/actions/_util";
 import { parseInput } from "@/core/validation";
 import {
@@ -210,6 +211,10 @@ export async function createProject(raw: { name: string; description: string }):
   return run(async () => {
     const v = await requireViewer();
     const input = parseInput(projectInputSchema, raw);
+    const limit = configNumber(await getToolConfig("tasks"), "TASKS_MAX_PROJECTS_PER_USER");
+    if (limit > 0 && v.role !== "ADMIN" && (await db.taskProject.count({ where: { ownerId: v.id } })) >= limit) {
+      throw new AppError("VALIDATION", `Mỗi người được tạo tối đa ${limit} dự án. Hãy lưu trữ / xoá dự án cũ hoặc nhờ Quản trị viên.`);
+    }
     const p = await db.taskProject.create({ data: { ...input, ownerId: v.id, members: { create: { userId: v.id, state: "APPROVED" } } } });
     await logActivity({ actorId: v.id, kind: "project.create", subject: p.name, projectIds: [p.id], changes: diffProject(null, p) });
     await audit(v.id, "taskProject.create", "TaskProject", p.id, { name: p.name });

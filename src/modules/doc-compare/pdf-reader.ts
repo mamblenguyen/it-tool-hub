@@ -67,8 +67,22 @@ export function blocksFromPages(models: PageModel[]): { blocks: DocBlock[]; remo
   return cleanPdfPages(pages);
 }
 
-export async function readPdf(file: File, onProgress?: ReadProgress): Promise<ParsedDocument> {
+export async function readPdf(file: File, onProgress?: ReadProgress, maxPages = Infinity): Promise<ParsedDocument> {
   const [{ extractPdf }, { documentMargins, layoutPage }] = await Promise.all([import("@/modules/pdf-to-word/extract"), import("@/modules/pdf-to-word/layout")]);
+
+  if (Number.isFinite(maxPages)) {
+    // Đếm trang trước (nhanh) để không phải chờ đọc / OCR cả tài liệu rồi mới báo quá dài.
+    const { openPdf, closePdf } = await import("@/modules/pdf-to-word/pdfjs");
+    let pages = 0;
+    try {
+      const pdf = await openPdf(file);
+      pages = pdf.numPages;
+      await closePdf(pdf);
+    } catch {
+      pages = 0; // lỗi đọc sẽ được báo rõ ở bước dưới
+    }
+    if (pages > maxPages) throw new Error(`"${file.name}" có ${pages} trang, vượt giới hạn ${maxPages} trang mỗi tài liệu.`);
+  }
 
   const ocrPages = new Set<number>();
   let inputs;

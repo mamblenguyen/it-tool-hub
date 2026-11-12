@@ -4,6 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyn
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import { ChevronRight, Keyboard as KeyboardIcon, Lock, RotateCcw, Target, Timer, Trophy, Zap } from "lucide-react";
 import { computeStats, consistency, createSession, finalize, pacePosition, recordSample, updateTyped, type Sample, type Session, type Stats } from "./engine";
+import { createSyncedStore } from "@/core/synced-store";
 import { generateText, LEVELS, passed, speedRank, type Language, type Level } from "./content";
 import { HOME_ROW, KEYBOARD_ROWS, keyForChar } from "./keyboard";
 
@@ -54,7 +55,7 @@ function buildText(mode: Mode, language: Language, seed: number): string {
   return generateText({ language: lang, kind: lang === "code" ? "code" : "words", minLength: seconds * CHARS_PER_SECOND, punctuation: mode.type === "free" && mode.punctuation, numbers: mode.type === "free" && mode.numbers, seed });
 }
 
-/* ------------------------------ Lưu kết quả (trình duyệt) ------------------------------ */
+/* ------------------------------ Lưu kết quả (theo tài khoản) ------------------------------ */
 
 type Result = {
   id: string;
@@ -71,45 +72,21 @@ type Result = {
   levelId?: number;
   passed?: boolean;
 };
-type Store = { unlocked: number; best: Record<string, Result>; history: Result[] };
+type Store = { unlocked: number; best: Record<string, Result>; history: Result[]; updatedAt?: string };
 
-const STORAGE_KEY = "speed-typing:v1";
+/** Kỷ lục / lịch sử lưu theo tài khoản (database), bản đệm trên trình duyệt — xem src/core/synced-store.ts. */
+const store$ = createSyncedStore({ tool: "speed-typing", key: "progress", storageKey: "speed-typing:v1" });
 const EMPTY_STORE: Store = { unlocked: 1, best: {}, history: [] };
-const listeners = new Set<() => void>();
-let memorySnapshot = "";
-
-function readSnapshot() {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? memorySnapshot;
-  } catch {
-    return memorySnapshot;
-  }
-}
-
-function subscribeStore(callback: () => void) {
-  listeners.add(callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    listeners.delete(callback);
-    window.removeEventListener("storage", callback);
-  };
-}
 
 function writeStore(store: Store) {
-  memorySnapshot = JSON.stringify(store);
-  try {
-    window.localStorage.setItem(STORAGE_KEY, memorySnapshot);
-  } catch {
-    // Trình duyệt chặn lưu trữ: chỉ nhớ trong phiên hiện tại.
-  }
-  listeners.forEach((listener) => listener());
+  store$.write(JSON.stringify({ ...store, updatedAt: new Date().toISOString() }));
 }
 
-function parseStore(raw: string): Store {
+function parseStore(raw: string, maxHistory: number): Store {
   if (!raw) return EMPTY_STORE;
   try {
     const parsed = JSON.parse(raw) as Partial<Store>;
-    return { unlocked: Math.max(1, Math.min(LEVELS.length, Number(parsed.unlocked) || 1)), best: parsed.best ?? {}, history: Array.isArray(parsed.history) ? parsed.history.slice(0, 30) : [] };
+    return { unlocked: Math.max(1, Math.min(LEVELS.length, Number(parsed.unlocked) || 1)), best: parsed.best ?? {}, history: Array.isArray(parsed.history) ? parsed.history.slice(0, maxHistory) : [] };
   } catch {
     return EMPTY_STORE;
   }
@@ -226,13 +203,16 @@ type Finished = { stats: Stats; consistency: number; samples: Sample[]; missedKe
 
 /* --------------------------------- Game --------------------------------- */
 
-export function SpeedTypingGame() {
-  const storeRaw = useSyncExternalStore(subscribeStore, readSnapshot, () => "");
-  const store = useMemo(() => parseStore(storeRaw), [storeRaw]);
+export function SpeedTypingGame({ userId, saved, maxHistory = 100, defaultLanguage = "vi" }: { userId: string; saved: string | null; maxHistory?: number; defaultLanguage?: Language }) {
+  useEffect(() => store$.init(userId, saved), [userId, saved]);
+  const storeRaw = useSyncExternalStore(store$.subscribe, store$.read, () => "");
+  const store = useMemo(() => parseStore(storeRaw, maxHistory), [storeRaw, maxHistory]);
 
-  const [mode, setMode] = useState<Mode>({ type: "level", levelId: 1 });
-  const [language, setLanguage] = useState<Language>("vi");
-  const [session, setSession] = useState<Session>(() => createSession(buildText({ type: "level", levelId: 1 }, "vi", 1), "word"));
+  // "Code" không có cấp độ: mở thẳng chế độ tự do 60 giây
+  const initialMode: Mode = defaultLanguage === "code" ? { type: "free", limit: { kind: "time", seconds: 60 }, punctuation: false, numbers: false } : { type: "level", levelId: 1 };
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [language, setLanguage] = useState<Language>(defaultLanguage);
+  const [session, setSession] = useState<Session>(() => createSession(buildText(initialMode, defaultLanguage, 1), languageFor(initialMode, defaultLanguage) === "vi" ? "word" : "char"));
   const [status, setStatus] = useState<"ready" | "running" | "finished">("ready");
   const [now, setNow] = useState(0);
   const [finished, setFinished] = useState<Finished | null>(null);
@@ -314,7 +294,7 @@ export function SpeedTypingGame() {
       writeStore({
         unlocked: ok && level ? Math.max(store.unlocked, Math.min(LEVELS.length, level.id + 1)) : store.unlocked,
         best: newBest ? { ...store.best, [key]: record } : store.best,
-        history: [record, ...store.history].slice(0, 30),
+        history: [record, ...store.history].slice(0, maxHistory),
       });
     }
     setFinished({

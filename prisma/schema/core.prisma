@@ -50,6 +50,13 @@ model User {
   taskActivities     TaskActivity[]      @relation("TaskActivityActor")
   ownedTaskProjects  TaskProject[]       @relation("TaskProjectOwner")
   taskProjectMembers TaskProjectMember[]
+
+  // Dữ liệu riêng theo tool (tiến độ trò chơi...)
+  toolData UserToolData[]
+
+  // Trò chơi: Nghe & điền từ
+  publishedListenLessons ListenLesson[] @relation("ListenLessonPublisher")
+  uploadedListenAudio    ListenAudio[]  @relation("ListenAudioUploader")
 }
 
 model Session {
@@ -125,4 +132,17 @@ model RateLimit {
   resetAt DateTime
 
   @@index([resetAt])
+}
+
+/// Dữ liệu riêng của một người dùng trong một tool, dạng JSON theo khoá: kỷ lục / lịch sử của Luyện gõ phím,
+/// XP / tiến độ của Nghe & điền từ... Lưu theo tài khoản nên đổi máy / trình duyệt không mất.
+model UserToolData {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      String
+  key       String
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, tool, key])
 }

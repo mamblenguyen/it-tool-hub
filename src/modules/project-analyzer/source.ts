@@ -107,9 +107,9 @@ export function extractProjectFiles(buffer: Buffer): ProjectFile[] {
   return files;
 }
 
-export async function loadZipUpload(file: File): Promise<ProjectFile[]> {
-  if (file.size > SOURCE_LIMITS.maxUploadBytes) {
-    throw new AppError("VALIDATION", "ZIP upload vượt quá giới hạn 4 MB.");
+export async function loadZipUpload(file: File, maxBytes = SOURCE_LIMITS.maxUploadBytes): Promise<ProjectFile[]> {
+  if (file.size > maxBytes) {
+    throw new AppError("VALIDATION", `ZIP upload vượt quá giới hạn ${Math.round(maxBytes / 1024 / 1024)} MB.`);
   }
   return extractProjectFiles(Buffer.from(await file.arrayBuffer()));
 }

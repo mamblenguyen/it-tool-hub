@@ -73,6 +73,61 @@ r = await get("/listen-fill", playerCookie);
 check("listen-fill player → 200", r.status === 200, String(r.status));
 r = await get("/listen-fill/studio", playerCookie);
 check("listen-fill player /studio (not editor) → denied", r.status >= 300 && loc(r).includes("denied=studio"), `${r.status} ${loc(r)}`);
+
+// ---------- Nghe & điền từ: xuất bản bài từ Content Studio (database + audio có Range) ----------
+const lessonId = `smoke-${Date.now().toString(36)}`;
+const smokeLesson = {
+  schemaVersion: 1, id: lessonId, title: "Smoke lesson", description: "d", language: "en", locale: "en-US", level: "A2", category: "Food", tags: [], status: "draft",
+  transcript: "Can I have a latte, please?", vocabulary: [], audio: { mode: "auto", ttsEnabled: true, ttsRate: 1 },
+  questions: [{ id: `${lessonId}-q1`, type: "missing-word", text: "Can I have a latte, please?", sentence: "Can I have a ____, please?", answer: "latte", acceptedAnswers: ["latte"], points: 10 }],
+};
+const MP3 = Buffer.concat([Buffer.from("ID3"), Buffer.alloc(2048, 7)]);
+const publish = (cookie: string | undefined, extra: Record<string, string> = {}, audio: Buffer | null = MP3) => {
+  const fd = new FormData();
+  fd.set("lesson", JSON.stringify(smokeLesson));
+  if (audio) fd.set("audio", new File([new Uint8Array(audio)], "a.mp3", { type: "audio/mpeg" }));
+  return fetch(BASE + "/api/listen-fill/publish", { method: "POST", body: fd, headers: { ...(cookie ? { cookie } : {}), ...extra } });
+};
+r = await get("/api/listen-fill/lessons");
+check("anon GET /api/listen-fill/lessons → 401", r.status === 401, String(r.status));
+r = await get("/api/listen-fill/lessons", reviewer);
+check("no tool access GET /api/listen-fill/lessons → 403", r.status === 403, String(r.status));
+r = await publish(playerCookie);
+check("player cannot publish a lesson → 403", r.status === 403, String(r.status));
+r = await publish(admin, { origin: "https://evil.example" });
+check("publish from another origin → 403", r.status === 403, String(r.status));
+r = await publish(admin, {}, Buffer.from("<html>not audio</html>"));
+check("publish rejects a file that is not audio → 422", r.status === 422, String(r.status));
+r = await publish(admin);
+const published = (await r.json().catch(() => ({}))) as { lesson?: { audio?: { src?: string } } };
+const audioSrc = published.lesson?.audio?.src ?? "";
+check("editor publishes a lesson with MP3 → 200", r.status === 200 && audioSrc.startsWith("/api/listen-fill/audio/"), `${r.status} ${audioSrc}`);
+r = await get("/api/listen-fill/lessons", playerCookie);
+check("player sees the published lesson in the library", r.status === 200 && ((await r.json()) as { lessons: { id: string }[] }).lessons.some((l) => l.id === lessonId), String(r.status));
+r = await fetch(BASE + audioSrc, { headers: { cookie: playerCookie, range: "bytes=0-9" } });
+check("audio supports Range (seeking) → 206", r.status === 206 && r.headers.get("content-range") === `bytes 0-9/${MP3.length}` && (await r.arrayBuffer()).byteLength === 10, `${r.status} ${r.headers.get("content-range")}`);
+r = await get(audioSrc);
+check("anon audio → 401", r.status === 401, String(r.status));
+r = await fetch(`${BASE}/api/listen-fill/lessons/${lessonId}`, { method: "DELETE", headers: { cookie: playerCookie } });
+check("player cannot unpublish → 403", r.status === 403, String(r.status));
+r = await fetch(`${BASE}/api/listen-fill/lessons/${lessonId}`, { method: "DELETE", headers: { cookie: admin } });
+check("editor unpublishes the lesson → 200", r.status === 200, String(r.status));
+r = await get(`/api/listen-fill/lessons/${lessonId}`, playerCookie);
+check("unpublished lesson is gone → 404", r.status === 404, String(r.status));
+
+// ---------- Cài đặt công cụ (chỉ Super Admin) ----------
+r = await get("/admin/tool-settings", admin);
+const settingsHtml = await r.text();
+check("super admin /admin/tool-settings shows the value in use", r.status === 200 && settingsHtml.includes("Đang dùng") && settingsHtml.includes("LISTEN_FILL_MAX_AUDIO_MB") && !settingsHtml.includes("VOICE_API_KEY"), String(r.status));
+r = await get("/admin/tool-settings", reviewer);
+check("non super admin /admin/tool-settings → denied", r.status >= 300 && r.status < 400, `${r.status} ${loc(r)}`);
+
+// ---------- 365 Translate Studio: camera cho phép trên chính site (chụp ảnh để dịch) ----------
+r = await get("/translate-studio", admin);
+check("super admin /translate-studio → 200", r.status === 200, String(r.status));
+check("Permissions-Policy allows camera + microphone for this site only", (r.headers.get("permissions-policy") ?? "").includes("camera=(self)") && (r.headers.get("permissions-policy") ?? "").includes("microphone=(self)"), r.headers.get("permissions-policy") ?? "");
+r = await get("/translate-studio", reviewer);
+check("reviewer /translate-studio (no tool access) → denied", r.status >= 300 && loc(r).includes("denied=translate-studio"), `${r.status} ${loc(r)}`);
 await db.user.delete({ where: { id: player.id } });
 r = await get("/listen-fill/play/hotel-001", admin);
 check("listen-fill lesson page renders", r.status === 200, String(r.status));

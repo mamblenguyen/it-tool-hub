@@ -1,4 +1,5 @@
 import "server-only";
+import { configString, getToolConfig } from "@/core/tool-settings";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { db } from "@/core/db";
@@ -50,7 +51,7 @@ export async function runTryIt(req: TryItRequest): Promise<TryItResponse> {
     throw new AppError("BAD_REQUEST", "Path không hợp lệ");
   }
 
-  const allowedHosts = (process.env.TRYIT_ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  const allowedHosts = configString(await getToolConfig("docs"), "TRYIT_ALLOWED_HOSTS").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
   const hostAllowlisted = allowedHosts.includes(base.hostname.toLowerCase());
   const addrs = isIP(base.hostname) ? [{ address: base.hostname }] : await lookup(base.hostname, { all: true }).catch(() => []);
   if (!addrs.length) throw new AppError("BAD_REQUEST", "Không phân giải được tên miền");

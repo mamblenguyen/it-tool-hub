@@ -14,9 +14,24 @@ export type SearchScope = string[] | "all";
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 const MEMBER_STATUSES: DocStatus[] = ["PUBLISHED", "DRAFT", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED"];
 
+/**
+ * Lowercase + strip Vietnamese / Latin diacritics ("Đăng nhập" → "dang nhap"), the JS twin of the SQL function hub_fold()
+ * (migration 20261113000000_unaccent_search). Keeps the string length for the common precomposed letters, so an index
+ * found in the folded text points at the same place in the original.
+ */
+export function fold(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .normalize("NFC")
+    .toLowerCase();
+}
+
 function excerpt(content: string, q: string): string {
   const flat = content.replace(/```[\s\S]*?```/g, " ").replace(/[#>*_`|-]+/g, " ").replace(/\s+/g, " ").trim();
-  const i = flat.toLowerCase().indexOf(q.toLowerCase());
+  const i = fold(flat).indexOf(fold(q));
   if (i < 0) return flat.slice(0, 140);
   const start = Math.max(0, i - 50);
   return (start > 0 ? "…" : "") + flat.slice(start, start + 160) + (start + 160 < flat.length ? "…" : "");
@@ -37,12 +52,17 @@ export async function search(rawQuery: string, opts: { scope: SearchScope; limit
   // (backslash is the default escape character of LIKE / ILIKE in PostgreSQL).
   const like = escapeLike(q);
 
-  // Tags live in a JSON column: find candidate ids by LIKE over the serialised array.
-  // Visibility is applied by the Prisma query below, not here.
-  const tagRows = await db.$queryRaw<{ id: string }[]>`
+  // Candidates matched without diacritics on both sides ("sap xep" finds "Sắp xếp"), through hub_fold() and its trigram
+  // indexes. Tags live in a JSON column and are matched on the serialised array. Visibility is applied by the Prisma
+  // query below, not here.
+  const pattern = `%${like}%`;
+  const docRows = await db.$queryRaw<{ id: string }[]>`
     SELECT d.id FROM "Document" d
-    WHERE lower(d.tags::text) LIKE ${`%${escapeLike(q.toLowerCase())}%`}
-    LIMIT 50`;
+    WHERE hub_fold(d.title) LIKE hub_fold(${pattern})
+       OR hub_fold(coalesce(d.summary, '')) LIKE hub_fold(${pattern})
+       OR hub_fold(d.content) LIKE hub_fold(${pattern})
+       OR hub_fold(d.tags::text) LIKE hub_fold(${pattern})
+    LIMIT 200`;
 
   const docVisibility: Prisma.DocumentWhereInput =
     opts.scope === "all"
@@ -53,16 +73,16 @@ export async function search(rawQuery: string, opts: { scope: SearchScope; limit
     where: {
       AND: [
         docVisibility,
-        { OR: [{ title: { contains: like, mode: "insensitive" } }, { summary: { contains: like, mode: "insensitive" } }, { content: { contains: like, mode: "insensitive" } }, { id: { in: tagRows.map((r) => r.id) } }] },
+        { id: { in: docRows.map((r) => r.id) } },
       ],
     },
     take: 40,
     select: { id: true, title: true, slug: true, summary: true, content: true, status: true, space: { select: { slug: true, title: true } }, category: { select: { title: true } } },
   });
 
-  const ql = q.toLowerCase();
+  const ql = fold(q);
   const ranked = docs
-    .map((d) => ({ d, score: d.title.toLowerCase() === ql ? 3 : d.title.toLowerCase().includes(ql) ? 2 : 1 }))
+    .map((d) => ({ d, score: fold(d.title) === ql ? 3 : fold(d.title).includes(ql) ? 2 : 1 }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 
@@ -73,6 +93,15 @@ export async function search(rawQuery: string, opts: { scope: SearchScope; limit
       ? {}
       : { OR: [{ published: true, group: { version: { space: { isPublic: true } } } }, { group: { version: { spaceId: { in: opts.scope } } } }] };
 
+  const endpointRows = methodMatch
+    ? []
+    : await db.$queryRaw<{ id: string }[]>`
+        SELECT e.id FROM "Endpoint" e
+        WHERE hub_fold(e.path) LIKE hub_fold(${pattern})
+           OR hub_fold(e.summary) LIKE hub_fold(${pattern})
+           OR hub_fold(coalesce(e."operationId", '')) LIKE hub_fold(${pattern})
+        LIMIT 200`;
+
   const endpoints = await db.endpoint.findMany({
     where: {
       AND: [
@@ -80,7 +109,7 @@ export async function search(rawQuery: string, opts: { scope: SearchScope; limit
         {
           OR: methodMatch
             ? [{ method: methodMatch as HttpMethod, ...(pathTerm ? { path: { contains: escapeLike(pathTerm), mode: "insensitive" } } : {}) }]
-            : [{ path: { contains: like, mode: "insensitive" } }, { summary: { contains: like, mode: "insensitive" } }, { operationId: { contains: like, mode: "insensitive" } }],
+            : [{ id: { in: endpointRows.map((r) => r.id) } }],
         },
       ],
     },

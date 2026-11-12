@@ -15,6 +15,8 @@ export type ConversionOptions = {
   mode: ConversionMode;
   /** Giữ đúng chỗ xuống dòng như PDF (ít bị lệch dòng hơn, nhưng sửa chữ sẽ không tự dàn lại dòng) */
   keepLineBreaks?: boolean;
+  /** false: không bao giờ OCR (Super Admin tắt ở cài đặt tool); trang scan giữ nguyên dạng ảnh */
+  ocrEnabled?: boolean;
   onProgress?: ProgressHandler;
 };
 
@@ -101,7 +103,7 @@ export async function renderPdfPage(file: File, pageNumber: number, scale = 1.3)
 export async function convertPdfToDocx(file: File, options: ConversionOptions): Promise<Blob> {
   if (!isPdfFile(file)) throw new Error("Chỉ chấp nhận file PDF hợp lệ.");
 
-  const ocr: OcrMode = options.mode === "layout-ocr" ? "always" : "auto";
+  const ocr: OcrMode = options.ocrEnabled === false ? "never" : options.mode === "layout-ocr" ? "always" : "auto";
   let pages;
   try {
     pages = await extractPdf(file, { ocr, onProgress: options.onProgress });

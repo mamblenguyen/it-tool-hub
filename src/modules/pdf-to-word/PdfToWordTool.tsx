@@ -56,7 +56,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
 
 type Progress = { fileIndex: number; fileTotal: number; page: number; pageTotal: number; stage: string };
 
-export function PdfToWordTool() {
+export function PdfToWordTool({ maxFileMb = 50, ocrEnabled = true }: { maxFileMb?: number; ocrEnabled?: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [mode, setMode] = useState<ConversionMode>("layout");
@@ -120,12 +120,14 @@ export function PdfToWordTool() {
   };
 
   const addFiles = (incoming: FileList | File[]) => {
-    const picked = Array.from(incoming).filter(isPdfFile);
+    const pdfs = Array.from(incoming).filter(isPdfFile);
+    const picked = pdfs.filter((file) => file.size <= maxFileMb * 1024 * 1024);
     if (picked.length === 0) {
-      setError("Vui lòng chọn tệp PDF hợp lệ.");
+      setError(pdfs.length ? `Tệp PDF lớn hơn ${maxFileMb} MB. Hãy tách PDF thành nhiều phần nhỏ hơn.` : "Vui lòng chọn tệp PDF hợp lệ.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
-    setError(null);
+    setError(pdfs.length > picked.length ? `Đã bỏ qua ${pdfs.length - picked.length} tệp lớn hơn ${maxFileMb} MB.` : null);
     setFiles((current) => [...current, ...picked.filter((file) => !current.some((existing) => fileKey(existing) === fileKey(file)))]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -152,12 +154,13 @@ export function PdfToWordTool() {
     try {
       const started = performance.now();
       if (files.length === 1) {
-        const blob = await convertPdfToDocx(files[0], { mode, keepLineBreaks, onProgress });
+        const blob = await convertPdfToDocx(files[0], { mode, keepLineBreaks, ocrEnabled, onProgress });
         setResultBlob(blob, buildSuggestedDocxName(files[0]), `Đã tạo DOCX (${formatBytes(blob.size)}) trong ${((performance.now() - started) / 1000).toFixed(1)} giây.`);
       } else {
         const blob = await convertMultiplePdfs(files, {
           mode,
           keepLineBreaks,
+          ocrEnabled,
           onProgress,
           nameOf: buildSuggestedDocxName,
           onFile: (index) => {
@@ -278,7 +281,7 @@ export function PdfToWordTool() {
             </div>
 
             <div className="mt-4 grid gap-3">
-              {MODES.map((item) => (
+              {MODES.filter((item) => ocrEnabled || item.value !== "layout-ocr").map((item) => (
                 <button
                   key={item.value}
                   type="button"
@@ -289,7 +292,7 @@ export function PdfToWordTool() {
                     {item.value === "layout-ocr" ? <ScanText className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
                     {item.label}
                   </div>
-                  <div className="mt-1 text-xs text-muted-foreground">{item.helper}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{ocrEnabled ? item.helper : item.helper.replace(" Trang scan tự động được OCR.", " OCR đang tắt: trang scan được giữ dạng ảnh.")}</div>
                 </button>
               ))}
             </div>

@@ -1,6 +1,7 @@
 /**
  * Schema bài nghe của Nghe & điền từ (phiên bản 1).
- * Dữ liệu đã xuất bản nằm ở public/listen-fill-data/, bản nháp nằm trong IndexedDB của trình duyệt.
+ * Bài đã xuất bản: bài mẫu hệ thống ở public/listen-fill-data/, bài xuất bản từ Content Studio trong database (ListenLesson).
+ * Bản nháp nằm trong IndexedDB của trình duyệt người soạn.
  */
 
 export const SCHEMA_VERSION = 1;

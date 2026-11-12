@@ -2,13 +2,14 @@
 
 /**
  * Quản lý nội dung (Content Studio) của Nghe & điền từ — chỉ vai trò "Biên tập nội dung" vào được (kiểm tra ở server).
- * Bản nháp và file audio lưu trong IndexedDB của trình duyệt này; muốn đưa lên website phải xuất gói ZIP và deploy.
+ * Bản nháp và file audio lưu trong IndexedDB của trình duyệt này; bấm "Xuất bản" để đưa bài (kèm MP3) lên website ngay
+ * (lưu trong database, /api/listen-fill/publish). Gói ZIP vẫn dùng được để sao lưu / chuyển giữa các máy.
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BookOpenCheck, Copy, FileWarning, Headphones, Languages, ListChecks, Music, Pencil, Play, Plus, Search, Trash2 } from "lucide-react";
-import { fetchAllPublished } from "../../services/catalog";
-import { deleteAudio, deleteDraft, listAudio, listDrafts, saveDraft, storageMode, type DraftRecord, type StoredAudio } from "../../services/drafts";
+import { AlertTriangle, BookOpenCheck, CloudOff, CloudUpload, Copy, FileWarning, Headphones, Languages, ListChecks, Loader2, Music, Pencil, Play, Plus, Search, Trash2 } from "lucide-react";
+import { fetchAllPublished, invalidateCatalog, publishedInDatabase } from "../../services/catalog";
+import { deleteAudio, deleteDraft, getAudio, listAudio, listDrafts, saveDraft, storageMode, type DraftRecord, type StoredAudio } from "../../services/drafts";
 import { downloadJson, mergeLibrary } from "../../services/import-export";
 import { validateLesson } from "../../services/validation";
 import { LANGUAGES, SCHEMA_VERSION, type Lesson } from "../../types/lesson";
@@ -38,7 +39,7 @@ const blankLesson = (): Lesson => ({
   createdAt: new Date().toISOString(),
 });
 
-export function StudioApp() {
+export function StudioApp({ maxAudioMb = 4 }: { maxAudioMb?: number }) {
   const router = useRouter();
   const [published, setPublished] = useState<Lesson[] | null>(null);
   const [drafts, setDrafts] = useState<DraftRecord[]>([]);
@@ -49,6 +50,15 @@ export function StudioApp() {
   const [editing, setEditing] = useState<{ lesson: Lesson; isNew: boolean; key: number } | null>(null);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  /** Bài đang lưu trong database (xuất bản từ Studio) — gỡ được khỏi website */
+  const [dbIds, setDbIds] = useState<Set<string>>(new Set());
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const loadPublished = useCallback(async () => {
+    const [p, ids] = await Promise.all([fetchAllPublished(), publishedInDatabase()]);
+    setPublished(p);
+    setDbIds(ids);
+  }, []);
 
   const reload = useCallback(async () => {
     const [d, a] = await Promise.all([listDrafts(), listAudio()]);
@@ -62,8 +72,11 @@ export function StudioApp() {
       const [m] = await Promise.all([storageMode(), reload()]);
       if (!cancelled) setMode(m);
       try {
-        const p = await fetchAllPublished();
-        if (!cancelled) setPublished(p);
+        const [p, ids] = await Promise.all([fetchAllPublished(), publishedInDatabase()]);
+        if (!cancelled) {
+          setPublished(p);
+          setDbIds(ids);
+        }
       } catch (e) {
         if (!cancelled) {
           setPublished([]);
@@ -123,6 +136,53 @@ export function StudioApp() {
     notify(`Đã nhân bản thành "${id}".`);
   };
 
+  /** Đưa bài lên website: gửi bài (và MP3 nếu đang nằm trong bản nháp) lên server, rồi bỏ bản nháp. */
+  const publish = async (lesson: Lesson) => {
+    const check = validateLesson(lesson);
+    if (!check.ok) return notify(`Chưa xuất bản được: ${check.issues[0].path} – ${check.issues[0].message}`);
+    setBusyId(lesson.id);
+    try {
+      const fd = new FormData();
+      const key = lesson.audio.src?.startsWith("idb:") ? lesson.audio.src.slice(4) : null;
+      if (key) {
+        const stored = await getAudio(key);
+        if (!stored) throw new Error("Không tìm thấy file MP3 của bản nháp trong trình duyệt này. Hãy gán lại file.");
+        if (stored.size > maxAudioMb * 1024 * 1024) throw new Error(`File audio lớn hơn ${maxAudioMb} MB. Hãy nén MP3 ở 64 kbps rồi gán lại.`);
+        fd.set("audio", stored.blob, stored.name);
+      }
+      fd.set("lesson", JSON.stringify({ ...check.lesson, status: "published" }));
+      const response = await fetch("/api/listen-fill/publish", { method: "POST", body: fd });
+      const result = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      if (!response.ok || !result.ok) throw new Error(result.message ?? `Máy chủ trả về lỗi ${response.status}`);
+      if (draftIds.has(lesson.id)) await deleteDraft(lesson.id);
+      if (key && !draftLessons.some((l) => l.id !== lesson.id && l.audio.src === lesson.audio.src)) await deleteAudio(key);
+      invalidateCatalog();
+      await Promise.all([reload(), loadPublished()]);
+      notify(`Đã xuất bản "${lesson.title}". Người chơi thấy bài ngay.`);
+    } catch (e) {
+      notify(`Chưa xuất bản được: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const unpublish = async (lesson: Lesson) => {
+    if (!window.confirm(`Gỡ "${lesson.title}" khỏi website? Người chơi sẽ không thấy bài này nữa (tiến độ đã chơi vẫn giữ).`)) return;
+    setBusyId(lesson.id);
+    try {
+      const response = await fetch(`/api/listen-fill/lessons/${encodeURIComponent(lesson.id)}`, { method: "DELETE" });
+      const result = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      if (!response.ok || !result.ok) throw new Error(result.message ?? `Máy chủ trả về lỗi ${response.status}`);
+      invalidateCatalog();
+      await loadPublished();
+      notify(`Đã gỡ "${lesson.title}" khỏi website.`);
+    } catch (e) {
+      notify(`Chưa gỡ được: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const removeDraft = async (lesson: Lesson) => {
     const fromPublished = publishedIds.has(lesson.id);
     if (!window.confirm(fromPublished ? `Bỏ các thay đổi nháp của "${lesson.title}" và quay về bản đã xuất bản?` : `Xoá bản nháp "${lesson.title}"? Không thể hoàn tác.`)) return;
@@ -138,7 +198,7 @@ export function StudioApp() {
     ...(editing ? [{ value: "editor" as Tab, label: editing.isNew ? "Bài mới" : `Sửa: ${editing.lesson.title || editing.lesson.id}` }] : []),
     { value: "import", label: "Nhập (Import)" },
     { value: "export", label: "Xuất (Export)" },
-    { value: "publish", label: "Hướng dẫn xuất bản" },
+    { value: "publish", label: "Cách xuất bản" },
   ];
 
   const filteredRows = rows.filter(({ lesson }) => !query.trim() || `${lesson.id} ${lesson.title} ${lesson.category} ${lesson.tags.join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()));
@@ -148,7 +208,7 @@ export function StudioApp() {
       <section className="rounded-3xl border bg-gradient-to-br from-violet-500/10 via-sky-500/5 to-amber-500/10 p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-700 dark:text-violet-300">Nghe & điền từ</p>
         <h1 className="mt-1 text-2xl font-bold">Quản lý nội dung (Content Studio)</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Soạn bài nghe, tạo câu hỏi, gán MP3, nhập/xuất JSON. Bản nháp chỉ nằm trong trình duyệt này — người chơi chỉ thấy khi bạn xuất gói ZIP, đưa vào dự án và deploy lại.</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Soạn bài nghe, tạo câu hỏi, gán MP3, nhập/xuất JSON. Bản nháp nằm trong trình duyệt này; bấm <b>Xuất bản</b> (biểu tượng đám mây) để đưa bài lên website — người chơi thấy ngay, không cần deploy lại.</p>
         {mode === "memory" && (
           <p className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
             <AlertTriangle className="h-4 w-4 shrink-0" /> Trình duyệt không cho dùng IndexedDB (ví dụ chế độ ẩn danh). Bản nháp chỉ giữ tới khi đóng tab — hãy xuất JSON/ZIP trước khi rời trang.
@@ -236,8 +296,8 @@ export function StudioApp() {
                           <td className="pr-2 tabular-nums">{lesson.questions.length}</td>
                           <td className="pr-2 text-xs">{missingAudio ? <span className="text-red-600">Thiếu file</span> : lesson.audio.src ? (lesson.audio.src.startsWith("idb:") ? "MP3 (nháp)" : "MP3") : "Giọng đọc"}</td>
                           <td className="pr-2 text-xs">
-                            {isDraft ? <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">{isPublished ? "Nháp (đang sửa bản đã đăng)" : "Nháp mới"}</span> : <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Đang trên website</span>}
-                            <p className="mt-0.5 text-muted-foreground">{lesson.status === "published" ? "Đánh dấu: Xuất bản" : "Đánh dấu: Nháp"}</p>
+                            {isDraft ? <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">{isPublished ? "Nháp (đang sửa bản đã đăng)" : "Nháp — chưa lên website"}</span> : <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Đang trên website</span>}
+                            <p className="mt-0.5 text-muted-foreground">{dbIds.has(lesson.id) ? "Xuất bản từ Studio" : lesson.demo ? "Bài mẫu hệ thống" : isPublished ? "Trong mã nguồn" : ""}</p>
                           </td>
                           <td className="whitespace-nowrap text-right">
                             <button type="button" onClick={() => openEditor(lesson, false)} title="Sửa" className="rounded p-1.5 hover:bg-accent">
@@ -255,6 +315,16 @@ export function StudioApp() {
                             >
                               <Play className="h-4 w-4" />
                             </button>
+                            {isDraft && (
+                              <button type="button" onClick={() => publish(lesson)} disabled={issues.length > 0 || missingAudio || busyId !== null} title={issues.length ? "Sửa lỗi dữ liệu trước khi xuất bản" : missingAudio ? "Gán file audio trước khi xuất bản" : "Xuất bản lên website"} className="rounded p-1.5 text-violet-600 hover:bg-violet-50 disabled:opacity-30 dark:hover:bg-violet-950/30">
+                                {busyId === lesson.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
+                              </button>
+                            )}
+                            {!isDraft && dbIds.has(lesson.id) && (
+                              <button type="button" onClick={() => unpublish(lesson)} disabled={busyId !== null} title="Gỡ khỏi website" className="rounded p-1.5 text-amber-600 hover:bg-amber-50 disabled:opacity-30 dark:hover:bg-amber-950/30">
+                                {busyId === lesson.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudOff className="h-4 w-4" />}
+                              </button>
+                            )}
                             <button type="button" onClick={() => downloadJson([lesson], `${lesson.id}.json`)} title="Xuất JSON" className="rounded p-1.5 text-xs font-semibold hover:bg-accent">
                               {"{}"}
                             </button>
@@ -270,7 +340,7 @@ export function StudioApp() {
                   </table>
                   {filteredRows.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Chưa có bài nào. Bấm “Tạo bài mới” hoặc nhập từ JSON.</p>}
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">Bài đã đăng trên website không xoá được ở đây: hãy xuất gói không chứa bài đó (hoặc sửa file JSON trong dự án) rồi deploy lại.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Sửa một bài đang trên website sẽ tạo bản nháp; bấm Xuất bản để cập nhật. Bài mẫu hệ thống không gỡ được, nhưng có thể sửa rồi xuất bản để thay thế.</p>
               </section>
             </>
           )}
@@ -281,6 +351,7 @@ export function StudioApp() {
               initial={editing.lesson}
               isNew={editing.isNew}
               takenIds={new Set(library.map((l) => l.id))}
+              maxAudioMb={maxAudioMb}
               onSave={async (lesson) => {
                 await saveDraft(lesson);
                 await reload();
@@ -320,29 +391,20 @@ export function StudioApp() {
 
           {tab === "publish" && (
             <section className="rounded-2xl border bg-card p-5 text-sm leading-relaxed shadow-xs">
-              <h2 className="text-lg font-semibold">Đưa bài nghe lên website (Vercel)</h2>
-              <p className="mt-1 text-muted-foreground">Website chạy trên Vercel không có nơi lưu file cố định, nên bài nghe được xuất bản bằng cách đưa file vào mã nguồn dự án:</p>
+              <h2 className="text-lg font-semibold">Đưa bài nghe lên website</h2>
               <ol className="mt-3 list-decimal space-y-2 pl-5">
+                <li>Soạn bài ở <b>Tạo bài mới</b> (hoặc nhập từ JSON), gán MP3 nếu có — không có MP3 thì dùng giọng đọc của trình duyệt.</li>
+                <li>Bấm <b>Chơi thử</b> (▶) để kiểm tra câu hỏi và đáp án.</li>
                 <li>
-                  Vào <b>Xuất (Export)</b> → <b>Xuất gói đầy đủ</b>. Tải về file <code>listen-fill-export-….zip</code>.
+                  Bấm <b>Xuất bản</b> (<CloudUpload className="inline h-4 w-4 text-violet-600" />) ở dòng của bài. Bài và file audio được lưu trên máy chủ, người chơi thấy ngay; bản nháp được dọn khỏi trình duyệt.
                 </li>
                 <li>
-                  Giải nén toàn bộ vào thư mục <code>public/listen-fill-data/</code> của dự án (ghi đè <code>manifest.json</code> và <code>lessons/*.json</code>; file audio cũ không có trong gói vẫn được giữ).
+                  Muốn sửa bài đã đăng: bấm Sửa → lưu (tạo bản nháp) → Xuất bản lại. Muốn ẩn bài: bấm <b>Gỡ khỏi website</b> (<CloudOff className="inline h-4 w-4 text-amber-600" />).
                 </li>
-                <li>
-                  Kiểm tra mỗi đường dẫn <code>audio.src</code> trong <code>lessons/*.json</code> trỏ đúng tới file trong <code>public/listen-fill-data/audio/</code>.
-                </li>
-                <li>
-                  Chạy thử ở máy: <code>npm run dev</code> → mở <code>/listen-fill</code>, nghe thử vài bài.
-                </li>
-                <li>
-                  Commit và đẩy lên GitHub: <code>git add public/listen-fill-data &amp;&amp; git commit -m &quot;Cập nhật bài nghe&quot; &amp;&amp; git push</code>. Vercel tự deploy lại.
-                </li>
-                <li>Sau khi deploy xong, bạn có thể bỏ các bản nháp đã xuất bản trong thư viện (biểu tượng thùng rác) để danh sách gọn lại.</li>
               </ol>
               <p className="mt-4 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-                Lưu ý: nên nén MP3 ở 64–128 kbps (mỗi phút ≈ 0,5–1 MB). Vercel gói miễn phí giới hạn tổng dung lượng mỗi lần deploy; thư viện hàng nghìn bài nên dùng giọng đọc trình duyệt cho phần lớn bài và chỉ dùng MP3 khi thật cần.{" "}
-                Ngôn ngữ hỗ trợ: {Object.values(LANGUAGES).map((l) => l.label).join(", ")}.
+                File audio tối đa <b>{maxAudioMb} MB</b> mỗi bài (Super Admin chỉnh ở Cài đặt công cụ; trên Vercel tối đa 4 MB). Nén MP3 ở 64 kbps: mỗi phút ≈ 0,5 MB, nên 4 MB ≈ 8 phút.
+                Tab <b>Xuất (Export)</b> vẫn tạo gói ZIP để sao lưu hoặc chuyển bài sang máy khác. Ngôn ngữ hỗ trợ: {Object.values(LANGUAGES).map((l) => l.label).join(", ")}.
               </p>
             </section>
           )}

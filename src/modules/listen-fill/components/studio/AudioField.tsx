@@ -12,9 +12,9 @@ import { splitSentences } from "../../utils/text";
 import { pickVoice, speechSupported, useVoices, voicesFor } from "../../hooks/useVoices";
 
 const formatBytes = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
-const MAX_AUDIO_BYTES = 30 * 1024 * 1024;
 
-export function AudioField({ lesson, onChange, onAudioStored }: { lesson: Lesson; onChange: (audio: Lesson["audio"]) => void; onAudioStored: () => void }) {
+export function AudioField({ lesson, onChange, onAudioStored, maxAudioMb = 4 }: { lesson: Lesson; onChange: (audio: Lesson["audio"]) => void; onAudioStored: () => void; maxAudioMb?: number }) {
+  const MAX_AUDIO_BYTES = maxAudioMb * 1024 * 1024;
   const voices = useVoices();
   const [stored, setStored] = useState<StoredAudio | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export function AudioField({ lesson, onChange, onAudioStored }: { lesson: Lesson
   const pick = async (file: File) => {
     setError(null);
     if (!isAudioFile(file)) return setError("Chỉ nhận file MP3 hoặc WAV.");
-    if (file.size > MAX_AUDIO_BYTES) return setError(`File quá lớn (${formatBytes(file.size)}). Tối đa 30 MB mỗi bài — hãy nén MP3 ở 64–128 kbps.`);
+    if (file.size > MAX_AUDIO_BYTES) return setError(`File quá lớn (${formatBytes(file.size)}). Tối đa ${maxAudioMb} MB mỗi bài — hãy nén MP3 ở 64 kbps (mỗi phút ≈ 0,5 MB).`);
     setBusy(true);
     try {
       const key = `${lesson.id}-${Date.now()}`;

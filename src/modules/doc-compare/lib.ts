@@ -18,14 +18,18 @@ export function documentFormat(file: File): "docx" | "pdf" | "doc" | null {
   return null;
 }
 
-export async function readDocument(file: File, onProgress?: ReadProgress): Promise<ParsedDocument> {
-  if (file.size > MAX_FILE_BYTES) throw new Error(`"${file.name}" lớn hơn 60 MB.`);
+/** Giới hạn đọc tài liệu (Super Admin chỉnh ở cài đặt tool So sánh tài liệu). */
+export type ReadLimits = { maxBytes: number; maxPages: number };
+export const DEFAULT_READ_LIMITS: ReadLimits = { maxBytes: MAX_FILE_BYTES, maxPages: 300 };
+
+export async function readDocument(file: File, onProgress?: ReadProgress, limits: ReadLimits = DEFAULT_READ_LIMITS): Promise<ParsedDocument> {
+  if (file.size > limits.maxBytes) throw new Error(`"${file.name}" lớn hơn ${Math.round(limits.maxBytes / 1024 / 1024)} MB.`);
   const format = documentFormat(file);
   if (format === "doc") throw new Error(`"${file.name}" là file Word 97-2003 (.doc). Hãy mở bằng Word và chọn Lưu thành .docx rồi thử lại.`);
   if (format === "docx") return readDocx(await file.arrayBuffer(), file.name);
   if (format === "pdf") {
     const { readPdf } = await import("./pdf-reader");
-    return readPdf(file, onProgress);
+    return readPdf(file, onProgress, limits.maxPages);
   }
   throw new Error(`"${file.name}" không phải DOCX hoặc PDF.`);
 }

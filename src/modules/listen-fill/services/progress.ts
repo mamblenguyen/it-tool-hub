@@ -1,40 +1,26 @@
 /**
- * Tiến độ & XP của người chơi, lưu trong trình duyệt (localStorage) — riêng cho Listen & Fill.
- * Đọc bằng useSyncExternalStore để không lệch giữa server render và trình duyệt.
+ * Tiến độ & XP của người chơi Nghe & điền từ, lưu theo tài khoản (database) với bản đệm trên trình duyệt
+ * (src/core/synced-store.ts). Khởi tạo một lần ở layout (ProgressSync), đọc bằng useSyncExternalStore.
  */
+import { createSyncedStore } from "@/core/synced-store";
 import type { Summary } from "./scoring";
 
 export type LessonProgress = { bestXp: number; bestAccuracy: number; plays: number; lastPlayed: string; completed: boolean };
 export type HistoryEntry = { lessonId: string; title: string; mode: string; xp: number; accuracy: number; date: string; timeMs: number };
-export type Progress = { xp: number; lessons: Record<string, LessonProgress>; history: HistoryEntry[]; days: string[]; languages: string[] };
+export type Progress = { xp: number; lessons: Record<string, LessonProgress>; history: HistoryEntry[]; days: string[]; languages: string[]; updatedAt?: string };
 
-const KEY = "listen-fill:progress:v1";
 const EMPTY: Progress = { xp: 0, lessons: {}, history: [], days: [], languages: [] };
-const listeners = new Set<() => void>();
-let memory = "";
+const store = createSyncedStore({ tool: "listen-fill", key: "progress", storageKey: "listen-fill:progress:v1" });
 
-export function readProgressSnapshot(): string {
-  try {
-    return window.localStorage.getItem(KEY) ?? memory;
-  } catch {
-    return memory;
-  }
-}
-
-export function subscribeProgress(callback: () => void) {
-  listeners.add(callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    listeners.delete(callback);
-    window.removeEventListener("storage", callback);
-  };
-}
+export const initProgress = store.init;
+export const readProgressSnapshot = store.read;
+export const subscribeProgress = store.subscribe;
 
 export function parseProgress(raw: string): Progress {
   if (!raw) return EMPTY;
   try {
     const p = JSON.parse(raw) as Partial<Progress>;
-    return { xp: Number(p.xp) || 0, lessons: p.lessons ?? {}, history: (p.history ?? []).slice(0, 50), days: p.days ?? [], languages: p.languages ?? [] };
+    return { xp: Number(p.xp) || 0, lessons: p.lessons ?? {}, history: (p.history ?? []).slice(0, 50), days: p.days ?? [], languages: p.languages ?? [], updatedAt: p.updatedAt };
   } catch {
     return EMPTY;
   }
@@ -60,14 +46,9 @@ export function recordPlay(entry: { lessonId: string; title: string; mode: strin
     history: [{ lessonId: entry.lessonId, title: entry.title, mode: entry.mode, xp: entry.summary.xp, accuracy: Math.round(entry.summary.accuracy), date: new Date().toISOString(), timeMs: entry.summary.timeMs }, ...current.history].slice(0, 50),
     days: [...new Set([today, ...current.days])].slice(0, 400),
     languages: [...new Set([...current.languages, entry.language])],
+    updatedAt: new Date().toISOString(),
   };
-  memory = JSON.stringify(next);
-  try {
-    window.localStorage.setItem(KEY, memory);
-  } catch {
-    // Trình duyệt chặn lưu trữ: chỉ nhớ trong phiên hiện tại.
-  }
-  listeners.forEach((listener) => listener());
+  store.write(JSON.stringify(next));
 }
 
 /** Số ngày học liên tiếp tính đến hôm nay (hoặc hôm qua). */

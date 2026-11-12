@@ -11,6 +11,7 @@ import { ChangeBadges } from "@/modules/docs/components/docs/change-badge";
 import { ImportForm } from "@/modules/docs/components/admin/import-form";
 import { GroupImport } from "@/modules/docs/components/admin/group-import";
 import { maxImportBytes } from "@/modules/docs/lib/import-limits";
+import { loadImportLimits } from "@/modules/docs/lib/import-limits-server";
 import { deleteApiGroup, deleteApiServer, deleteApiVersion, saveApiGroup, saveApiServer, saveApiVersion, toggleTryIt, updateApiVersionFlags } from "@/modules/docs/actions/structure";
 import { formatDate } from "@/core/utils";
 import { groupBySection } from "@/modules/docs/lib/group-sections";
@@ -22,6 +23,7 @@ export const maxDuration = 60;
 
 export default async function AdminApiPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireStaff();
+  await loadImportLimits();
   const sp = await searchParams;
   const { spaces, current, role } = await pickSpace(user, typeof sp.space === "string" ? sp.space : undefined);
   const canWrite = can(role, "api:write");

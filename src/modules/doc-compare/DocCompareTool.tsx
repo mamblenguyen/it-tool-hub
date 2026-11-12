@@ -305,7 +305,8 @@ function ChangeItem({ change, index, active, review, onSelect, onReview }: { cha
 
 type DisplayItem = { type: "row"; row: Row } | { type: "gap"; key: number; count: number };
 
-export function DocCompareTool() {
+export function DocCompareTool({ maxFileMb = 60, maxPages = 300 }: { maxFileMb?: number; maxPages?: number }) {
+  const limits = { maxBytes: maxFileMb * 1024 * 1024, maxPages };
   const [original, setOriginal] = useState<File | null>(null);
   const [revised, setRevised] = useState<File | null>(null);
   const [options, setOptions] = useState<CompareOptions>(DEFAULT_OPTIONS);
@@ -411,9 +412,9 @@ export function DocCompareTool() {
     const started = performance.now();
     try {
       setProgress("Đang đọc bản gốc…");
-      const a = await readDocument(original, (info) => setProgress(`Bản gốc · trang ${info.page}/${info.total} · ${info.stage}`));
+      const a = await readDocument(original, (info) => setProgress(`Bản gốc · trang ${info.page}/${info.total} · ${info.stage}`), limits);
       setProgress("Đang đọc bản mới…");
-      const b = await readDocument(revised, (info) => setProgress(`Bản mới · trang ${info.page}/${info.total} · ${info.stage}`));
+      const b = await readDocument(revised, (info) => setProgress(`Bản mới · trang ${info.page}/${info.total} · ${info.stage}`), limits);
       setProgress("Đang so sánh…");
       await new Promise((resolve) => setTimeout(resolve, 0));
       const compared = compareDocuments(a, b, options);
