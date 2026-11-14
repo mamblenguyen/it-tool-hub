@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
+  <defs><linearGradient id="o" x2="0" y2="1"><stop stop-color="#071b33"/><stop offset="1" stop-color="#0b3c55"/></linearGradient><radialGradient id="r"><stop stop-color="#35d07f" stop-opacity=".35"/><stop offset="1" stop-color="#35d07f" stop-opacity="0"/></radialGradient></defs>
+  <g transform="scale(.5)"><rect width="800" height="400" fill="url(#o)"/><path d="M0 290 Q100 260 200 290T400 290T600 290T800 290V400H0Z" fill="#14617b" opacity=".65"/><path d="M0 320 Q100 290 200 320T400 320T600 320T800 320" fill="none" stroke="#20c5d8" stroke-opacity=".35" stroke-width="3"/>
+  <circle cx="610" cy="150" r="120" fill="url(#r)" stroke="#35d07f" stroke-opacity=".45"/><g fill="none" stroke="#35d07f" stroke-opacity=".3"><circle cx="610" cy="150" r="80"/><circle cx="610" cy="150" r="40"/><path d="M490 150h240M610 30v240"/></g><path d="M610 150 665 45A120 120 0 0 1 730 150Z" fill="#35d07f" opacity=".22"/>
+  <path d="M115 245h390l-45 60H170Z" fill="#b8cbd2"/><path d="M230 245v-55h125l50 55" fill="#8fa9b4"/><path d="M270 190v-45h30v45M320 190v-65h12v65" stroke="#d9f5ff" stroke-width="10"/><path d="M95 307h440" stroke="#20c5d8" stroke-width="5"/>
+  <text x="55" y="75" fill="#d9f5ff" font-family="Arial" font-size="47" font-weight="900" letter-spacing="5">BATTLESHIP</text><text x="55" y="118" fill="#20c5d8" font-family="Arial" font-size="38" font-weight="900" letter-spacing="12">ARENA</text></g>
+</svg>
+

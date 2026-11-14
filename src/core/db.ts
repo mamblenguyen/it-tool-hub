@@ -14,9 +14,13 @@ function create() {
   return new PrismaClient({ adapter: new PrismaPg(pgConfig(url)) });
 }
 
-/** In dev the client is cached across hot reloads; after `prisma generate` the cached one may lack new models. */
+/**
+ * In dev the client is cached across hot reloads; after `prisma generate` the cached one may lack new models or new
+ * columns (a JSON column then silently reads as undefined). A regenerated client module is a new class, so `instanceof`
+ * catches column changes too.
+ */
 function isCurrent(client: PrismaClient) {
-  return Object.values(Prisma.ModelName).every((m) => (client as unknown as Record<string, unknown>)[m.charAt(0).toLowerCase() + m.slice(1)]);
+  return client instanceof PrismaClient && Object.values(Prisma.ModelName).every((m) => (client as unknown as Record<string, unknown>)[m.charAt(0).toLowerCase() + m.slice(1)]);
 }
 
 const cached = globalForPrisma.prisma;

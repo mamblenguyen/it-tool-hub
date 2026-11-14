@@ -1,0 +1,261 @@
+/* Sảnh và phòng online của Cờ vua / Cờ tướng.
+   Lưu ý: Tailwind preflight xoá padding/nền của <button>, nên mọi nút ở đây phải tự khai báo kích thước. */
+
+.lobby {
+  min-height: 620px;
+  border-radius: 22px;
+  border: 1px solid #ffffff18;
+  background: radial-gradient(circle at 80% 0, #155e7566, transparent 35%), linear-gradient(145deg, #07131e, #102536);
+  color: #edf8fb;
+  padding: clamp(20px, 5vw, 64px);
+  box-shadow: 0 24px 80px #0006;
+}
+.eyebrow {
+  font: 800 10px ui-monospace, monospace;
+  letter-spacing: 4px;
+  color: #5eead4;
+}
+.lobby h1 {
+  margin: 12px 0 8px;
+  font-size: clamp(36px, 7vw, 78px);
+  line-height: 0.95;
+  letter-spacing: -2px;
+}
+.lobby > p {
+  color: #9cb8c7;
+}
+
+.roomBox {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 36px 0 24px;
+}
+.card {
+  display: flex;
+  min-height: 210px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid #ffffff1c;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff0c, #ffffff04);
+  box-shadow: 0 15px 40px #0003;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.card:hover {
+  border-color: #5eead466;
+  transform: translateY(-2px);
+}
+.card b {
+  font-size: 20px;
+}
+.card p {
+  margin-top: 4px;
+  color: #8ba7b6;
+  font-size: 13px;
+}
+
+/* ---------- nút dùng chung ---------- */
+.btn,
+.joinRow button,
+.back,
+.code .copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.btn:focus-visible,
+.joinRow button:focus-visible,
+.back:focus-visible,
+.copy:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 2px;
+}
+.btn:disabled,
+.joinRow button:disabled,
+.copy:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* nút chính: Tạo phòng / Vào phòng */
+.create,
+.joinRow button {
+  border: 0;
+  background: linear-gradient(135deg, #2dd4bf, #22a4c4);
+  color: #03232a;
+  box-shadow: 0 8px 22px #14b8a644;
+}
+.create {
+  width: 100%;
+  min-height: 52px;
+  font-size: 15px;
+}
+.create:not(:disabled):hover,
+.joinRow button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px #14b8a666;
+}
+.create:not(:disabled):active,
+.joinRow button:not(:disabled):active {
+  transform: translateY(0);
+}
+
+.joinRow {
+  display: flex;
+  gap: 10px;
+}
+.joinRow input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid #547286;
+  border-radius: 12px;
+  background: #06111b;
+  color: #fff;
+  padding: 0 14px;
+  text-align: center;
+  text-transform: uppercase;
+  font: 800 18px ui-monospace, monospace;
+  letter-spacing: 6px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.joinRow input::placeholder {
+  color: #4b6577;
+}
+.joinRow input:focus {
+  outline: none;
+  border-color: #5eead4;
+  box-shadow: 0 0 0 3px #5eead433;
+}
+.joinRow button {
+  min-height: 52px;
+  flex: none;
+}
+
+/* nút phụ: Về menu game */
+.back {
+  border: 1px solid #ffffff26;
+  background: #ffffff0a;
+  color: #e2f3f8;
+}
+.back:hover {
+  border-color: #5eead477;
+  background: #ffffff14;
+}
+
+.error {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid #fb718555;
+  border-radius: 10px;
+  background: #fb71851a;
+  color: #fecdd3;
+  font-size: 14px;
+}
+
+/* ---------- trong phòng ---------- */
+.onlineMeta {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid #ffffff17;
+  border-radius: 14px;
+  background: #ffffff07;
+  box-shadow: 0 8px 25px #0003;
+}
+.player {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.player:last-child {
+  align-items: flex-end;
+  text-align: right;
+}
+.player span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.player small {
+  color: #8ba7b6;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.player b {
+  font: 800 20px ui-monospace, monospace;
+  color: #e2f3f8;
+}
+.playerTurn b {
+  color: #5eead4;
+}
+.code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.code code {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #07131e;
+  font-size: 20px;
+  letter-spacing: 5px;
+  color: #6ee7c2;
+}
+.copy {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #5eead455;
+  background: #5eead414;
+  color: #99f6e4;
+  font-size: 12px;
+}
+.code .copy:hover {
+  background: #5eead426;
+}
+.waiting {
+  margin: -6px 0 18px;
+  padding: 12px 16px;
+  border: 1px dashed #5eead455;
+  border-radius: 12px;
+  background: #5eead40d;
+  color: #a7f3d0;
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  .roomBox {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    min-height: 0;
+  }
+  .onlineMeta {
+    grid-template-columns: 1fr 1fr;
+  }
+  .code {
+    grid-column: 1 / -1;
+    order: -1;
+    justify-content: center;
+  }
+}

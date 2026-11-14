@@ -1,0 +1,64 @@
+.squareBoard {
+  position: relative;
+  grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(10, minmax(0, 1fr)) !important;
+  aspect-ratio: 1 / 1 !important;
+  overflow: hidden;
+}
+
+.squareCell {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1;
+  line-height: 1 !important;
+}
+
+.shotCell { z-index: 4; }
+
+.shipOverlay {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px #000b);
+}
+
+.shipOverlay i {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+
+.shipHorizontal {
+  left: calc(var(--ship-col) * 10%);
+  top: calc(var(--ship-row) * 10%);
+  width: calc(var(--ship-size) * 10%);
+  height: 10%;
+}
+
+.shipHorizontal i { inset: 5% 1%; }
+
+.shipVertical {
+  left: calc(var(--ship-col) * 10%);
+  top: calc(var(--ship-row) * 10%);
+  width: 10%;
+  height: calc(var(--ship-size) * 10%);
+}
+
+.shipVertical i {
+  left: 50%;
+  top: 50%;
+  width: calc(var(--ship-size) * 100%);
+  height: calc(100% / var(--ship-size));
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.shipDestroyed {
+  filter: grayscale(1) brightness(.55) sepia(.5) hue-rotate(310deg) drop-shadow(0 0 6px #f04444);
+}

@@ -1,0 +1,2 @@
+ALTER TABLE "BattleshipMatch" ADD COLUMN "messages" JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE "BoardGameMatch" ADD COLUMN "messages" JSONB NOT NULL DEFAULT '[]';

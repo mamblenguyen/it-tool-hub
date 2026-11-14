@@ -1,4 +1,4 @@
-import { AudioLines, BarChart3, BookOpen, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, type LucideIcon } from "lucide-react";
+import { Anchor, AudioLines, BarChart3, BookOpen, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, type LucideIcon } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -226,6 +226,31 @@ export const TOOLS = [
     badge: "Mới",
     roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi chiến dịch, mini games; tiến trình lưu trên trình duyệt theo tài khoản" }],
     settings: [],
+  },
+  {
+    key: "battleship",
+    category: "game",
+    name: "Battleship Arena",
+    description: "Đấu trường hải chiến chiến thuật: bố trí 5 chiến hạm trên lưới 10×10 và đối đầu AI ở 3 cấp độ.",
+    href: "/battleship",
+    icon: Anchor,
+    accent: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
+    thumbnail: "/games/battleship/thumbnail.svg",
+    badge: "Mới",
+    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi Classic Battle với AI; lưu thiết lập và thành tích trên trình duyệt" }],
+    settings: [],
+  },
+  {
+    key: "chess", category: "game", name: "Cờ vua", href: "/chess", icon: Swords,
+    description: "Cờ vua luật chuẩn: đấu AI 5 cấp độ, hai người cùng máy hoặc phòng realtime có đồng hồ.",
+    accent: "bg-slate-500/10 text-slate-700 dark:text-slate-300", thumbnail: "/games/chess/thumbnail.svg", badge: "Mới",
+    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi với máy, tại chỗ và multiplayer realtime" }], settings: [],
+  },
+  {
+    key: "xiangqi", category: "game", name: "Cờ tướng", href: "/xiangqi", icon: Swords,
+    description: "Cờ tướng đầy đủ luật: đấu AI 5 cấp độ, hai người cùng máy hoặc phòng realtime có đồng hồ.",
+    accent: "bg-red-500/10 text-red-700 dark:text-red-300", thumbnail: "/games/xiangqi/thumbnail.svg", badge: "Mới",
+    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi với máy, tại chỗ và multiplayer realtime" }], settings: [],
   },
 ] as const satisfies readonly ToolDefinition[];
 

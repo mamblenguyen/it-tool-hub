@@ -1,0 +1,19 @@
+.artBoard { position: relative; overflow: hidden; }
+.artCell { position: relative; z-index: 1; }
+.artCell:global(.ship) { background: #153d5266 !important; }
+.preview { background: #35d07f66 !important; }
+.shot { z-index: 3; }
+.shipArt { position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 4px #000b); }
+.shipArt span { position: absolute; display: block; background-repeat: no-repeat; background-size: contain; background-position: center; }
+.horizontal { left: calc(var(--col) * 10%); top: calc(var(--row) * 10%); width: calc(var(--size) * 10%); height: 10%; }
+.horizontal span { inset: 5% 1%; }
+.vertical { left: calc(var(--col) * 10%); top: calc(var(--row) * 10%); width: 10%; height: calc(var(--size) * 10%); }
+.vertical span { left: 50%; top: 50%; width: calc(var(--size) * 100%); height: calc(100% / var(--size)); transform: translate(-50%, -50%) rotate(90deg); }
+.destroyed { filter: grayscale(1) brightness(.55) sepia(.5) hue-rotate(310deg) drop-shadow(0 0 6px #f04444); }
+.fleetPicker { display: grid; gap: 6px; margin: 14px 0; }
+.fleetPicker button { display: flex; align-items: center; width: 100%; padding: 9px; text-align: left; }
+.fleetPicker button span { display: flex; flex-direction: column; }
+.fleetPicker button small { color: #79a3b5; }
+.fleetPicker button.selectedShip { border-color: #35d07f; box-shadow: inset 3px 0 #35d07f; }
+.placementActions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.placementActions button:last-child { grid-column: 1 / -1; }

@@ -57,6 +57,15 @@ model User {
   // Trò chơi: Nghe & điền từ
   publishedListenLessons ListenLesson[] @relation("ListenLessonPublisher")
   uploadedListenAudio    ListenAudio[]  @relation("ListenAudioUploader")
+
+  // Trò chơi: Battleship Arena
+  hostedBattleshipMatches BattleshipMatch[] @relation("BattleshipHost")
+  joinedBattleshipMatches BattleshipMatch[] @relation("BattleshipGuest")
+  wonBattleshipMatches    BattleshipMatch[] @relation("BattleshipWinner")
+
+  hostedBoardGameMatches BoardGameMatch[] @relation("BoardGameHost")
+  joinedBoardGameMatches BoardGameMatch[] @relation("BoardGameGuest")
+  wonBoardGameMatches    BoardGameMatch[] @relation("BoardGameWinner")
 }
 
 model Session {

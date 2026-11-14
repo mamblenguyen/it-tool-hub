@@ -1,0 +1,189 @@
+/* Khung chat trong trận (Cờ vua / Cờ tướng online). Tailwind preflight xoá padding của <button> → tự khai báo. */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  max-height: 680px;
+  border: 1px solid #ffffff1c;
+  border-radius: 16px;
+  background: #091824;
+  padding: 14px;
+  color: #d9edf7;
+}
+.chat header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid #294658;
+  padding: 2px 2px 11px;
+  font: 700 11px ui-monospace, monospace;
+  letter-spacing: 1px;
+}
+.chat header span {
+  color: #7693a5;
+  font-weight: 400;
+}
+.messages {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 2px;
+}
+.empty {
+  margin-top: 24px;
+  text-align: center;
+  color: #7693a5;
+  font-size: 13px;
+}
+.message {
+  max-width: 85%;
+  margin: 8px 0;
+}
+.message small {
+  color: #78a9be;
+  font-size: 10px;
+}
+.message p {
+  display: table;
+  margin: 2px 0;
+  padding: 8px 11px;
+  border-radius: 4px 12px 12px;
+  background: #17364a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mine {
+  margin-left: auto;
+  text-align: right;
+}
+.mine p {
+  margin-left: auto;
+  border-radius: 12px 4px 12px 12px;
+  background: #126477;
+}
+.sticker p {
+  font-size: 16px;
+  padding: 12px;
+  background: #312d5f;
+}
+
+/* hàng emoji: xuống dòng thay vì thanh cuộn ngang */
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-top: 1px solid #294658;
+  padding: 10px 0 8px;
+}
+.chat .quick button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.chat .quick button:not(:disabled):hover {
+  background: #ffffff14;
+  transform: scale(1.12);
+}
+.chat .quick button.active {
+  background: #5eead422;
+}
+
+.stickers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+.chat .stickers button {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid #ffffff1c;
+  border-radius: 10px;
+  background: #ffffff0a;
+  color: #e2f3f8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.chat .stickers button:not(:disabled):hover {
+  border-color: #5eead477;
+  background: #5eead414;
+}
+
+.chat form {
+  display: flex;
+  gap: 8px;
+}
+.chat form input {
+  min-width: 0;
+  flex: 1;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #34566b;
+  border-radius: 10px;
+  background: #07131e;
+  color: #fff;
+  font-size: 14px;
+}
+.chat form input:focus {
+  outline: none;
+  border-color: #5eead4;
+  box-shadow: 0 0 0 3px #5eead433;
+}
+.chat form button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2dd4bf, #22a4c4);
+  color: #03232a;
+  font-weight: 800;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chat button:disabled,
+.chat input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.chat button:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 2px;
+}
+
+.footer {
+  margin-top: 10px;
+}
+/* nút Đầu hàng */
+.chat .footer button {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #fb718566;
+  border-radius: 10px;
+  background: #fb71851a;
+  color: #fecdd3;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.chat .footer button:hover {
+  background: #fb718533;
+}
+
+@media (max-width: 850px) {
+  .chat {
+    min-height: 320px;
+    max-height: 440px;
+  }
+}

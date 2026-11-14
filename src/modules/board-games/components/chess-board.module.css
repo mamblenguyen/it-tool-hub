@@ -1,0 +1,5 @@
+.board{width:min(100%,680px);height:auto;aspect-ratio:1/1;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden}
+.cell{width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:1/1;box-sizing:border-box;overflow:hidden}
+.piece{display:block;font-family:"DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;font-weight:400;line-height:1;transform:translateY(-1%)}
+.white{color:#fff!important;-webkit-text-stroke:1.5px #17212b;text-shadow:0 2px 3px #0008!important}
+.black{color:#111820!important;-webkit-text-stroke:1px #e6d1a5;text-shadow:0 2px 2px #fff4!important}

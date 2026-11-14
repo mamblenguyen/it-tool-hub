@@ -1,0 +1,35 @@
+enum BattleshipMatchStatus {
+  WAITING
+  PLACEMENT
+  ACTIVE
+  FINISHED
+  ABANDONED
+}
+
+model BattleshipMatch {
+  id            String                  @id @default(cuid())
+  roomCode      String                  @unique
+  realtimeTopic String                  @unique
+  status        BattleshipMatchStatus   @default(WAITING)
+  hostId        String
+  host          User                    @relation("BattleshipHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guestId       String?
+  guest         User?                   @relation("BattleshipGuest", fields: [guestId], references: [id], onDelete: SetNull)
+  hostBoard     Json?
+  guestBoard    Json?
+  hostReady     Boolean                 @default(false)
+  guestReady    Boolean                 @default(false)
+  turnUserId    String?
+  winnerId      String?
+  winner        User?                   @relation("BattleshipWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+  shots         Json                    @default("[]")
+  messages      Json                    @default("[]")
+  version       Int                     @default(1)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  finishedAt    DateTime?
+
+  @@index([hostId, updatedAt])
+  @@index([guestId, updatedAt])
+  @@index([status, updatedAt])
+}
