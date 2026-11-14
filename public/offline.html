@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4c1d95" />
+    <title>Mất kết nối · IT Tool Hub</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f6fb;
+        --card: #ffffff;
+        --text: #18181b;
+        --muted: #52525b;
+        --accent: #6d28d9;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0b14;
+          --card: #16161f;
+          --text: #f4f4f5;
+          --muted: #a1a1aa;
+          --accent: #a78bfa;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      }
+      main {
+        max-width: 440px;
+        width: 100%;
+        background: var(--card);
+        border-radius: 20px;
+        padding: 28px 24px;
+        text-align: center;
+        box-shadow: 0 10px 40px rgb(0 0 0 / 0.12);
+      }
+      img {
+        width: 72px;
+        height: 72px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 16px 0 8px;
+      }
+      p {
+        color: var(--muted);
+        line-height: 1.55;
+        margin: 0 0 10px;
+      }
+      ul {
+        text-align: left;
+        color: var(--muted);
+        line-height: 1.55;
+        padding-left: 20px;
+      }
+      button {
+        margin-top: 12px;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 20px;
+        font-size: 15px;
+        font-weight: 700;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon.svg" alt="" />
+      <h1>Bạn đang offline</h1>
+      <p>IT Tool Hub cần kết nối mạng để đăng nhập và tải trang. Hãy kiểm tra Wi-Fi / mạng rồi thử lại.</p>
+      <ul>
+        <li>Dữ liệu của bạn vẫn an toàn trên máy chủ.</li>
+        <li>Mô hình AI (giọng nói, dịch offline, OCR) và từ điển game đã tải trước đó vẫn được giữ trên máy, lần sau mở nhanh hơn.</li>
+      </ul>
+      <button type="button" onclick="location.reload()">Thử lại</button>
+    </main>
+    <script>
+      // tự tải lại khi có mạng trở lại
+      window.addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

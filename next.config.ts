@@ -34,7 +34,18 @@ const nextConfig: NextConfig = {
     "/api/admin/templates/[file]": ["./samples/**/*"],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Service worker (PWA): luôn lấy bản mới nhất, đúng kiểu JS, CSP chặt (src/components/pwa, public/sw.js)
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
   },
 };
 

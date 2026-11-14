@@ -78,6 +78,8 @@ Vercel + Neon PostgreSQL, CI/CD qua GitHub: [docs/DEPLOY-VERCEL.md](docs/DEPLOY-
 
 VPS riêng (Ubuntu, app + PostgreSQL cùng máy, từ 2 vCPU / 4GB RAM), tự deploy qua GitHub Actions: [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md).
 
+**Cài như ứng dụng (PWA):** nút **Cài ứng dụng** trên thanh trên cùng (Chrome / Edge / Android; iPhone, Mac Safari có hướng dẫn) — biểu tượng riêng, cửa sổ riêng, tự cập nhật, miễn phí. Chi tiết: [docs/PWA.md](docs/PWA.md).
+
 ## Ghi chú về công cụ Giọng nói
 
 365VoiceSpeech gốc dùng giọng Windows SAPI và mô hình Whisper 3.2GB chạy bằng Python, không thể chạy trên Vercel. Bản trong Hub chạy **hoàn toàn trên trình duyệt**: đọc văn bản bằng Piper (giọng `vi_VN-vais1000`, `25hours`, `vivos`), nhận dạng bằng Whisper base/small (WebGPU nếu có, không thì CPU). Mô hình tải từ Hugging Face ở lần đầu rồi được trình duyệt giữ lại; âm thanh và văn bản không gửi lên máy chủ (server chỉ ghi nhật ký số ký tự / số giây). Khác bản gốc: chỉ xuất WAV (không MP3), không lưu lịch sử trên server, chất lượng nhận dạng thấp hơn Whisper large-v3.

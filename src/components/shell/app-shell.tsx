@@ -1,5 +1,6 @@
 "use client";
 
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -168,6 +169,7 @@ export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLin
               <span className="hidden sm:inline">Tìm nhanh...</span>
               <kbd className="ml-2 hidden rounded border bg-background px-1.5 py-0.5 font-mono text-[10px] lg:inline">Ctrl K</kbd>
             </button>
+            <InstallAppButton />
             <ThemeToggle />
           </div>
         </header>

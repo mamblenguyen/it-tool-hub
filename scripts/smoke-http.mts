@@ -132,6 +132,22 @@ check("word-quest thumbnail served", r.status === 200 && (r.headers.get("content
 r = await get("/", admin);
 check("home lists 365 Word Quest with its thumbnail", (await r.text()).includes("/games/word-quest/thumbnail.svg"), String(r.status));
 
+// ---------- PWA: cài được như ứng dụng (tài nguyên công khai, kể cả khi chưa đăng nhập) ----------
+r = await get("/manifest.webmanifest");
+const pwaManifest = (await r.json().catch(() => ({}))) as { name?: string; icons?: { src: string }[] };
+check("PWA manifest served to anonymous users", r.status === 200 && pwaManifest.name === "IT Tool Hub" && (pwaManifest.icons?.length ?? 0) >= 3, String(r.status));
+for (const icon of pwaManifest.icons ?? []) {
+  r = await get(icon.src);
+  check(`PWA icon ${icon.src} served`, r.status === 200, String(r.status));
+}
+r = await get("/sw.js");
+check("service worker served as JS, never cached by the browser", r.status === 200 && (r.headers.get("content-type") ?? "").includes("javascript") && (r.headers.get("cache-control") ?? "").includes("no-store"), `${r.status} ${r.headers.get("content-type")} ${r.headers.get("cache-control")}`);
+r = await get("/offline.html");
+check("offline fallback page served", r.status === 200 && (await r.text()).includes("offline"), String(r.status));
+r = await get("/login");
+const loginHtml = await r.text();
+check("pages link the manifest, icons and theme colour", loginHtml.includes('rel="manifest"') && loginHtml.includes("apple-touch-icon") && loginHtml.includes("theme-color"), String(r.status));
+
 // ---------- Thumbnail của mọi công cụ trên trang chủ (file tĩnh, không qua proxy đăng nhập) ----------
 r = await get("/", admin);
 const homeHtml = await r.text();
