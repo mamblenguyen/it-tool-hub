@@ -14,6 +14,7 @@ Cổng công cụ nội bộ của công ty: **một source code, một database
 | 365 Translate Studio | `/translate-studio` | Mới (miễn phí, chạy trên trình duyệt) | Người dùng |
 | Luyện gõ phím (trò chơi) | `/speed-typing` | Mới | Người chơi |
 | Nghe & điền từ (trò chơi) | `/listen-fill`, `/listen-fill/studio` | Mới | Biên tập nội dung · Người chơi |
+| 365 Word Quest (trò chơi) | `/word-quest` | Mới — Word Puzzle RPG, 3 Book · 30 chương (xem [docs/word-quest](docs/word-quest/)) | Người chơi |
 
 - **365 Translate Studio**: chụp ảnh bằng camera / quét ảnh, PDF (OCR) → dịch Anh ↔ Việt (Google / MyMemory miễn phí, dự phòng mô hình Opus-MT offline), nhận dạng giọng nói, file âm thanh → chữ, đọc to. Không cần API key, không tốn phí.
 - **Cài đặt từng công cụ** (giới hạn dung lượng, mặc định...): Super Admin chỉnh ở `/admin/tool-settings`, có hiệu lực ngay.

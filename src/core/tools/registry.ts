@@ -1,4 +1,4 @@
-import { AudioLines, BarChart3, BookOpen, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, type LucideIcon } from "lucide-react";
+import { AudioLines, BarChart3, BookOpen, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, type LucideIcon } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -45,6 +45,10 @@ export type ToolDefinition = {
   roles: readonly ToolRole[];
   /** Cài đặt lưu trữ theo tool, kiểm soát bởi Super Admin */
   settings?: readonly ToolSettingField[];
+  /** Ảnh bìa hiển thị trên thẻ ở trang chủ (đường dẫn trong public/) */
+  thumbnail?: string;
+  /** Nhãn trạng thái ngắn trên thẻ (vd. "Mới", "Beta") */
+  badge?: string;
 };
 
 export type ToolCategory = "tool" | "game";
@@ -199,6 +203,19 @@ export const TOOLS = [
       { key: "LISTEN_FILL_MAX_AUDIO_MB", kind: "int", default: "4", min: 1, max: 30, vercelMax: 4, label: "Dung lượng MP3 tối đa mỗi bài (MB)", description: "Trên Vercel tối đa 4MB (~8 phút MP3 64kbps). Trên VPS tối đa 30MB." },
       { key: "LISTEN_FILL_DEFAULT_LANG", kind: "enum", default: "", label: "Ngôn ngữ lọc sẵn ở thư viện bài", options: [{ value: "", label: "Tất cả ngôn ngữ" }, { value: "en", label: "English" }, { value: "ja", label: "日本語" }, { value: "zh", label: "中文" }, { value: "ko", label: "한국어" }, { value: "fr", label: "Français" }, { value: "de", label: "Deutsch" }, { value: "es", label: "Español" }, { value: "vi", label: "Tiếng Việt" }] },
     ],
+  },
+  {
+    key: "word-quest",
+    category: "game",
+    name: "365 Word Quest",
+    description: "Phiêu lưu ghép chữ: ghép từ tiếng Anh để chiến đấu, 3 cuốn sách · 30 chương, vật phẩm, ngọc, boss, sổ từ vựng.",
+    href: "/word-quest",
+    icon: Swords,
+    accent: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    thumbnail: "/games/word-quest/thumbnail.svg",
+    badge: "Mới",
+    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi chiến dịch, mini games; tiến trình lưu trên trình duyệt theo tài khoản" }],
+    settings: [],
   },
 ] as const satisfies readonly ToolDefinition[];
 

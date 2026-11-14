@@ -53,7 +53,7 @@ r = await get("/docs/manage/documents/new", editor);
 check("editor /docs/manage/documents/new → 200", r.status === 200, String(r.status));
 
 // Tool chạy trên trình duyệt: trang vẫn phải đăng nhập + có quyền tool (reviewer chỉ có quyền Tài liệu API)
-for (const tool of ["image-studio", "project-analyzer", "pdf-to-word", "doc-compare", "speed-typing", "listen-fill"]) {
+for (const tool of ["image-studio", "project-analyzer", "pdf-to-word", "doc-compare", "speed-typing", "listen-fill", "word-quest"]) {
   r = await get(`/${tool}`);
   check(`anon /${tool} → redirect /login`, r.status >= 300 && r.status < 400 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
   r = await get(`/${tool}`, "hub_session=forged-token");
@@ -114,6 +114,20 @@ r = await fetch(`${BASE}/api/listen-fill/lessons/${lessonId}`, { method: "DELETE
 check("editor unpublishes the lesson → 200", r.status === 200, String(r.status));
 r = await get(`/api/listen-fill/lessons/${lessonId}`, playerCookie);
 check("unpublished lesson is gone → 404", r.status === 404, String(r.status));
+
+// ---------- 365 Word Quest: tài nguyên tĩnh (từ điển offline, thumbnail) ----------
+r = await get("/games/word-quest/dictionary/words.txt");
+const words = await r.text();
+const wordList = words.split("\n");
+check("word-quest dictionary served as a static file (170k+ words)", r.status === 200 && wordList.length > 150_000 && wordList.includes("quiz"), String(r.status));
+r = await get("/games/word-quest/dictionary/definitions/b.json");
+check("word-quest definitions served (WordNet)", r.status === 200 && JSON.stringify(await r.json()).includes("\"book\""), String(r.status));
+r = await get("/games/word-quest/dictionary/LICENSE-WordNet.txt");
+check("WordNet license shipped with the data", r.status === 200 && (await r.text()).includes("Princeton"), String(r.status));
+r = await get("/games/word-quest/thumbnail.svg");
+check("word-quest thumbnail served", r.status === 200 && (r.headers.get("content-type") ?? "").includes("svg"), String(r.status));
+r = await get("/", admin);
+check("home lists 365 Word Quest with its thumbnail", (await r.text()).includes("/games/word-quest/thumbnail.svg"), String(r.status));
 
 // ---------- Cài đặt công cụ (chỉ Super Admin) ----------
 r = await get("/admin/tool-settings", admin);

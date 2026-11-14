@@ -1,0 +1,21 @@
+{
+  "version": "2026-11-12",
+  "words": 170398,
+  "definitions": 54543,
+  "minLength": 3,
+  "maxLength": 16,
+  "sources": [
+    {
+      "name": "ENABLE (Enhanced North American Benchmark Lexicon)",
+      "license": "Public domain",
+      "url": "https://raw.githubusercontent.com/dolph/dictionary/master/enable1.txt",
+      "use": "valid words"
+    },
+    {
+      "name": "Princeton WordNet 3.0",
+      "license": "WordNet License (see LICENSE-WordNet.txt)",
+      "url": "https://wordnet.princeton.edu/",
+      "use": "meanings, part of speech, topic, frequency"
+    }
+  ]
+}

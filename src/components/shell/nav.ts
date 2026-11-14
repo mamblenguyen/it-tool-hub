@@ -1,4 +1,4 @@
-import { AlertOctagon, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Server, SquarePen, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { AlertOctagon, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 
 /**
@@ -66,10 +66,11 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
     { href: "/listen-fill", label: "Thư viện bài nghe", icon: Headphones, exact: true },
     { href: "/listen-fill/studio", label: "Quản lý nội dung", icon: SquarePen, roles: ["EDITOR"] },
   ],
+  "word-quest": [{ href: "/word-quest", label: "Chơi ngay", icon: Swords, exact: true }],
 };
 
 /** Thứ tự nhóm tool trong sidebar */
-export const NAV_ORDER: readonly ToolKey[] = ["voice", "tasks", "project-analyzer", "image-studio", "pdf-to-word", "doc-compare", "translate-studio", "docs", "speed-typing", "listen-fill"];
+export const NAV_ORDER: readonly ToolKey[] = ["voice", "tasks", "project-analyzer", "image-studio", "pdf-to-word", "doc-compare", "translate-studio", "docs", "speed-typing", "listen-fill", "word-quest"];
 
 export const ADMIN_NAV: readonly NavLink[] = [
   { href: "/admin/users", label: "Người dùng & phân quyền", icon: Users },

@@ -22,6 +22,10 @@ function ToolCard({ tool, role, href = tool.href }: { tool: (typeof TOOLS)[numbe
   return (
     <li className="group flex flex-col rounded-xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
       <Link href={href} className="flex flex-1 flex-col p-5">
+        {"thumbnail" in tool && tool.thumbnail && (
+          // eslint-disable-next-line @next/next/no-img-element -- ảnh SVG tĩnh nhỏ, không cần tối ưu
+          <img src={tool.thumbnail} alt="" loading="lazy" className="-mx-5 -mt-5 mb-4 aspect-[2/1] w-[calc(100%+2.5rem)] max-w-none rounded-t-xl object-cover" />
+        )}
         <div className="flex items-center gap-3">
           <span className={cn("grid size-11 place-items-center rounded-xl", tool.accent)}>
             <tool.icon className="size-5" />
@@ -29,6 +33,7 @@ function ToolCard({ tool, role, href = tool.href }: { tool: (typeof TOOLS)[numbe
           <div className="min-w-0">
             <h3 className="font-semibold">{tool.name}</h3>
             <Badge tone="blue" className="mt-0.5">{roleLabel(tool.key, role)}</Badge>
+            {"badge" in tool && tool.badge && <Badge tone="amber" className="ml-1 mt-0.5">{tool.badge}</Badge>}
           </div>
           <ArrowRight className="ml-auto size-4 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-foreground" />
         </div>
