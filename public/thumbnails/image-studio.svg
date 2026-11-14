@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="XỬ LÝ ẢNH">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b0a24"/><stop offset="1" stop-color="#be185d"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#f9a8d4" stop-opacity=".35"/><stop offset="1" stop-color="#f9a8d4" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".08"/></pattern>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="400" height="200" fill="url(#bg)"/>
+  <rect width="400" height="200" fill="url(#dots)"/>
+  <rect width="400" height="200" fill="url(#glow)"/>
+  <g filter="url(#shadow)">
+
+    <rect x="70" y="26" width="190" height="140" rx="8" fill="#fdf2f8"/>
+    <rect x="80" y="36" width="170" height="120" rx="4" fill="#38bdf8"/>
+    <circle cx="214" cy="66" r="14" fill="#fde047"/>
+    <path d="M80 156 L130 92 L162 128 L190 102 L250 156 Z" fill="#16a34a"/><path d="M80 156 L130 92 L150 116 L110 156 Z" fill="#15803d"/>
+    <path d="M92 44 H76 V60 M238 44 H254 V60 M92 148 H76 V132 M238 148 H254 V132" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <rect x="280" y="40" width="80" height="112" rx="10" fill="#0f172a" opacity=".85"/>
+    <rect x="292" y="62" width="56" height="4" rx="2" fill="#475569" opacity="1"/><rect x="292" y="62" width="46" height="4" rx="2" fill="#f472b6"/><circle cx="338" cy="64" r="5" fill="#fff"/><rect x="292" y="92" width="56" height="4" rx="2" fill="#475569" opacity="1"/><rect x="292" y="92" width="26" height="4" rx="2" fill="#fbbf24"/><circle cx="318" cy="94" r="5" fill="#fff"/><rect x="292" y="122" width="56" height="4" rx="2" fill="#475569" opacity="1"/><rect x="292" y="122" width="58" height="4" rx="2" fill="#60a5fa"/><circle cx="350" cy="124" r="5" fill="#fff"/>
+  </g>
+  <text x="200" y="190" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="3" fill="#fff" opacity=".85">XỬ LÝ ẢNH</text>
+</svg>

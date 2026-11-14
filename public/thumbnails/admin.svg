@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="QUẢN TRỊ HUB">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2007"/><stop offset="1" stop-color="#a16207"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#fde68a" stop-opacity=".35"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".08"/></pattern>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="400" height="200" fill="url(#bg)"/>
+  <rect width="400" height="200" fill="url(#dots)"/>
+  <rect width="400" height="200" fill="url(#glow)"/>
+  <g filter="url(#shadow)">
+
+    <path d="M110 30 L160 46 V96 Q160 136 110 160 Q60 136 60 96 V46 Z" fill="#fef3c7"/>
+    <path d="M90 96 L106 112 L134 80" fill="none" stroke="#a16207" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="188" y="36" width="170" height="124" rx="12" fill="#0f172a" opacity=".85"/>
+    <circle cx="210" cy="64" r="11" fill="#60a5fa"/><circle cx="210" cy="60" r="4" fill="#fff"/><path d="M203 71 Q210 64 217 71" fill="#fff"/><rect x="230" y="58" width="60" height="5" rx="2.5" fill="#e2e8f0" opacity="1"/><rect x="230" y="68" width="40" height="4" rx="2" fill="#64748b" opacity="1"/><rect x="306" y="55" width="36" height="18" rx="9" fill="#facc15"/><circle cx="333" cy="64" r="7" fill="#fff"/><circle cx="210" cy="100" r="11" fill="#f472b6"/><circle cx="210" cy="96" r="4" fill="#fff"/><path d="M203 107 Q210 100 217 107" fill="#fff"/><rect x="230" y="94" width="60" height="5" rx="2.5" fill="#e2e8f0" opacity="1"/><rect x="230" y="104" width="40" height="4" rx="2" fill="#64748b" opacity="1"/><rect x="306" y="91" width="36" height="18" rx="9" fill="#facc15"/><circle cx="333" cy="100" r="7" fill="#fff"/><circle cx="210" cy="136" r="11" fill="#34d399"/><circle cx="210" cy="132" r="4" fill="#fff"/><path d="M203 143 Q210 136 217 143" fill="#fff"/><rect x="230" y="130" width="60" height="5" rx="2.5" fill="#e2e8f0" opacity="1"/><rect x="230" y="140" width="40" height="4" rx="2" fill="#64748b" opacity="1"/><rect x="306" y="127" width="36" height="18" rx="9" fill="#475569"/><circle cx="315" cy="136" r="7" fill="#fff"/>
+  </g>
+  <text x="200" y="190" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="3" fill="#fff" opacity=".85">QUẢN TRỊ HUB</text>
+</svg>

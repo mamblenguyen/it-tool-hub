@@ -92,6 +92,8 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
         {user.systemRole === "SUPER_ADMIN" && (
           <li className="group flex flex-col rounded-xl border border-dashed bg-card transition hover:-translate-y-0.5 hover:shadow-md">
             <Link href="/admin/users" className="flex flex-1 flex-col p-5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- ảnh SVG tĩnh nhỏ, không cần tối ưu */}
+              <img src="/thumbnails/admin.svg" alt="" loading="lazy" className="-mx-5 -mt-5 mb-4 aspect-[2/1] w-[calc(100%+2.5rem)] max-w-none rounded-t-xl object-cover" />
               <div className="flex items-center gap-3">
                 <span className="grid size-11 place-items-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-300">
                   <ShieldCheck className="size-5" />

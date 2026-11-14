@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="PHÂN TÍCH DỰ ÁN">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#042f3a"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#67e8f9" stop-opacity=".35"/><stop offset="1" stop-color="#67e8f9" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".08"/></pattern>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="400" height="200" fill="url(#bg)"/>
+  <rect width="400" height="200" fill="url(#dots)"/>
+  <rect width="400" height="200" fill="url(#glow)"/>
+  <g filter="url(#shadow)">
+
+    <rect x="44" y="28" width="132" height="140" rx="10" fill="#0f172a" opacity=".9"/>
+    <rect x="58" y="44" width="9" height="8" rx="1.5" fill="#fbbf24"/><text x="72" y="52" font-family="Consolas, monospace" font-size="10" fill="#e2e8f0">src</text><rect x="72" y="61" width="9" height="8" rx="1.5" fill="#fbbf24"/><text x="86" y="69" font-family="Consolas, monospace" font-size="10" fill="#e2e8f0">app</text><rect x="86" y="78" width="9" height="8" rx="1.5" fill="#60a5fa"/><text x="100" y="86" font-family="Consolas, monospace" font-size="10" fill="#e2e8f0">page.tsx</text><rect x="72" y="95" width="9" height="8" rx="1.5" fill="#fbbf24"/><text x="86" y="103" font-family="Consolas, monospace" font-size="10" fill="#e2e8f0">api</text><rect x="86" y="112" width="9" height="8" rx="1.5" fill="#60a5fa"/><text x="100" y="120" font-family="Consolas, monospace" font-size="10" fill="#e2e8f0">route.ts</text><rect x="58" y="129" width="9" height="8" rx="1.5" fill="#fbbf24"/><text x="72" y="137" font-family="Consolas, monospace" font-size="10" fill="#e2e8f0">prisma</text><rect x="58" y="146" width="9" height="8" rx="1.5" fill="#86efac"/><text x="72" y="154" font-family="Consolas, monospace" font-size="10" fill="#e2e8f0">package.json</text>
+    <line x1="268" y1="58" x2="226" y2="112" stroke="#67e8f9" stroke-width="2"/><line x1="268" y1="58" x2="312" y2="112" stroke="#67e8f9" stroke-width="2"/>
+    <line x1="226" y1="112" x2="250" y2="152" stroke="#67e8f9" stroke-width="2"/><line x1="312" y1="112" x2="290" y2="152" stroke="#67e8f9" stroke-width="2"/><line x1="312" y1="112" x2="348" y2="150" stroke="#67e8f9" stroke-width="2"/>
+    <circle cx="268" cy="58" r="16" fill="#ecfeff"/><text x="268" y="62" text-anchor="middle" font-family="Segoe UI, Arial" font-size="10" font-weight="800" fill="#0e7490">APP</text>
+    <circle cx="226" cy="112" r="12" fill="#a5f3fc"/><circle cx="312" cy="112" r="12" fill="#a5f3fc"/>
+    <circle cx="250" cy="152" r="9" fill="#22d3ee"/><circle cx="290" cy="152" r="9" fill="#22d3ee"/><circle cx="348" cy="150" r="9" fill="#22d3ee"/>
+  </g>
+  <text x="200" y="190" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="3" fill="#fff" opacity=".85">PHÂN TÍCH DỰ ÁN</text>
+</svg>

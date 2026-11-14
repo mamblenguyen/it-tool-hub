@@ -132,6 +132,16 @@ check("word-quest thumbnail served", r.status === 200 && (r.headers.get("content
 r = await get("/", admin);
 check("home lists 365 Word Quest with its thumbnail", (await r.text()).includes("/games/word-quest/thumbnail.svg"), String(r.status));
 
+// ---------- Thumbnail của mọi công cụ trên trang chủ (file tĩnh, không qua proxy đăng nhập) ----------
+r = await get("/", admin);
+const homeHtml = await r.text();
+const thumbs = [...new Set([...homeHtml.matchAll(/src="(\/(?:thumbnails|games)\/[^"]+\.svg)"/g)].map((m) => m[1]))];
+check("home shows a thumbnail for every tool + admin card", thumbs.length >= 12, String(thumbs.length));
+for (const src of thumbs) {
+  r = await get(src);
+  check(`thumbnail ${src} served as SVG`, r.status === 200 && (r.headers.get("content-type") ?? "").includes("svg"), String(r.status));
+}
+
 // ---------- Cài đặt công cụ (chỉ Super Admin) ----------
 r = await get("/admin/tool-settings", admin);
 const settingsHtml = await r.text();
