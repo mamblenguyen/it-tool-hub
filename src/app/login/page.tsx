@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { LayoutGrid } from "lucide-react";
 import { getCurrentUser } from "@/core/auth/session";
 import { TOOLS } from "@/core/tools/registry";
 import { LoginForm } from "./login-form";
@@ -16,9 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="grid min-h-screen place-items-center bg-gradient-to-br from-blue-500/5 via-transparent to-violet-500/10 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground shadow-md">
-            <LayoutGrid className="size-6" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo nhỏ, đã có kích thước cố định */}
+          <img src="/icons/icon-192.png" alt="IT Tool Hub" width={64} height={64} className="size-16 rounded-2xl shadow-md" />
           <h1 className="mt-3 text-2xl font-bold">IT Tool Hub</h1>
           <p className="mt-1 text-sm text-muted-foreground">Một tài khoản cho mọi công cụ nội bộ</p>
         </div>

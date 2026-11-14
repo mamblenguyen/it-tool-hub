@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: { default: "IT Tool Hub", template: "%s · IT Tool Hub" },
   description: "Cổng công cụ nội bộ: tài liệu API, quản lý công việc, giọng nói — dùng chung một tài khoản",
   applicationName: "IT Tool Hub",
-  // iPhone / iPad: tên và kiểu thanh trạng thái khi mở từ màn hình chính (manifest + icon do app/manifest.ts, app/icon.svg, app/apple-icon.png)
+  // iPhone / iPad: tên và kiểu thanh trạng thái khi mở từ màn hình chính (manifest + icon do app/manifest.ts, app/icon.png, app/apple-icon.png)
   appleWebApp: { capable: true, title: "Tool Hub", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };

@@ -36,7 +36,7 @@ describe("PWA manifest", () => {
     expect(icons.some((i) => i.sizes === "512x512" && i.purpose === "any")).toBe(true);
     expect(icons.some((i) => i.purpose === "maskable")).toBe(true);
     expect(pngSize(path.join(ROOT, "src/app/apple-icon.png"))).toBe("180x180");
-    expect(existsSync(path.join(ROOT, "src/app/icon.svg"))).toBe(true);
+    expect(pngSize(path.join(ROOT, "src/app/icon.png"))).toBe("192x192");
   });
 
   it("shortcuts open real tools", () => {

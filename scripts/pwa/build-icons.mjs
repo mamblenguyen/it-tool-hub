@@ -1,59 +1,63 @@
-// Biểu tượng ứng dụng (PWA) của IT Tool Hub: lưới 2×2 ô công cụ trên nền chàm.
-//   node scripts/pwa/build-icons.mjs
-// Ghi các file SVG gốc; các file PNG được xuất từ SVG bằng trình duyệt headless (xem docs/PWA.md) và commit kèm.
-//   public/icons/icon.svg          biểu tượng thường (bo góc, nền trong suốt ở góc)
-//   public/icons/maskable.svg      biểu tượng "maskable" (tràn viền, nội dung trong vùng an toàn 80%) cho Android
-//   src/app/icon.svg               favicon (Next.js tự thêm <link rel="icon">)
+// Tạo toàn bộ icon của IT Tool Hub từ logo gốc (assets/brand/logo-source.png, 1536×1024, nền xanh đen bán trong suốt).
+//   node scripts/pwa/build-icons.mjs [đường dẫn trình duyệt Chromium/Edge]
+// Dùng trình duyệt headless để cắt / bo góc / chuyển kích thước (không cần thư viện xử lý ảnh).
+//
+// Đầu ra:
+//   public/icons/icon-192.png, icon-512.png   icon thường: cắt vuông quanh biểu tượng, bo góc trong suốt
+//   public/icons/maskable-512.png             Android "maskable": biểu tượng trong vùng an toàn, nền tràn viền
+//   src/app/icon.png                          favicon (Next.js tự thêm <link rel="icon">)
+//   src/app/apple-icon.png                    iPhone / iPad 180×180, nền đặc (iOS tự bo góc, không hỗ trợ trong suốt)
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
-/** Bốn ô công cụ, mỗi ô một màu nhận diện + một ký hiệu đơn giản. */
-function tiles(offset, size) {
-  const gap = size * 0.08;
-  const tile = (size - gap) / 2;
-  const r = tile * 0.24;
-  const at = (i) => ({ x: offset + (i % 2) * (tile + gap), y: offset + Math.floor(i / 2) * (tile + gap) });
-  const s = tile / 120; // ký hiệu vẽ trên khung 120
-  const glyph = [
-    // tài liệu: các dòng chữ
-    `<rect x="30" y="34" width="60" height="9" rx="4.5"/><rect x="30" y="56" width="46" height="9" rx="4.5"/><rect x="30" y="78" width="54" height="9" rx="4.5"/>`,
-    // dịch: hai bong bóng
-    `<path d="M24 32 h44 a8 8 0 0 1 8 8 v22 a8 8 0 0 1 -8 8 h-26 l-12 10 v-10 h-6 a8 8 0 0 1 -8 -8 v-22 a8 8 0 0 1 8 -8z"/><path d="M58 64 h30 a8 8 0 0 1 8 8 v16 a8 8 0 0 1 -8 8 h-4 v8 l-10 -8 h-16 a8 8 0 0 1 -8 -8z" opacity=".7"/>`,
-    // giọng nói: sóng âm
-    `<rect x="26" y="50" width="10" height="20" rx="5"/><rect x="44" y="34" width="10" height="52" rx="5"/><rect x="62" y="24" width="10" height="72" rx="5"/><rect x="80" y="40" width="10" height="40" rx="5"/>`,
-    // công việc: dấu tích
-    `<path d="M28 62 l20 20 l44 -44" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`,
-  ];
-  const colors = ["#38bdf8", "#2dd4bf", "#34d399", "#fbbf24"];
-  return [0, 1, 2, 3]
-    .map((i) => {
-      const { x, y } = at(i);
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${tile.toFixed(1)}" height="${tile.toFixed(1)}" rx="${r.toFixed(1)}" fill="${colors[i]}"/>
-  <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(4)})" fill="#fff">${glyph[i]}</g>`;
-    })
-    .join("\n  ");
+const SOURCE = path.resolve("assets/brand/logo-source.png");
+// Vị trí biểu tượng trong logo gốc (đo bằng phân tích điểm ảnh): tâm và cạnh khung bo góc có viền phát sáng
+const LOGO = { width: 1536, height: 1024, centerX: 765, centerY: 498, box: 900 };
+const BACKGROUND = "radial-gradient(circle at 50% 46%, #0b1f7a 0%, #06104a 38%, #030722 70%, #01020d 100%)";
+
+const browser =
+  process.argv[2] ??
+  [
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].find((p) => fs.existsSync(p));
+if (!browser) throw new Error("Không tìm thấy Edge / Chrome. Truyền đường dẫn trình duyệt làm tham số.");
+if (!fs.existsSync(SOURCE)) throw new Error(`Thiếu logo gốc: ${SOURCE}`);
+
+const work = fs.mkdtempSync(path.join(os.tmpdir(), "hub-icons-"));
+const src = pathToFileURL(SOURCE).href;
+
+/**
+ * size: cạnh ảnh ra · fill: tỉ lệ khung biểu tượng (box) so với cạnh · radius: bo góc (%) · background: nền (null = trong suốt)
+ */
+function render(out, { size, fill, radius, background }) {
+  const scale = (size * fill) / LOGO.box;
+  const left = size / 2 - LOGO.centerX * scale;
+  const top = size / 2 - LOGO.centerY * scale;
+  const html = `<!doctype html><html><body style="margin:0;background:transparent">
+<div style="width:${size}px;height:${size}px;overflow:hidden;border-radius:${radius}%;position:relative;background:${background ?? "transparent"}">
+<img src="${src}" style="position:absolute;left:${left}px;top:${top}px;width:${LOGO.width * scale}px;height:${LOGO.height * scale}px">
+</div></body></html>`;
+  const page = path.join(work, `${path.basename(out)}.html`);
+  fs.writeFileSync(page, html);
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+  execFileSync(browser, [
+    "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", "--default-background-color=00000000",
+    `--user-data-dir=${path.join(work, "profile")}`, `--window-size=${size},${size}`, `--screenshot=${path.resolve(out)}`, pathToFileURL(page).href,
+  ], { stdio: "ignore" });
+  console.log(`✓ ${out} (${size}×${size})`);
 }
 
-const defs = `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs>`;
-
-// biểu tượng thường: nền bo góc, ô chiếm ~62% cạnh
-const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  ${defs}
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  ${tiles(96, 320)}
-</svg>
-`;
-
-// maskable: tràn viền (hệ điều hành tự cắt hình tròn / bo góc), nội dung trong vùng an toàn 80% ở giữa
-const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  ${defs}
-  <rect width="512" height="512" fill="url(#bg)"/>
-  ${tiles(136, 240)}
-</svg>
-`;
-
-fs.mkdirSync(path.resolve("public/icons"), { recursive: true });
-fs.writeFileSync(path.resolve("public/icons/icon.svg"), icon);
-fs.writeFileSync(path.resolve("public/icons/maskable.svg"), maskable);
-fs.writeFileSync(path.resolve("src/app/icon.svg"), icon);
-console.log("wrote public/icons/icon.svg, public/icons/maskable.svg, src/app/icon.svg");
+render("public/icons/icon-192.png", { size: 192, fill: 1, radius: 20, background: null });
+render("public/icons/icon-512.png", { size: 512, fill: 1, radius: 20, background: null });
+render("src/app/icon.png", { size: 192, fill: 1, radius: 20, background: null });
+render("public/icons/maskable-512.png", { size: 512, fill: 0.74, radius: 0, background: BACKGROUND });
+render("src/app/apple-icon.png", { size: 180, fill: 1, radius: 0, background: "#030722" });
+fs.rmSync(work, { recursive: true, force: true });

@@ -17,14 +17,14 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone"],
     orientation: "any",
-    background_color: "#0b0b14",
-    theme_color: "#4c1d95",
+    // màu theo logo (assets/brand/logo-source.png): thanh tiêu đề cửa sổ ứng dụng và màn hình chờ khi mở
+    background_color: "#030722",
+    theme_color: "#0b1f7a",
     categories: ["productivity", "utilities", "education"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-      { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
     ],
     // chuột phải vào biểu tượng ứng dụng (Windows / macOS) hoặc nhấn giữ (Android) để mở nhanh
     shortcuts: [

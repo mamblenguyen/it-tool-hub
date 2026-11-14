@@ -11,7 +11,6 @@ import {
   ChevronsUpDown,
   CornerDownLeft,
   House,
-  LayoutGrid,
   Lock,
   LogOut,
   Menu,
@@ -281,9 +280,8 @@ function SidebarBody({
     <div className="flex h-full flex-col">
       <div className={cn("flex h-14 shrink-0 items-center gap-2 border-b", collapsed ? "justify-center px-2" : "px-4")}>
         <Link href="/" className="flex min-w-0 items-center gap-2.5 font-semibold" title="IT Tool Hub">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-sm">
-            <LayoutGrid className="size-4" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo nhỏ, đã có kích thước cố định */}
+          <img src="/icons/icon-192.png" alt="" width={32} height={32} className="size-8 shrink-0 rounded-lg" />
           {!collapsed && <span className="truncate">IT Tool Hub</span>}
         </Link>
         {!collapsed && onToggle && (

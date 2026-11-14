@@ -9,12 +9,12 @@
 //  - Không can thiệp request sang tên miền khác (mô hình AI trên huggingface.co / jsdelivr...): các thư viện đó tự cache.
 //  - Đổi CACHE_VERSION khi đổi chiến lược cache: bản cũ bị xoá khi service worker mới kích hoạt.
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const SHELL_CACHE = `hub-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `hub-static-${CACHE_VERSION}`;
 const ASSET_CACHE = `hub-assets-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
-const SHELL_FILES = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon.svg"];
+const SHELL_FILES = [OFFLINE_URL, "/icons/icon-192.png"];
 
 /** Tài nguyên tĩnh lớn, dùng chung cho mọi người (không chứa dữ liệu riêng). */
 const ASSET_PREFIXES = ["/games/word-quest/dictionary/", "/games/word-quest/thumbnail.svg", "/thumbnails/", "/icons/", "/listen-fill-data/"];

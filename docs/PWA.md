@@ -30,13 +30,13 @@ Lý do không lưu trang HTML: trang chứa dữ liệu riêng của người đ
 | File | Vai trò |
 |---|---|
 | `src/app/manifest.ts` | Web App Manifest (`/manifest.webmanifest`): tên, màu, icon, phím tắt. |
-| `src/app/icon.svg`, `src/app/apple-icon.png` | Favicon và icon iOS (Next.js tự thêm thẻ `<link>`). |
-| `public/icons/` | Icon PWA: `icon-192.png`, `icon-512.png`, `maskable-512.png` (Android), `icon.svg`. |
+| `src/app/icon.png`, `src/app/apple-icon.png` | Favicon và icon iOS (Next.js tự thêm thẻ `<link>`). |
+| `public/icons/` | Icon PWA: `icon-192.png`, `icon-512.png` (bo góc trong suốt), `maskable-512.png` (Android). Cũng là logo ở thanh bên và trang đăng nhập. |
 | `public/sw.js` | Service worker viết tay (không thư viện). |
 | `public/offline.html` | Trang khi mất mạng (được lưu sẵn khi cài). |
 | `src/components/pwa/` | Đăng ký service worker (chỉ bản production), nút **Cài ứng dụng**, thông báo **có phiên bản mới → Tải lại**. |
 | `next.config.ts` | Header cho `/sw.js`: `Cache-Control: no-store`, đúng Content-Type, CSP chặt. |
-| `scripts/pwa/build-icons.mjs` | Sinh icon SVG; PNG xuất từ SVG bằng trình duyệt headless (Edge/Chrome: `--headless --screenshot --default-background-color=00000000`). |
+| `assets/brand/logo-source.png` + `scripts/pwa/build-icons.mjs` | Logo gốc (1536×1024) và script tạo mọi icon từ logo (cắt vuông quanh biểu tượng, bo góc, bản maskable, bản Apple) bằng Edge / Chrome headless: `node scripts/pwa/build-icons.mjs`. Đổi logo = thay file gốc, chỉnh vị trí `LOGO` trong script nếu bố cục khác, chạy lại, tăng `CACHE_VERSION` trong `public/sw.js`. |
 
 Chiến lược cache của `public/sw.js`:
 
