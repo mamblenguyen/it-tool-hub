@@ -1,7 +1,11 @@
 {
-  "version": "2026-11-12",
+  "version": "2026-11-14",
   "words": 170398,
-  "definitions": 54543,
+  "entries": 85332,
+  "withEnglishMeaning": 54543,
+  "withVietnameseMeaning": 75257,
+  "withExample": 25335,
+  "shards": 301,
   "minLength": 3,
   "maxLength": 16,
   "sources": [
@@ -15,7 +19,13 @@
       "name": "Princeton WordNet 3.0",
       "license": "WordNet License (see LICENSE-WordNet.txt)",
       "url": "https://wordnet.princeton.edu/",
-      "use": "meanings, part of speech, topic, frequency"
+      "use": "English meaning, part of speech, topic, frequency, English examples"
+    },
+    {
+      "name": "Vietnamese Wiktionary (via wiktextract / kaikki.org)",
+      "license": "CC BY-SA 4.0 (see LICENSE-Wiktionary.txt)",
+      "url": "https://kaikki.org/dictionary/downloads/vi/vi-extract.jsonl.gz",
+      "use": "Vietnamese meaning, IPA, examples with Vietnamese translation"
     }
   ]
 }

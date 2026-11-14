@@ -6,18 +6,19 @@ import { ACHIEVEMENTS } from "../data/achievements";
 import { TREASURE_BY_ID } from "../data/treasures";
 import type { BattleReport } from "../engine/progression-engine";
 import type { StringKey } from "../i18n";
-import { definitionsFor, POS_LABEL, topicLabel, type Definition } from "../learning";
+import { definitionsFor, type WordEntry } from "../learning";
 import type { SaveData } from "../storage/save-schema";
 import type { EnemyRank, PotionId } from "../types";
 import { EnemyArt, HeroArt, PotionIcon, TreasureIcon } from "./art";
 import { cx, GameButton, Parchment, RARITY_STYLE } from "./ui";
+import { DICTIONARY_CREDIT, WordInfo } from "./WordInfo";
 import css from "./word-quest.module.css";
 
 type T = (k: StringKey) => string;
 
 export function WordMeanings({ words, save, t, onMark }: { words: string[]; save: SaveData; t: T; onMark: (word: string, as: "unknown" | "mastered" | "none") => void }) {
   const unique = [...new Set(words)];
-  const [defs, setDefs] = useState<Record<string, Definition[]> | null>(null);
+  const [defs, setDefs] = useState<Record<string, WordEntry> | null>(null);
   useEffect(() => {
     let cancelled = false;
     void definitionsFor(unique).then((d) => !cancelled && setDefs(d));
@@ -30,23 +31,15 @@ export function WordMeanings({ words, save, t, onMark }: { words: string[]; save
   return (
     <div className="space-y-2">
       <h3 className="font-serif text-lg font-black">{t("wordsThisBattle")}</h3>
-      {!defs && <p className="text-sm opacity-70">Đang tra nghĩa…</p>}
-      {defs && (
-        <ul className="space-y-1.5">
-          {unique.map((w) => {
-            const d = defs[w]?.[0];
-            const unknown = save.learning.unknown.includes(w);
-            const mastered = save.learning.mastered.includes(w);
-            return (
-              <li key={w} className="rounded-lg border border-[#b08a4a]/50 bg-white/50 p-2 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <b className="font-serif text-base uppercase tracking-wide">{w}</b>
-                  {d && (
-                    <span className="text-xs opacity-75">
-                      {POS_LABEL[d.pos]} · {topicLabel(d.topic)}
-                    </span>
-                  )}
-                  <span className="ml-auto flex gap-1">
+      <ul className="space-y-1.5">
+        {unique.map((w) => {
+          const unknown = save.learning.unknown.includes(w);
+          const mastered = save.learning.mastered.includes(w);
+          return (
+            <li key={w} className="rounded-lg border border-[#b08a4a]/50 bg-white/50 p-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <b className="font-serif text-base uppercase tracking-wide">{w}</b>
+                <span className="ml-auto flex gap-1">
                     <button type="button" onClick={() => onMark(w, unknown ? "none" : "unknown")} className={cx("rounded-md border px-2 py-0.5 text-xs", unknown ? "border-red-600 bg-red-600 text-white" : "border-[#b08a4a]")}>
                       {t("markUnknown")}
                     </button>
@@ -55,13 +48,12 @@ export function WordMeanings({ words, save, t, onMark }: { words: string[]; save
                     </button>
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs opacity-85">{d ? d.gloss : t("noMeaning")}</p>
+                <WordInfo word={w} entry={defs?.[w]} loaded={defs !== null} compact className="mt-1" />
               </li>
             );
           })}
         </ul>
-      )}
-      <p className="text-[10px] opacity-60">Nghĩa tiếng Anh từ Princeton WordNet 3.0 (offline).</p>
+      <p className="text-[10px] opacity-60">{DICTIONARY_CREDIT}</p>
     </div>
   );
 }

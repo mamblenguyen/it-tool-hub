@@ -75,12 +75,14 @@ Poison, Burn, Freeze, Stun, Power Down, Power Up, Weakness, Life Leech (kỹ nă
 | | Nguồn | Giấy phép | Dùng cho | Quy mô |
 |---|---|---|---|---|
 | Danh sách từ | ENABLE (Enhanced North American Benchmark Lexicon) | Public domain | Kiểm tra từ hợp lệ | **170.398 từ** (3–16 chữ, a–z) |
-| Nghĩa | Princeton WordNet 3.0 | WordNet License (kèm `LICENSE-WordNet.txt`) | Nghĩa, loại từ, chủ đề, tần suất (chế độ học từ) | **54.543 từ** có nghĩa |
+| Nghĩa tiếng Anh | Princeton WordNet 3.0 | WordNet License (kèm `LICENSE-WordNet.txt`) | Nghĩa tiếng Anh, loại từ, chủ đề, tần suất, câu ví dụ tiếng Anh | **54.543 từ** |
+| Nghĩa tiếng Việt | Wiktionary tiếng Việt (mục từ tiếng Anh), trích xuất bởi wiktextract / kaikki.org | CC BY-SA 4.0 (kèm `LICENSE-Wiktionary.txt`, ghi nguồn trong game) | Nghĩa tiếng Việt, nhãn loại từ, phiên âm IPA, câu ví dụ kèm bản dịch | **75.257 từ** có nghĩa tiếng Việt; **25.335 từ** có câu ví dụ |
 
-- Phiên bản dữ liệu: `public/games/word-quest/dictionary/meta.json`.
+- Phiên bản dữ liệu: `public/games/word-quest/dictionary/meta.json`. Nghĩa / ví dụ tách thành 301 file theo 2 chữ cái đầu (`definitions/<ab>.json`, file lớn nhất ~160 KB nén) và chỉ tải phần cần dùng.
+- Hiển thị nghĩa tiếng Việt theo loại từ phổ biến nhất trước (tần suất WordNet), vd. *brave* → tính từ “can đảm” trước danh từ. Câu ví dụ: ưu tiên ví dụ có bản dịch tiếng Việt (Wiktionary), sau đó ví dụ tiếng Anh (WordNet). Không có dữ liệu → ghi “chưa có”, **không dịch máy, không tự bịa**.
 - Tra cứu: `Set` trong bộ nhớ (O(1)), không phân biệt hoa / thường, chuẩn hoá NFC; tìm từ ghép được từ bảng theo độ dài (dùng cho gợi ý, kiểm tra bảng chơi được).
 - Biến thể từ (số nhiều, chia động từ…): theo chính sách của ENABLE (có sẵn các dạng biến thể).
 - Từ điển tải **một lần khi vào trận** (~445 KB nén), không nằm trong bundle JavaScript.
-- **Cập nhật:** tải `enable1.txt` và `WNdb-3.0.tar.gz` (giải nén) rồi chạy
-  `node scripts/word-quest/build-dictionary.mjs <enable1.txt> <thư mục dict của WordNet>`, kiểm tra `meta.json`, chạy test, commit `public/games/word-quest/dictionary`.
+- **Cập nhật:** tải `enable1.txt`, `WNdb-3.0.tar.gz` (giải nén) và `vi-extract.jsonl.gz` (https://kaikki.org/dictionary/downloads/vi/vi-extract.jsonl.gz) rồi chạy
+  `node scripts/word-quest/build-dictionary.mjs <enable1.txt> <thư mục dict của WordNet> <vi-extract.jsonl.gz>`, kiểm tra `meta.json`, chạy test, commit `public/games/word-quest/dictionary`.
 - Đổi nguồn: cài đặt interface `WordChecker` (adapter) — engine không phụ thuộc nguồn cụ thể.

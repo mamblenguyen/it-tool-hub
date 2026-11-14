@@ -1,6 +1,6 @@
 # 365 Word Quest — Test plan & status
 
-Chạy: `npm test -- src/modules/word-quest` (71 test) · toàn bộ dự án: `npm test` · HTTP: `npm run build && npm run smoke`.
+Chạy: `npm test -- src/modules/word-quest` (77 test) · toàn bộ dự án: `npm test` · HTTP: `npm run build && npm run smoke`.
 
 | Nhóm (đặc tả) | File | Nội dung đã kiểm tra |
 |---|---|---|
@@ -11,6 +11,7 @@ Chạy: `npm test -- src/modules/word-quest` (71 test) · toàn bộ dự án: `
 | Save Engine | `storage/save-manager.test.ts` | Save, load, reload (manager mới), tách theo tài khoản, sao lưu mỗi lần ghi, từ chối dữ liệu hỏng (giữ bản cũ), khôi phục từ bản sao khi bản chính hỏng, cả hai hỏng → bắt đầu mới + cảnh báo, migration v1 → v2 và ghi lại, từ chối phiên bản mới hơn, reset (giữ bản cũ), xuất / nhập JSON. |
 | Campaign | `engine/campaign.test.ts` | 3 Book × 10 chương, mọi chương có ≥ 3 trận chiến + boss cuối, quái hợp lệ, các chương khác nhau; mọi vật phẩm nhận được đúng nơi ghi; mở khoá đúng thứ tự, không mở sai chương, không thưởng trận chưa mở; hoàn thành chương → thưởng một lần, tự trang bị, sang chương mới; không lặp thưởng khi đánh lại / sau khi tải lại / mở rương lần hai; lên cấp + thuốc; trang bị 3 ô (đổi chỗ, không trùng, không trang bị đồ chưa có); thua không thưởng. |
 | Cân bằng | `engine/balance.test.ts` | Mô phỏng người chơi trung bình đi hết 30 chương: cấp người chơi bám sát quái; trận thường ngắn & an toàn; tinh anh thắng được không cần thuốc; boss là trận thật (≥ 3 lượt) và thắng được với ≤ 2 bình máu. |
+| Học từ (tiếng Việt) | `learning.test.ts` | Dữ liệu thật: nguồn / giấy phép / độ phủ trong `meta.json`; *sea* → “Biển”, IPA, ví dụ “by sea → bằng đường biển”; *brave* xếp tính từ trước; dùng ví dụ WordNet khi Wiktionary không có; từ không có dữ liệu không bị bịa nghĩa; thẻ từ hiển thị đủ nghĩa, IPA, ví dụ, in đậm từ trong câu. |
 | Giao diện | `components/screens.render.test.ts` | Mọi màn hình render không lỗi với bản lưu thật: menu (mới / đang chơi), bản đồ, trận (16 ô, hai bên, nút, vật phẩm, phase boss), thắng (lên cấp, vật phẩm), thua, túi đồ, bộ sưu tập, thành tích, sổ từ vựng, mini games, cài đặt, Word Master. |
 | Tích hợp Hub (HTTP) | `scripts/smoke-http.mts` | `/word-quest`: chưa đăng nhập → /login, cookie giả → /login, không có quyền → bị từ chối, Super Admin → 200; từ điển, nghĩa, giấy phép WordNet, thumbnail được phục vụ tĩnh; trang chủ hiển thị thẻ game. |
 
@@ -23,5 +24,5 @@ Chạy: `npm test -- src/modules/word-quest` (71 test) · toàn bộ dự án: `
 
 - Hai chế độ mini game trong danh sách tham khảo của đặc tả mang tên riêng của trò chơi khác → không dùng tên đó và **chưa làm** (kiến trúc `MODES` cho phép thêm). Đã có: Arena, Daily Word Challenge, Word Master, Boss Rush, Endless Battle.
 - Ngôn ngữ giao diện: menu / nút / thông báo chính có Tiếng Việt và English; nhật ký trận, mô tả vật phẩm / chương hiện chỉ có tiếng Việt.
-- Nghĩa của từ là tiếng Anh (WordNet); chưa có nghĩa tiếng Việt (không có nguồn offline giấy phép phù hợp — không tự dịch / bịa).
+- Khoảng 12% từ có nghĩa tiếng Anh nhưng chưa có nghĩa tiếng Việt, và ~70% từ chưa có câu ví dụ — theo độ phủ của nguồn mở; game ghi rõ “chưa có”, không dịch máy.
 - Bản lưu chỉ nằm trên trình duyệt (theo đặc tả: IndexedDB); đổi máy cần Xuất / Nhập bản lưu.

@@ -1,39 +1,93 @@
-// Chế độ học từ: nghĩa tiếng Anh từ WordNet 3.0 (offline, public/games/word-quest/dictionary/definitions/<chữ cái>.json, tải theo
-// chữ cái đầu khi cần). Không gọi API dịch / AI. Từ không có trong WordNet → báo "chưa có nghĩa", không tự bịa.
+// Chế độ học từ — dữ liệu offline (public/games/word-quest/dictionary/definitions/<2 chữ cái đầu>.json, tải khi cần):
+//   - nghĩa tiếng Việt, loại từ, phiên âm IPA, câu ví dụ có bản dịch: Wiktionary tiếng Việt (CC BY-SA 4.0)
+//   - nghĩa tiếng Anh, chủ đề, tần suất, câu ví dụ tiếng Anh: Princeton WordNet 3.0
+// Không gọi API dịch / AI. Không có dữ liệu → hiển thị "chưa có", không tự bịa nghĩa hay ví dụ.
 
-export type Definition = { pos: "n" | "v" | "a" | "r"; topic: string; freq: number; gloss: string };
-type Raw = [Definition["pos"], string, number, string][];
+export type Pos = "n" | "v" | "a" | "r";
+/** Nghĩa tiếng Anh (WordNet) */
+export type Definition = { pos: Pos; topic: string; freq: number; gloss: string; example: string };
+/** Một mục nghĩa tiếng Việt (Wiktionary): nhãn loại từ, các nghĩa, ví dụ [tiếng Anh, bản dịch] */
+export type ViSense = { pos: string; meanings: string[]; examples: { en: string; vi: string }[] };
+export type WordEntry = { en: Definition[]; vi: ViSense[]; ipa: string | null };
 
-const cache = new Map<string, Promise<Record<string, Raw>>>();
+type RawEntry = {
+  en?: [Pos, string, number, string, string?][];
+  vi?: [string, string[], [string, string][]][];
+  ipa?: string;
+};
 
-function loadLetter(letter: string): Promise<Record<string, Raw>> {
-  if (!/^[a-z]$/.test(letter)) return Promise.resolve({});
-  let p = cache.get(letter);
+const cache = new Map<string, Promise<Record<string, RawEntry>>>();
+
+function loadShard(prefix: string): Promise<Record<string, RawEntry>> {
+  if (!/^[a-z]{2}$/.test(prefix)) return Promise.resolve({});
+  let p = cache.get(prefix);
   if (!p) {
-    p = fetch(`/games/word-quest/dictionary/definitions/${letter}.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<Record<string, Raw>>) : ({} as Record<string, Raw>)))
+    p = fetch(`/games/word-quest/dictionary/definitions/${prefix}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<Record<string, RawEntry>>) : ({} as Record<string, RawEntry>)))
       .catch(() => {
-        cache.delete(letter);
-        return {} as Record<string, Raw>;
+        cache.delete(prefix);
+        return {} as Record<string, RawEntry>;
       });
-    cache.set(letter, p);
+    cache.set(prefix, p);
   }
   return p;
 }
 
-export async function definitionsFor(words: readonly string[]): Promise<Record<string, Definition[]>> {
-  const out: Record<string, Definition[]> = {};
-  const letters = [...new Set(words.map((w) => w[0]))];
-  const chunks = await Promise.all(letters.map(loadLetter));
-  const byLetter = Object.fromEntries(letters.map((l, i) => [l, chunks[i]]));
+export function parseEntry(raw: RawEntry): WordEntry {
+  return {
+    en: (raw.en ?? []).map(([pos, topic, freq, gloss, example]) => ({ pos, topic, freq, gloss, example: example ?? "" })),
+    vi: (raw.vi ?? []).map(([pos, meanings, examples]) => ({ pos, meanings, examples: examples.map(([en, vi]) => ({ en, vi })) })),
+    ipa: raw.ipa ?? null,
+  };
+}
+
+/** Nghĩa (Anh + Việt), IPA, ví dụ của các từ; tải theo 2 chữ cái đầu, có cache. Từ không có dữ liệu: không có trong kết quả. */
+export async function definitionsFor(words: readonly string[]): Promise<Record<string, WordEntry>> {
+  const prefixes = [...new Set(words.map((w) => w.slice(0, 2)))];
+  const shards = Object.fromEntries(await Promise.all(prefixes.map(async (p) => [p, await loadShard(p)] as const)));
+  const out: Record<string, WordEntry> = {};
   for (const w of words) {
-    const raw = byLetter[w[0]]?.[w];
-    if (raw) out[w] = raw.map(([pos, topic, freq, gloss]) => ({ pos, topic, freq, gloss }));
+    const raw = shards[w.slice(0, 2)]?.[w];
+    if (raw) out[w] = parseEntry(raw);
   }
   return out;
 }
 
-export const POS_LABEL: Record<Definition["pos"], string> = { n: "danh từ", v: "động từ", a: "tính từ", r: "trạng từ" };
+/** Nhãn loại từ tiếng Việt của Wiktionary ứng với loại từ của WordNet */
+const VI_POS: Record<Pos, RegExp> = { n: /danh từ/i, v: /động từ/i, a: /tính từ/i, r: /(phó|trạng) từ/i };
+
+/**
+ * Các nghĩa tiếng Việt, loại từ phổ biến nhất lên trước (theo tần suất WordNet của từ):
+ * vd. "brave" → Tính từ "can đảm" trước Danh từ "chiến sĩ da đỏ".
+ */
+export function vietnameseSenses(entry: WordEntry): ViSense[] {
+  const order = entry.en.map((d) => d.pos);
+  const rank = (s: ViSense) => {
+    const i = order.findIndex((p) => VI_POS[p].test(s.pos));
+    return i < 0 ? order.length : i;
+  };
+  return [...entry.vi].sort((a, b) => rank(a) - rank(b));
+}
+
+/** Nghĩa tiếng Việt ngắn gọn (để hiện trên thẻ / danh sách), null nếu chưa có. */
+export function vietnameseMeaning(entry: WordEntry | undefined, max = 3): string | null {
+  if (!entry?.vi.length) return null;
+  const meanings = vietnameseSenses(entry).flatMap((s) => s.meanings);
+  return [...new Set(meanings)].slice(0, max).join("; ");
+}
+
+/** Câu ví dụ: ưu tiên ví dụ có bản dịch tiếng Việt (Wiktionary), sau đó ví dụ tiếng Anh của WordNet. */
+export function exampleOf(entry: WordEntry | undefined): { en: string; vi: string | null } | null {
+  if (!entry) return null;
+  for (const s of vietnameseSenses(entry)) {
+    const ex = s.examples.find((e) => e.en && e.vi) ?? s.examples.find((e) => e.en);
+    if (ex) return { en: ex.en, vi: ex.vi || null };
+  }
+  const en = entry.en.find((d) => d.example)?.example;
+  return en ? { en, vi: null } : null;
+}
+
+export const POS_LABEL: Record<Pos, string> = { n: "danh từ", v: "động từ", a: "tính từ", r: "trạng từ" };
 
 /** Nhóm chủ đề (từ lexicographer file của WordNet) để lọc. */
 export const TOPICS: Record<string, string> = {
@@ -45,14 +99,15 @@ export const TOPICS: Record<string, string> = {
   event: "Sự kiện", object: "Tự nhiên", process: "Quá trình", relation: "Quan hệ", motive: "Động cơ", Tops: "Khái quát",
 };
 export const topicLabel = (topic: string) => TOPICS[topic] ?? "Khác";
+export const topicOf = (entry: WordEntry | undefined) => (entry?.en[0] ? topicLabel(entry.en[0].topic) : null);
 
 export type Difficulty = "easy" | "medium" | "hard";
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Dễ", medium: "Vừa", hard: "Khó" };
 
 /** Độ khó ước lượng: từ ngắn và phổ biến (tần suất WordNet cao) là dễ; từ dài / hiếm / không có nghĩa là khó. */
-export function difficultyOf(word: string, defs?: Definition[]): Difficulty {
-  const freq = defs?.reduce((s, d) => s + d.freq, 0) ?? 0;
-  if (!defs?.length) return "hard";
+export function difficultyOf(word: string, entry?: WordEntry): Difficulty {
+  if (!entry || (!entry.en.length && !entry.vi.length)) return "hard";
+  const freq = entry.en.reduce((s, d) => s + d.freq, 0);
   if (freq >= 5 && word.length <= 6) return "easy";
   if (freq >= 1 || word.length <= 5) return "medium";
   return "hard";

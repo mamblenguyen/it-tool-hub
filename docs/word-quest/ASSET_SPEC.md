@@ -12,7 +12,7 @@ Mọi tài nguyên đều **tự thiết kế** cho game này. Không dùng hìn
 | Ô chữ (đồng / bạc / vàng / Qu), giấy da, animation (nhún, trúng đòn, lao tới, số sát thương bay, lên cấp, rung khi sai) | CSS Module | `components/word-quest.module.css` | Trong bundle CSS của trang game |
 | Âm thanh (chọn, sai, tấn công, chí mạng, trúng đòn, hồi máu, ngọc, thuốc, xáo, thắng, thua, lên cấp) + nhạc nền vòng hợp âm | Tổng hợp bằng Web Audio API | `audio/audio-manager.ts` | Không có file; AudioContext tạo sau thao tác đầu tiên |
 | Thumbnail thẻ trang chủ | SVG tĩnh | `public/games/word-quest/thumbnail.svg` | `loading="lazy"` |
-| Từ điển (ENABLE) + nghĩa (WordNet 3.0) | Dữ liệu tĩnh, dựng bằng script | `public/games/word-quest/dictionary/` | Tải khi vào trận / mở sổ từ vựng, theo chữ cái |
+| Từ điển (ENABLE) + nghĩa tiếng Anh (WordNet 3.0) + nghĩa tiếng Việt, IPA, ví dụ (Wiktionary tiếng Việt, CC BY-SA 4.0) | Dữ liệu tĩnh, dựng bằng script | `public/games/word-quest/dictionary/` | Tải khi vào trận / mở sổ từ vựng, theo chữ cái |
 
 Chế độ "Giảm bớt" (Cài đặt) và `prefers-reduced-motion` tắt các animation lặp / rung; số sát thương vẫn hiện.
 

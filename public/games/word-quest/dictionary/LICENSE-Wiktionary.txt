@@ -1,0 +1,10 @@
+Vietnamese meanings, Vietnamese part-of-speech labels, IPA and example sentences (field "vi" and "ipa" in definitions/*.json)
+come from the English entries of the Vietnamese Wiktionary (https://vi.wiktionary.org), contributors of Wiktionary,
+as extracted by wiktextract (https://github.com/tatuylonen/wiktextract) and published by kaikki.org.
+
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: entries filtered to lowercase English words present in the game's word list; meanings, examples and
+translations trimmed (max 4 meanings, 2 examples per entry) and merged with WordNet data. This derived data file
+is distributed under the same CC BY-SA 4.0 license.

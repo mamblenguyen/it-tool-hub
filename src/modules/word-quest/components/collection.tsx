@@ -1,18 +1,19 @@
 "use client";
 
 // Túi đồ & cửa hàng, Bộ sưu tập (quái vật / ngọc / vật phẩm), Thành tích, Sổ từ vựng (chế độ học từ).
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { MAX_POTIONS, POTIONS, TREASURE_SLOTS } from "../config";
 import { ACHIEVEMENTS } from "../data/achievements";
 import { ENEMIES } from "../data/enemies";
 import { GEMS } from "../data/gems";
 import { SHOP_TREASURES, TREASURE_BY_ID, TREASURES } from "../data/treasures";
 import type { StringKey } from "../i18n";
-import { definitionsFor, DIFFICULTY_LABEL, difficultyOf, POS_LABEL, topicLabel, type Definition, type Difficulty } from "../learning";
+import { definitionsFor, DIFFICULTY_LABEL, difficultyOf, topicOf, vietnameseMeaning, type Difficulty, type WordEntry } from "../learning";
 import type { SaveData } from "../storage/save-schema";
 import type { PotionId } from "../types";
 import { EnemyArt, GemIcon, PotionIcon, TreasureIcon } from "./art";
 import { cx, GameButton, Parchment, RARITY_STYLE, ScreenHeader } from "./ui";
+import { DICTIONARY_CREDIT, WordInfo } from "./WordInfo";
 
 type T = (k: StringKey) => string;
 
@@ -251,12 +252,12 @@ export function LearningScreen({ save, t, onBack, onMark }: { save: SaveData; t:
   const [difficulty, setDifficulty] = useState<"" | Difficulty>("");
   const [sort, setSort] = useState<"recent" | "count" | "alpha" | "length">("recent");
   const [page, setPage] = useState(0);
-  const [defs, setDefs] = useState<Record<string, Definition[]>>({});
+  const [defs, setDefs] = useState<Record<string, WordEntry>>({});
   const [loaded, setLoaded] = useState(false);
   const [review, setReview] = useState<{ index: number; reveal: boolean } | null>(null);
 
   const entries = Object.entries(save.learning.words);
-  const allWords = useMemo(() => entries.map(([w]) => w), [entries]);
+  const allWords = entries.map(([w]) => w);
   // tải nghĩa của mọi từ trong sổ (theo chữ cái đầu, có cache) để lọc theo chủ đề / độ khó
   useEffect(() => {
     let cancelled = false;
@@ -273,12 +274,13 @@ export function LearningScreen({ save, t, onBack, onMark }: { save: SaveData; t:
   }, [allWords.length]);
 
   const rows = entries
-    .filter(([w]) => !q.trim() || w.includes(q.trim().toLowerCase()))
+    // tìm theo từ tiếng Anh hoặc theo nghĩa tiếng Việt (gõ "biển" ra "sea")
+    .filter(([w]) => !q.trim() || w.includes(q.trim().toLowerCase()) || (vietnameseMeaning(defs[w], 6) ?? "").toLowerCase().includes(q.trim().toLowerCase()))
     .filter(([w]) => (status === "unknown" ? save.learning.unknown.includes(w) : status === "mastered" ? save.learning.mastered.includes(w) : true))
-    .filter(([w]) => !topic || defs[w]?.[0] && topicLabel(defs[w][0].topic) === topic)
+    .filter(([w]) => !topic || topicOf(defs[w]) === topic)
     .filter(([w]) => !difficulty || difficultyOf(w, defs[w]) === difficulty)
     .sort(([a, x], [b, y]) => (sort === "count" ? y.count - x.count : sort === "alpha" ? a.localeCompare(b) : sort === "length" ? b.length - a.length : y.last.localeCompare(x.last)));
-  const topics = [...new Set(Object.values(defs).map((d) => topicLabel(d[0].topic)))].sort();
+  const topics = [...new Set(Object.values(defs).map((d) => topicOf(d)).filter((x): x is string => !!x))].sort();
   const totalUses = entries.reduce((s, [, e]) => s + e.count, 0);
   const longest = entries.reduce((l, [w]) => (w.length > l.length ? w : l), "");
   const byLength = [3, 4, 5, 6, 7].map((n) => ({ n, count: entries.filter(([w]) => (n === 7 ? w.length >= 7 : w.length === n)).length }));
@@ -286,7 +288,7 @@ export function LearningScreen({ save, t, onBack, onMark }: { save: SaveData; t:
 
   return (
     <div>
-      <ScreenHeader title={t("learning")} subtitle="Mọi từ bạn ghép trong game được ghi lại kèm nghĩa (WordNet, offline)." onBack={onBack} backLabel={t("menu")} />
+      <ScreenHeader title={t("learning")} subtitle="Mọi từ bạn ghép trong game được ghi lại kèm nghĩa tiếng Việt, phiên âm và câu ví dụ (offline)." onBack={onBack} backLabel={t("menu")} />
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {[
           { label: "Từ khác nhau", value: entries.length },
@@ -320,7 +322,7 @@ export function LearningScreen({ save, t, onBack, onMark }: { save: SaveData; t:
           </p>
           <p className="font-serif text-4xl font-black uppercase tracking-widest">{reviewWords[review.index % reviewWords.length]}</p>
           {review.reveal ? (
-            <p className="mx-auto mt-2 max-w-xl text-sm">{defs[reviewWords[review.index % reviewWords.length]]?.[0]?.gloss ?? t("noMeaning")}</p>
+            <WordInfo word={reviewWords[review.index % reviewWords.length]} entry={defs[reviewWords[review.index % reviewWords.length]]} loaded={loaded} className="mx-auto mt-2 max-w-xl text-left" />
           ) : (
             <GameButton className="mt-2" tone="ghost" onClick={() => setReview({ ...review, reveal: true })}>
               Xem nghĩa
@@ -376,16 +378,14 @@ export function LearningScreen({ save, t, onBack, onMark }: { save: SaveData; t:
       ) : (
         <Parchment className="space-y-1.5">
           {rows.slice(page * PAGE, page * PAGE + PAGE).map(([w, e]) => {
-            const d = defs[w]?.[0];
             const unknown = save.learning.unknown.includes(w);
             const mastered = save.learning.mastered.includes(w);
             return (
               <div key={w} className="flex flex-wrap items-start gap-2 border-b border-[#b08a4a]/30 pb-1.5 text-sm">
                 <b className="w-32 shrink-0 font-serif uppercase tracking-wide">{w}</b>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs">{d ? d.gloss : loaded ? t("noMeaning") : "…"}</p>
-                  <p className="text-[11px] opacity-70">
-                    {d ? `${POS_LABEL[d.pos]} · ${topicLabel(d.topic)} · ` : ""}
+                  <WordInfo word={w} entry={defs[w]} loaded={loaded} compact />
+                  <p className="mt-0.5 text-[11px] opacity-70">
                     {DIFFICULTY_LABEL[difficultyOf(w, defs[w])]} · dùng {e.count} lần · sát thương tốt nhất {Math.round(e.best)}
                   </p>
                 </div>
@@ -414,7 +414,7 @@ export function LearningScreen({ save, t, onBack, onMark }: { save: SaveData; t:
               </GameButton>
             </div>
           )}
-          <p className="pt-1 text-[10px] opacity-60">Nghĩa tiếng Anh: Princeton WordNet 3.0 (giấy phép WordNet). Từ không có trong WordNet được ghi là chưa có nghĩa — game không tự đoán nghĩa.</p>
+          <p className="pt-1 text-[10px] opacity-60">{DICTIONARY_CREDIT} Từ không có dữ liệu được ghi là chưa có nghĩa — game không tự đoán nghĩa.</p>
         </Parchment>
       )}
     </div>
