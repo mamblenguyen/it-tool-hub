@@ -20,7 +20,7 @@ import {
   type TaskInput,
   type TaskStatus,
 } from "./model";
-import { assertAssignable, assertProjectUsable, dateKeySchema, loadSnapshot, projectInputSchema, requireViewer, taskInputSchema, toDate } from "./service";
+import { assertAssignable, assertProjectUsable, dateKeySchema, loadSnapshot, loadVisibleApiEndpoints, projectInputSchema, requireViewer, taskInputSchema, toDate } from "./service";
 import { diffProject, diffTask, loadActivity, logActivity, type TaskState } from "./activity";
 
 /*
@@ -51,6 +51,17 @@ function updateKind(fields: string[]): ActivityKind {
   return "task.update";
 }
 
+async function endpointLinks(ids: string[]) {
+  const visible = await loadVisibleApiEndpoints();
+  const byId = new Map(visible.map((e) => [e.id, e]));
+  const unique = [...new Set(ids)];
+  if (unique.some((id) => !byId.has(id))) throw new AppError("FORBIDDEN", "Một API endpoint không tồn tại hoặc bạn không có quyền xem");
+  return unique.map((id) => {
+    const e = byId.get(id)!;
+    return { endpointId: e.id, method: e.method, path: e.path, summary: e.summary, href: e.href };
+  });
+}
+
 export async function refreshSnapshot(): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     await requireViewer();
@@ -67,10 +78,11 @@ export async function createTask(raw: TaskInput): Promise<ActionResult<Snapshot>
     await assertAssignable(input.assigneeId);
     await assertProjectUsable(v, input.projectId);
     const projectId = input.projectId!;
+    const links = input.kind === "GENERAL" ? [] : await endpointLinks(input.apiEndpointIds);
     const last = await db.task.aggregate({ where: { status: input.status }, _max: { position: true } });
     const task = await db.task.create({
       data: {
-        ...input,
+        title: input.title, topic: input.topic, description: input.description, status: input.status, priority: input.priority, kind: input.kind, assigneeId: input.assigneeId,
         projectId,
         dueDate: toDate(input.dueDate),
         startDate: toDate(input.startDate),
@@ -79,6 +91,7 @@ export async function createTask(raw: TaskInput): Promise<ActionResult<Snapshot>
         position: (last._max.position ?? -1) + 1,
         ownerId: v.id,
         members: { create: { userId: v.id, state: "APPROVED" } },
+        apiEndpoints: { create: links },
       },
     });
     const changes = await diffTask(null, task);
@@ -97,17 +110,23 @@ export async function updateTask(id: string, raw: TaskInput): Promise<ActionResu
     if (input.assigneeId !== task.assigneeId) await assertAssignable(input.assigneeId);
     const projectId = input.projectId ?? task.projectId;
     if (projectId !== task.projectId) await assertProjectUsable(v, projectId);
-    const updated = await db.task.update({
+    const links = input.kind === "GENERAL" ? [] : await endpointLinks(input.apiEndpointIds);
+    const visibleIds = new Set((await loadVisibleApiEndpoints()).map((e) => e.id));
+    const updated = await db.$transaction(async (tx) => {
+      await tx.taskApiEndpoint.deleteMany({ where: { taskId: id, OR: [{ endpointId: { in: [...visibleIds].filter((endpointId) => !links.some((e) => e.endpointId === endpointId)) } }, ...(input.kind === "GENERAL" ? [{ endpointId: null }] : [])] } });
+      for (const link of links) await tx.taskApiEndpoint.upsert({ where: { taskId_endpointId: { taskId: id, endpointId: link.endpointId } }, create: { taskId: id, ...link }, update: link });
+      return tx.task.update({
       where: { id },
       data: {
-        ...input,
+        title: input.title, topic: input.topic, description: input.description, status: input.status, priority: input.priority, kind: input.kind, assigneeId: input.assigneeId,
         projectId,
         dueDate: toDate(input.dueDate),
         startDate: toDate(input.startDate),
         endDate: toDate(input.endDate),
         tags: [input.topic],
       },
-    });
+      });
+    }, { timeout: 30_000 });
     const changes = await diffTask(task, updated);
     if (changes.length) {
       await logActivity({

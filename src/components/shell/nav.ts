@@ -1,4 +1,4 @@
-import { AlertOctagon, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Binary, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 
 /**
@@ -59,6 +59,18 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
   "translate-studio": [
     { href: "/translate-studio", label: "Tổng quan", icon: Languages, exact: true },
   ],
+  "ai-image-studio": [
+    { href: "/ai-image-studio", label: "Tổng quan", icon: LayoutDashboard, exact: true },
+    { href: "/ai-image-studio/generate", label: "Tạo ảnh", icon: Sparkles },
+    { href: "/ai-image-studio/edit", label: "Sửa ảnh", icon: Brush },
+    { href: "/ai-image-studio/variations", label: "Biến thể", icon: Layers },
+    { href: "/ai-image-studio/background", label: "Xoá nền", icon: Eraser },
+    { href: "/ai-image-studio/upscale", label: "Phóng to", icon: ZoomIn },
+    { href: "/ai-image-studio/text", label: "Sửa chữ trên ảnh", icon: Type },
+    { href: "/ai-image-studio/prompt-builder", label: "Prompt Builder", icon: Wand },
+    { href: "/ai-image-studio/gallery", label: "Thư viện ảnh", icon: Images },
+    { href: "/ai-image-studio/models", label: "Mô hình & dịch vụ", icon: Boxes },
+  ],
   "speed-typing": [
     { href: "/speed-typing", label: "Chơi ngay", icon: Keyboard, exact: true },
   ],
@@ -70,10 +82,41 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
   battleship: [{ href: "/battleship", label: "Chơi ngay", icon: Anchor, exact: true }],
   chess: [{ href: "/chess", label: "Chơi ngay", icon: Swords, exact: true }],
   xiangqi: [{ href: "/xiangqi", label: "Chơi ngay", icon: Swords, exact: true }],
+  "dev-studio": [
+    { href: "/dev-studio", label: "Format & Chuyển đổi", icon: Braces, exact: true },
+    { href: "/dev-studio/jwt", label: "JWT Inspector", icon: KeyRound },
+    { href: "/dev-studio/regex", label: "Regex Tester", icon: Regex },
+    { href: "/dev-studio/encoder", label: "Base64 & URL", icon: Binary },
+    { href: "/dev-studio/crypto", label: "Hash & Crypto", icon: ShieldCheck },
+  ],
+  "db-studio": [
+    { href: "/db-studio", label: "Sơ đồ ERD", icon: Network, exact: true },
+    { href: "/db-studio/converter", label: "Chuyển đổi Schema", icon: FileCode2 },
+    { href: "/db-studio/mock-data", label: "Sinh dữ liệu mẫu", icon: Database },
+    { href: "/db-studio/sql", label: "SQL Formatter", icon: Terminal },
+  ],
 };
 
 /** Thứ tự nhóm tool trong sidebar */
-export const NAV_ORDER: readonly ToolKey[] = ["voice", "tasks", "project-analyzer", "image-studio", "pdf-to-word", "doc-compare", "translate-studio", "docs", "speed-typing", "listen-fill", "word-quest", "battleship", "chess", "xiangqi"];
+export const NAV_ORDER: readonly ToolKey[] = [
+  "voice",
+  "tasks",
+  "project-analyzer",
+  "dev-studio",
+  "db-studio",
+  "image-studio",
+  "pdf-to-word",
+  "doc-compare",
+  "translate-studio",
+  "ai-image-studio",
+  "docs",
+  "speed-typing",
+  "listen-fill",
+  "word-quest",
+  "battleship",
+  "chess",
+  "xiangqi",
+];
 
 export const ADMIN_NAV: readonly NavLink[] = [
   { href: "/admin/users", label: "Người dùng & phân quyền", icon: Users },

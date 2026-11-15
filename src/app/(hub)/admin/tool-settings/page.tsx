@@ -18,6 +18,7 @@ function display(field: ToolSettingField, value: SettingValue) {
 function Field({ tool, field, stored }: { tool: string; field: ToolSettingField; stored: string }) {
   const id = `setting:${tool}:${field.key}`;
   const name = `setting:${field.key}`;
+  if (field.secret) return <SecretField id={id} name={name} field={field} hasStored={stored !== ""} />;
   const envRaw = process.env[field.key];
   const effective = resolveSetting(field, { db: stored, env: envRaw });
   const fromDb = stored !== "" && "value" in parseSetting(field, stored);
@@ -44,6 +45,26 @@ function Field({ tool, field, stored }: { tool: string; field: ToolSettingField;
         {field.description ? `${field.description} ` : ""}
         {field.kind === "int" && `Khoảng ${field.min ?? "…"}–${max ?? "…"}. `}
         Đang dùng: <b className="text-foreground">{display(field, effective)}</b> ({source}).
+      </p>
+    </div>
+  );
+}
+
+/** Ô bí mật (API token): không đưa giá trị đã lưu vào HTML, chỉ báo đã đặt hay chưa. */
+function SecretField({ id, name, field, hasStored }: { id: string; name: string; field: ToolSettingField; hasStored: boolean }) {
+  const fromEnv = !!process.env[field.key]?.trim();
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{field.label}</Label>
+      <Input id={id} name={name} type="password" autoComplete="new-password" spellCheck={false} placeholder={hasStored ? "Đã lưu (ẩn) — để trống để giữ nguyên" : field.placeholder ?? "Chưa đặt"} />
+      {hasStored && (
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" name={`clear:${field.key}`} className="size-3.5" /> Xoá giá trị đã lưu
+        </label>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {field.description ? `${field.description} ` : ""}
+        Trạng thái: <b className="text-foreground">{hasStored ? "đã lưu ở đây (ẩn)" : fromEnv ? "lấy từ biến môi trường" : "chưa đặt"}</b>.
       </p>
     </div>
   );

@@ -47,6 +47,8 @@ type Who = "admin" | "manager" | "alice" | "bob" | "outsider";
 const ids = {} as Record<Who, string>;
 /** project shared by every test account (each task must belong to a project) */
 let shared = "";
+let publicSpace = "";
+let publicEndpoint = "";
 const email = (k: string) => `${tag}-${k}@test.local`;
 
 const form = (o: Record<string, string>) => {
@@ -65,6 +67,8 @@ const input = (over: Partial<TaskInput> = {}): TaskInput => ({
   description: "",
   status: "TODO",
   priority: "MEDIUM",
+  kind: "GENERAL",
+  apiEndpointIds: [],
   assigneeId: null,
   dueDate: "",
   startDate: "",
@@ -87,10 +91,20 @@ beforeAll(async () => {
   }
   const members = (["admin", "manager", "alice", "bob"] as Who[]).map((w) => ({ userId: ids[w], state: "APPROVED" as const }));
   shared = (await db.taskProject.create({ data: { name: `${tag} shared`, ownerId: ids.admin, members: { create: members } } })).id;
+  const space = await db.space.create({
+    data: {
+      slug: tag, title: `API ${tag}`, isPublic: true,
+      apiVersions: { create: { label: "v1", isDefault: true, groups: { create: { slug: "users", title: "Users", endpoints: { create: { slug: "get-user", method: "GET", path: "/users/{id}", summary: "Get user", published: true } } } } } },
+    },
+    include: { apiVersions: { include: { groups: { include: { endpoints: true } } } } },
+  });
+  publicSpace = space.id;
+  publicEndpoint = space.apiVersions[0].groups[0].endpoints[0].id;
 });
 afterAll(async () => {
   await db.task.deleteMany({ where: { topic: "Test" } });
   await db.taskProject.deleteMany({ where: { name: { startsWith: tag } } });
+  await db.space.deleteMany({ where: { id: publicSpace } });
   await db.user.deleteMany({ where: { email: { startsWith: tag } } });
   await db.$disconnect();
 });
@@ -101,6 +115,14 @@ describe("tool access", () => {
     expect(await createTask(input())).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
     await loginAs("outsider");
     expect(await createTask(input())).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
+  it("attaches a visible Docs endpoint and returns its exact documentation link", async () => {
+    await loginAs("alice");
+    const result = data(await createTask(input({ title: `API task ${tag}`, kind: "API", apiEndpointIds: [publicEndpoint] })));
+    const task = result.tasks.find((t) => t.title === `API task ${tag}`)!;
+    expect(task.apiEndpoints).toEqual([expect.objectContaining({ id: publicEndpoint, method: "GET", path: "/users/{id}", href: `/docs/${tag}/api/v1/users/get-user`, available: true })]);
+    expect(result.apiEndpoints).toContainEqual(expect.objectContaining({ id: publicEndpoint }));
   });
 });
 

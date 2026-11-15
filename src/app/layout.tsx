@@ -35,7 +35,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-screen antialiased">
+      {/* Browser extensions (password managers, translators…) inject attributes such as `location="…"`
+          into <body> before React hydrates; ignore attribute mismatches on this element only. */}
+      <body className="min-h-screen antialiased" suppressHydrationWarning>
         {children}
         <PwaProvider />
       </body>

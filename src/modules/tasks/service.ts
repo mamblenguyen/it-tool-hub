@@ -2,8 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { db } from "@/core/db";
 import { AppError } from "@/core/errors";
-import { requireUser } from "@/core/auth/session";
-import { canUseProject, type PersonDTO, type ProjectDTO, type Snapshot, type TaskDTO, type TasksRole, type Viewer } from "./model";
+import { getCurrentUser, requireUser } from "@/core/auth/session";
+import { canUseProject, type ApiEndpointOption, type PersonDTO, type ProjectDTO, type Snapshot, type TaskDTO, type TasksRole, type Viewer } from "./model";
 
 /** The signed-in account as seen by the tool; throws when it has no access to "Công việc". */
 export async function requireViewer(): Promise<Viewer> {
@@ -16,14 +16,42 @@ export async function requireViewer(): Promise<Viewer> {
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 export const toDate = (key: string | null | undefined) => (key ? new Date(`${key}T00:00:00.000Z`) : null);
 
-const taskInclude = { members: { select: { userId: true, state: true } } } as const;
+const taskInclude = { members: { select: { userId: true, state: true } }, apiEndpoints: { include: { endpoint: { select: { id: true } } } } } as const;
+
+/** Endpoints visible in Docs for the current account. Public spaces remain selectable without a Docs role. */
+export async function loadVisibleApiEndpoints(): Promise<ApiEndpointOption[]> {
+  const user = await getCurrentUser();
+  if (!user) return [];
+  const docsRole = user.tools.docs;
+  const memberSpaces = docsRole && user.systemRole !== "SUPER_ADMIN"
+    ? (await db.spaceMember.findMany({ where: { userId: user.id }, select: { spaceId: true } })).map((m) => m.spaceId)
+    : [];
+  const endpoints = await db.endpoint.findMany({
+    where: {
+      published: true,
+      group: { version: { space: user.systemRole === "SUPER_ADMIN" ? {} : { OR: [{ isPublic: true }, ...(docsRole ? [{ id: { in: memberSpaces } }] : [])] } } },
+    },
+    select: { id: true, method: true, path: true, summary: true, slug: true, deprecated: true, changeKind: true, breaking: true, versionLabel: true, changedAt: true, group: { select: { id: true, slug: true, title: true, version: { select: { label: true, space: { select: { id: true, slug: true, title: true } } } } } } },
+    orderBy: [{ group: { version: { space: { position: "asc" } } } }, { group: { version: { position: "asc" } } }, { group: { position: "asc" } }, { position: "asc" }],
+  });
+  return endpoints.map((e) => ({
+    id: e.id, method: e.method, path: e.path, summary: e.summary,
+    href: `/docs/${e.group.version.space.slug}/api/${e.group.version.label}/${e.group.slug}/${e.slug}`,
+    available: true, spaceId: e.group.version.space.id, groupId: e.group.id, space: e.group.version.space.title, version: e.group.version.label, group: e.group.title,
+    deprecated: e.deprecated, changeKind: e.changeKind, breaking: e.breaking,
+    changeVersion: e.versionLabel, changedAt: e.changedAt?.toISOString() ?? null,
+  }));
+}
 
 export async function loadSnapshot(): Promise<Snapshot> {
-  const [tasks, projects, people] = await Promise.all([
+  const [tasks, projects, people, apiEndpoints] = await Promise.all([
     db.task.findMany({ include: taskInclude, orderBy: [{ position: "asc" }, { createdAt: "desc" }] }),
     db.taskProject.findMany({ include: { members: { select: { userId: true, state: true } } }, orderBy: { createdAt: "desc" } }),
     loadPeople(),
+    loadVisibleApiEndpoints(),
   ]);
+  const visibleIds = new Set(apiEndpoints.map((e) => e.id));
+  const endpointById = new Map(apiEndpoints.map((e) => [e.id, e]));
   return {
     tasks: tasks.map(
       (t): TaskDTO => ({
@@ -33,6 +61,7 @@ export async function loadSnapshot(): Promise<Snapshot> {
         description: t.description,
         status: t.status,
         priority: t.priority,
+        kind: t.kind,
         assigneeId: t.assigneeId,
         dueDate: day(t.dueDate),
         startDate: day(t.startDate),
@@ -41,6 +70,12 @@ export async function loadSnapshot(): Promise<Snapshot> {
         position: t.position,
         ownerId: t.ownerId,
         members: t.members,
+        apiEndpoints: t.apiEndpoints
+          .filter((link) => link.endpointId === null || (link.endpoint && visibleIds.has(link.endpointId)))
+          .map((link) => {
+            const live = link.endpointId ? endpointById.get(link.endpointId) : undefined;
+            return live ?? { id: link.id, method: link.method, path: link.path, summary: link.summary, href: link.href, available: false };
+          }),
         projectId: t.projectId,
         createdAt: t.createdAt.toISOString(),
         updatedAt: t.updatedAt.toISOString(),
@@ -58,6 +93,7 @@ export async function loadSnapshot(): Promise<Snapshot> {
       }),
     ),
     people,
+    apiEndpoints,
   };
 }
 
@@ -107,6 +143,12 @@ export const taskInputSchema = z
     description: z.string().max(10_000).default(""),
     status: z.enum(["TODO", "IN_PROGRESS", "REVIEW", "DONE"]),
     priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+    kind: z.enum(["GENERAL", "CODE", "API"]).default("GENERAL"),
+    apiEndpointIds: z
+      .array(z.string().max(64))
+      .transform((ids) => [...new Set(ids)])
+      .pipe(z.array(z.string()).max(200, "Mỗi công việc liên kết tối đa 200 API"))
+      .default([]),
     assigneeId: z.string().max(64).nullable().transform((v) => v || null),
     dueDate: dateField,
     startDate: dateField,

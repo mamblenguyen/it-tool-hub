@@ -53,7 +53,7 @@ r = await get("/docs/manage/documents/new", editor);
 check("editor /docs/manage/documents/new → 200", r.status === 200, String(r.status));
 
 // Tool chạy trên trình duyệt: trang vẫn phải đăng nhập + có quyền tool (reviewer chỉ có quyền Tài liệu API)
-for (const tool of ["image-studio", "project-analyzer", "pdf-to-word", "doc-compare", "speed-typing", "listen-fill", "word-quest"]) {
+for (const tool of ["image-studio", "project-analyzer", "pdf-to-word", "doc-compare", "speed-typing", "listen-fill", "word-quest", "ai-image-studio"]) {
   r = await get(`/${tool}`);
   check(`anon /${tool} → redirect /login`, r.status >= 300 && r.status < 400 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
   r = await get(`/${tool}`, "hub_session=forged-token");

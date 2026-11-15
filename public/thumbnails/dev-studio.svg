@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="DEV TOOLBOX">
+  <defs>
+    <linearGradient id="dev_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
+    <radialGradient id="dev_glow" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#a5b4fc" stop-opacity=".35"/><stop offset="1" stop-color="#a5b4fc" stop-opacity="0"/></radialGradient>
+    <pattern id="dev_dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".08"/></pattern>
+    <filter id="dev_shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="400" height="200" fill="url(#dev_bg)"/>
+  <rect width="400" height="200" fill="url(#dev_dots)"/>
+  <rect width="400" height="200" fill="url(#dev_glow)"/>
+  <g filter="url(#dev_shadow)">
+    <rect x="50" y="28" width="160" height="135" rx="8" fill="#0f172a" opacity=".95"/>
+    <rect x="50" y="28" width="160" height="24" rx="8" fill="#1e293b"/>
+    <circle cx="62" cy="40" r="3.5" fill="#ef4444"/>
+    <circle cx="72" cy="40" r="3.5" fill="#f59e0b"/>
+    <circle cx="82" cy="40" r="3.5" fill="#10b981"/>
+    <text x="130" y="44" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#94a3b8">payload.json</text>
+    <text x="64" y="70" font-family="Consolas, monospace" font-size="10" fill="#93c5fd">{</text>
+    <text x="74" y="85" font-family="Consolas, monospace" font-size="10" fill="#f43f5e">"token": <tspan fill="#a7f3d0">"jwt.xyz"</tspan>,</text>
+    <text x="74" y="100" font-family="Consolas, monospace" font-size="10" fill="#f43f5e">"status": <tspan fill="#fbbf24">200</tspan>,</text>
+    <text x="74" y="115" font-family="Consolas, monospace" font-size="10" fill="#f43f5e">"valid": <tspan fill="#818cf8">true</tspan></text>
+    <text x="64" y="130" font-family="Consolas, monospace" font-size="10" fill="#93c5fd">}</text>
+    <rect x="230" y="35" width="125" height="40" rx="6" fill="#1e293b" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="242" y="52" font-family="Consolas, monospace" font-size="10" fill="#818cf8">/^[a-z0-9_]+$/i</text>
+    <rect x="242" y="60" width="60" height="8" rx="2" fill="#10b981" opacity=".7"/>
+    <rect x="230" y="85" width="125" height="36" rx="6" fill="#1e293b"/>
+    <text x="242" y="102" font-family="Consolas, monospace" font-size="9" fill="#94a3b8">SHA256 · BASE64</text>
+    <text x="242" y="114" font-family="Consolas, monospace" font-size="8" fill="#cbd5e1">e3b0c44298fc1c14...</text>
+    <rect x="230" y="130" width="125" height="33" rx="6" fill="#1e293b"/>
+    <text x="242" y="148" font-family="Consolas, monospace" font-size="9" fill="#f43f5e">JWT DECODER</text>
+    <text x="242" y="158" font-family="Consolas, monospace" font-size="8" fill="#34d399">HS256 · VALID</text>
+  </g>
+  <text x="200" y="190" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="3" fill="#fff" opacity=".85">DEV TOOLBOX</text>
+</svg>

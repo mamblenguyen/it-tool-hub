@@ -142,12 +142,17 @@ export async function saveToolSettings(fd: FormData): Promise<ActionResult<void>
     const values = fields.map((field) => {
       const raw = fd.get(`setting:${field.key}`);
       const value = typeof raw === "string" ? raw.trim() : "";
+      if (field.secret) {
+        // bí mật: để trống = giữ nguyên giá trị đã lưu; tick "Xoá" mới xoá
+        if (fd.get(`clear:${field.key}`) === "on") return { field, value: "" };
+        return { field, value: value ? value : null };
+      }
       if (!value || value === field.default) return { field, value: "" }; // empty / default = use the default
       const parsed = parseSetting(field, value);
       if ("error" in parsed) throw new AppError("VALIDATION", parsed.error);
       return { field, value: String(parsed.value) };
     });
-    for (const { field, value } of values) await setToolSetting(toolKey, field.key, value);
+    for (const { field, value } of values) if (value !== null) await setToolSetting(toolKey, field.key, value, !!field.secret);
 
     await audit(me.id, "tool.settings.save", "ToolSetting", tool, { tool, keys: fields.map((field) => field.key) });
     refresh();

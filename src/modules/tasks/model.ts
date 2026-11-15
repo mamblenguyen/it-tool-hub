@@ -3,11 +3,17 @@
 
 export type TaskStatus = "TODO" | "IN_PROGRESS" | "REVIEW" | "DONE";
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type TaskKind = "GENERAL" | "CODE" | "API";
 export type ProjectStatus = "ACTIVE" | "PLANNING" | "ON_HOLD";
 export type MemberState = "PENDING" | "APPROVED";
 export type TasksRole = "ADMIN" | "MANAGER" | "MEMBER";
 
 export type Membership = { userId: string; state: MemberState };
+export type ApiEndpointRef = {
+  id: string; method: string; path: string; summary: string; href: string; available: boolean;
+  space?: string; version?: string; group?: string; deprecated?: boolean; changeKind?: string; breaking?: boolean; changeVersion?: string | null; changedAt?: string | null;
+};
+export type ApiEndpointOption = ApiEndpointRef & { spaceId: string; groupId: string; space: string; version: string; group: string };
 
 export type TaskDTO = {
   id: string;
@@ -16,6 +22,7 @@ export type TaskDTO = {
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
+  kind: TaskKind;
   assigneeId: string | null;
   /** "yyyy-mm-dd" or null */
   dueDate: string | null;
@@ -25,6 +32,7 @@ export type TaskDTO = {
   position: number;
   ownerId: string | null;
   members: Membership[];
+  apiEndpoints: ApiEndpointRef[];
   /** dự án chứa công việc (bắt buộc) */
   projectId: string;
   createdAt: string;
@@ -46,7 +54,7 @@ export type PersonDTO = { id: string; name: string; email: string; role: TasksRo
 
 export type Viewer = { id: string; name: string; role: TasksRole };
 
-export type Snapshot = { tasks: TaskDTO[]; projects: ProjectDTO[]; people: PersonDTO[] };
+export type Snapshot = { tasks: TaskDTO[]; projects: ProjectDTO[]; people: PersonDTO[]; apiEndpoints: ApiEndpointOption[] };
 
 /** Fields the task editor sends. Dates are "yyyy-mm-dd" or "". */
 export type TaskInput = {
@@ -55,6 +63,8 @@ export type TaskInput = {
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
+  kind: TaskKind;
+  apiEndpointIds: string[];
   assigneeId: string | null;
   dueDate: string;
   startDate: string;

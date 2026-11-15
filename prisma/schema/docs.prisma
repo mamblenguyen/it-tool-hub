@@ -301,6 +301,7 @@ model Endpoint {
   responses  EndpointResponse[]
   examples   EndpointExample[]
   revisions  EndpointRevision[]
+  taskLinks  TaskApiEndpoint[]
 
   @@unique([groupId, slug])
   @@index([groupId, position])

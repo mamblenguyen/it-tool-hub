@@ -14,6 +14,12 @@ enum TaskPriority {
   CRITICAL
 }
 
+enum TaskKind {
+  GENERAL
+  CODE
+  API
+}
+
 enum TaskProjectStatus {
   ACTIVE
   PLANNING
@@ -63,6 +69,7 @@ model Task {
   description String       @default("")
   status      TaskStatus   @default(TODO)
   priority    TaskPriority @default(MEDIUM)
+  kind        TaskKind     @default(GENERAL)
   /// Người phụ trách là một tài khoản thật (trước đây chỉ là chuỗi tên)
   assigneeId  String?
   assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
@@ -75,6 +82,7 @@ model Task {
   ownerId     String?
   owner       User?        @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   members     TaskMember[]
+  apiEndpoints TaskApiEndpoint[]
   /// Dự án chứa công việc (bắt buộc). Không xóa được dự án khi còn công việc bên trong.
   projectId   String
   project     TaskProject  @relation(fields: [projectId], references: [id], onDelete: Restrict)
@@ -90,6 +98,24 @@ model Task {
   // Chỉ mục trigram cho tìm kiếm ILIKE (cần extension pg_trgm, tạo ở migration search_indexes).
   // Khai báo ở đây để `prisma migrate dev` không sinh lệnh xóa chúng.
   @@index([title(ops: raw("gin_trgm_ops"))], map: "Task_title_trgm_idx", type: Gin)
+}
+
+/// API Docs được gắn vào công việc. Snapshot giữ nhãn để task vẫn đọc được nếu endpoint bị xóa.
+model TaskApiEndpoint {
+  id          String    @id @default(cuid())
+  taskId      String
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  endpointId  String?
+  endpoint    Endpoint? @relation(fields: [endpointId], references: [id], onDelete: SetNull)
+  method      String
+  path        String
+  summary     String
+  href        String
+  createdAt   DateTime  @default(now())
+
+  @@unique([taskId, endpointId])
+  @@index([taskId])
+  @@index([endpointId])
 }
 
 /// Lịch sử thay đổi của tool Công việc (hiển thị cho người dùng, khác với AuditLog dành cho quản trị).

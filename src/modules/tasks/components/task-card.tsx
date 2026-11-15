@@ -20,6 +20,7 @@ import {
 import { approveTaskAccess, requestTaskAccess } from "../actions";
 import { Avatar } from "./avatar";
 import { useTasks } from "./tasks-provider";
+import { RelatedApiButton } from "./related-api-button";
 
 const PROGRESS: Record<TaskStatus, number> = { TODO: 0, IN_PROGRESS: 50, REVIEW: 80, DONE: 100 };
 
@@ -62,6 +63,7 @@ export function TaskCard({
         {task.title}
       </button>
       {task.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{task.description}</p>}
+      {task.apiEndpoints.length > 0 && <div className="mt-2"><RelatedApiButton apis={task.apiEndpoints} /></div>}
 
       <div className="mt-3">
         <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">

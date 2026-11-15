@@ -139,6 +139,23 @@ const THUMBS = {
     <text x="318" y="99" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#134e4a">Xin chào</text>
     <circle cx="190" cy="40" r="5" fill="#f87171"/>`,
   },
+  "ai-image-studio": {
+    title: "AI IMAGE STUDIO",
+    from: "#2a0a3d", to: "#a21caf", glow: "#f0abfc",
+    body: `
+    <rect x="40" y="52" width="132" height="86" rx="12" fill="#0f172a" opacity=".88"/>
+    <text x="54" y="76" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#f0abfc">prompt</text>
+    ${line(54, 86, 104, "#e2e8f0")}${line(54, 98, 86, "#e2e8f0")}${line(54, 110, 96, "#94a3b8", 5, 0.8)}
+    <rect x="54" y="120" width="52" height="11" rx="5.5" fill="#d946ef"/><text x="80" y="128.5" text-anchor="middle" font-family="Segoe UI, Arial" font-size="7.5" font-weight="800" fill="#fff">GENERATE</text>
+    <path d="M184 95 H214" stroke="#f0abfc" stroke-width="6" stroke-linecap="round"/><path d="M206 85 L218 95 L206 105" fill="none" stroke="#f0abfc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="230" y="30" width="132" height="132" rx="14" fill="#fdf4ff"/>
+    <rect x="240" y="40" width="112" height="112" rx="8" fill="#38bdf8"/>
+    <circle cx="322" cy="66" r="13" fill="#fde047"/>
+    <path d="M240 128 L276 84 L302 116 L318 98 L352 136 V144 Q352 152 344 152 H248 Q240 152 240 144 Z" fill="#7c3aed"/>
+    <path d="M240 152 L240 136 Q270 126 296 140 T352 134 V144 Q352 152 344 152 Z" fill="#c026d3"/>
+    <path d="M226 38 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 Z" fill="#fff"/>
+    <path d="M366 140 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 Z" fill="#fde047"/>`,
+  },
   "speed-typing": {
     title: "LUYỆN GÕ PHÍM",
     from: "#082f3e", to: "#0891b2", glow: "#67e8f9",

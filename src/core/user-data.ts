@@ -11,6 +11,8 @@ import type { ToolKey } from "@/core/tools/registry";
 export const USER_DATA_KEYS: Partial<Record<ToolKey, readonly string[]>> = {
   "speed-typing": ["progress"],
   "listen-fill": ["progress"],
+  // prompt yêu thích của AI Image Studio (ảnh lưu trên trình duyệt, không lưu ở đây)
+  "ai-image-studio": ["prompts"],
 };
 
 /** Giới hạn mỗi bản ghi (JSON), đủ cho vài trăm lượt chơi trong lịch sử. */

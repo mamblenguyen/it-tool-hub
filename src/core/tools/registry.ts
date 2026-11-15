@@ -1,4 +1,4 @@
-import { Anchor, AudioLines, BarChart3, BookOpen, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, type LucideIcon } from "lucide-react";
+import { Anchor, AudioLines, BarChart3, BookOpen, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -29,6 +29,8 @@ export type ToolSettingField = {
   vercelMax?: number;
   options?: readonly ToolSettingOption[];
   placeholder?: string;
+  /** Giá trị bí mật (API token…): không bao giờ hiện lại / gửi xuống trình duyệt; để trống khi lưu = giữ nguyên. Chỉ dùng ở server. */
+  secret?: boolean;
 };
 
 export type ToolDefinition = {
@@ -182,6 +184,34 @@ export const TOOLS = [
     settings: [],
   },
   {
+    key: "ai-image-studio",
+    category: "tool",
+    name: "AI Image Studio",
+    description: "Tạo ảnh từ mô tả, sửa ảnh, tạo biến thể bằng FLUX (Cloudflare Workers AI, miễn phí theo hạn mức ngày); xoá nền, phóng to, sửa chữ trên ảnh ngay trên trình duyệt.",
+    href: "/ai-image-studio",
+    icon: WandSparkles,
+    accent: "bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-300",
+    thumbnail: "/thumbnails/ai-image-studio.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Dùng mọi công cụ AI tạo / xử lý ảnh, thư viện ảnh và prompt riêng của mình" }],
+    // Tạo / sửa ảnh: Cloudflare Workers AI (FLUX), gói Free 10 000 neurons/ngày — vượt hạn mức chỉ báo lỗi, không tự tính tiền.
+    // Xoá nền / phóng to: chạy trên trình duyệt (miễn phí). Super Admin nhập tay các giá trị dưới đây; API token lưu dạng bí mật.
+    settings: [
+      { key: "AI_STUDIO_CF_ACCOUNT_ID", kind: "text", default: "", label: "Cloudflare Account ID", placeholder: "32 ký tự hex", description: "Cloudflare dashboard → Workers AI (hoặc Account home) → Account ID." },
+      { key: "AI_STUDIO_CF_API_TOKEN", kind: "text", default: "", secret: true, label: "Cloudflare API token (Workers AI)", placeholder: "Dán token", description: "Tạo token với quyền Workers AI (Read + Edit). Chỉ lưu ở máy chủ, không bao giờ gửi xuống trình duyệt." },
+      { key: "AI_STUDIO_GEMINI_ENABLED", kind: "bool", default: "true", label: "Cho phép dùng Google Gemini (trả phí, key riêng)", description: "Bật: người dùng có thể chọn mô hình Gemini và tự nhập API key của chính họ — Google tính phí vào tài khoản của key đó, Hub không trả. Tắt: chỉ còn FLUX miễn phí." },
+      { key: "AI_STUDIO_CLOUD_MODEL", kind: "enum", default: "flux-2-klein-4b", label: "Mô hình tạo ảnh mặc định", options: [{ value: "flux-2-klein-4b", label: "FLUX.2 klein 4B — tạo + sửa ảnh, cân bằng (~90 ảnh/ngày)" }, { value: "flux-2-klein-9b", label: "FLUX.2 klein 9B — chính xác nhất, tốn hạn mức (~7 ảnh/ngày)" }, { value: "flux-1-schnell", label: "FLUX.1 schnell — nhiều ảnh nhất, chỉ tạo mới" }] },
+      { key: "AI_STUDIO_DAILY_LIMIT", kind: "int", default: "20", min: 1, max: 500, label: "Số ảnh tối đa mỗi người mỗi ngày", description: "Hạn mức miễn phí 10 000 neurons/ngày của Cloudflare dùng chung cho cả Hub." },
+      { key: "AI_STUDIO_BG_MODEL", kind: "enum", default: "u2net", label: "Mô hình xoá nền mặc định", options: [{ value: "u2net", label: "U²-Net (rembg) — ổn định trên mọi máy (176 MB)" }, { value: "modnet", label: "MODNet — nhẹ, chân dung (26 MB)" }] },
+      { key: "AI_STUDIO_MODEL_HOST", kind: "text", default: "https://huggingface.co", label: "Địa chỉ tải mô hình xoá nền / phóng to", placeholder: "https://huggingface.co", description: "Mô hình xoá nền / phóng to chạy trên trình duyệt, tải miễn phí từ Hugging Face. Có thể trỏ tới bản sao nội bộ cùng cấu trúc <địa chỉ>/<repo>/resolve/main/<file>." },
+      { key: "AI_STUDIO_DEFAULT_SIZE", kind: "enum", default: "1024x1024", label: "Kích thước ảnh mặc định", options: [{ value: "1024x1024", label: "1024 × 1024 (vuông)" }, { value: "768x1024", label: "768 × 1024 (dọc)" }, { value: "1024x768", label: "1024 × 768 (ngang)" }, { value: "512x512", label: "512 × 512 (tiết kiệm hạn mức)" }] },
+      { key: "AI_STUDIO_MAX_INPUT_MB", kind: "int", default: "25", min: 1, max: 100, label: "Dung lượng ảnh tải lên tối đa (MB)" },
+      { key: "AI_STUDIO_MAX_INPUT_MP", kind: "int", default: "16", min: 1, max: 50, label: "Độ phân giải ảnh tải lên tối đa (megapixel)", description: "Ảnh quá lớn làm treo máy yếu khi xoá nền / phóng to." },
+      { key: "AI_STUDIO_MAX_OUTPUT_SIDE", kind: "int", default: "4096", min: 1024, max: 8192, label: "Cạnh dài tối đa của ảnh phóng to (px)" },
+      { key: "AI_STUDIO_GALLERY_LIMIT", kind: "int", default: "300", min: 10, max: 2000, label: "Số ảnh tối đa trong thư viện mỗi người", description: "Thư viện lưu trên trình duyệt của từng người (không tốn dung lượng máy chủ)." },
+    ],
+  },
+  {
     key: "speed-typing",
     category: "game",
     name: "Luyện gõ phím",
@@ -251,6 +281,36 @@ export const TOOLS = [
     description: "Cờ tướng đầy đủ luật: đấu AI 5 cấp độ, hai người cùng máy hoặc phòng realtime có đồng hồ.",
     accent: "bg-red-500/10 text-red-700 dark:text-red-300", thumbnail: "/games/xiangqi/thumbnail.svg", badge: "Mới",
     roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi với máy, tại chỗ và multiplayer realtime" }], settings: [],
+  },
+  {
+    key: "dev-studio",
+    category: "tool",
+    name: "Dev Toolbox",
+    description: "Format & validate JSON/YAML/SQL/XML, giải mã JWT, Regex tester, mã hoá Base64/URL và băm mật khẩu.",
+    href: "/dev-studio",
+    icon: Code2,
+    accent: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
+    thumbnail: "/thumbnails/dev-studio.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Sử dụng đầy đủ các tiện ích chuyển đổi, giải mã và format dữ liệu" }],
+    settings: [
+      { key: "DEV_STUDIO_DEFAULT_INDENT", kind: "enum", default: "2", label: "Khoảng cách lùi dòng mặc định", options: [{ value: "2", label: "2 khoảng trắng" }, { value: "4", label: "4 khoảng trắng" }, { value: "tab", label: "Dấu Tab" }] },
+    ],
+  },
+  {
+    key: "db-studio",
+    category: "tool",
+    name: "Database & Schema",
+    description: "Sơ đồ quan hệ ERD tương tác, chuyển đổi Schema (SQL ↔ Prisma ↔ TypeScript ↔ Zod), sinh dữ liệu giả lập.",
+    href: "/db-studio",
+    icon: Database,
+    accent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+    thumbnail: "/thumbnails/db-studio.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Thiết kế sơ đồ ERD, chuyển đổi schema và sinh dữ liệu mẫu" }],
+    settings: [
+      { key: "DB_STUDIO_DEFAULT_DIALECT", kind: "enum", default: "postgres", label: "Hệ quản trị CSDL mặc định", options: [{ value: "postgres", label: "PostgreSQL" }, { value: "mysql", label: "MySQL" }, { value: "sqlite", label: "SQLite" }] },
+    ],
   },
 ] as const satisfies readonly ToolDefinition[];
 

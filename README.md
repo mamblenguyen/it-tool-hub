@@ -12,6 +12,7 @@ Cổng công cụ nội bộ của công ty: **một source code, một database
 | Chuyển PDF sang Word | `/pdf-to-word` | Mới | Người dùng |
 | So sánh tài liệu | `/doc-compare` | Mới | Người dùng |
 | 365 Translate Studio | `/translate-studio` | Mới (miễn phí, chạy trên trình duyệt) | Người dùng |
+| AI Image Studio | `/ai-image-studio` | Mới — tạo / sửa ảnh, biến thể bằng FLUX (Cloudflare Workers AI, miễn phí theo hạn mức ngày); xoá nền, phóng to, sửa chữ trên ảnh ngay trên trình duyệt (xem [docs/ai-studio](docs/ai-studio/)) | Người dùng |
 | Luyện gõ phím (trò chơi) | `/speed-typing` | Mới | Người chơi |
 | Nghe & điền từ (trò chơi) | `/listen-fill`, `/listen-fill/studio` | Mới | Biên tập nội dung · Người chơi |
 | 365 Word Quest (trò chơi) | `/word-quest` | Mới — Word Puzzle RPG, 3 Book · 30 chương (xem [docs/word-quest](docs/word-quest/)) | Người chơi |
