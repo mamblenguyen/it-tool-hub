@@ -9,12 +9,10 @@ import { bcryptCompare, bcryptHash, generateNanoid, generatePassword, generateUu
 
 export function CryptoStudio() {
   const [input, setInput] = useState("admin123");
-  const [hashes, setHashes] = useState<{ md5: string; sha1: string; sha256: string; sha512: string }>({
-    md5: "",
-    sha1: "",
-    sha256: "",
-    sha512: "",
-  });
+  // Kết quả hash gắn với input đã tính — giá trị hiển thị được suy ra khi render, không setState đồng bộ trong effect.
+  const [hashResult, setHashResult] = useState<{ input: string; md5: string; sha1: string; sha256: string; sha512: string } | null>(null);
+  const hashes =
+    input && hashResult?.input === input ? hashResult : { md5: "", sha1: "", sha256: "", sha512: "" };
 
   // Bcrypt states
   const [bcryptRounds, setBcryptRounds] = useState(10);
@@ -27,7 +25,7 @@ export function CryptoStudio() {
   // Generator states
   const [uuids, setUuids] = useState<string[]>([generateUuid(), generateUuid()]);
   const [nanoid, setNanoid] = useState(generateNanoid());
-  const [pwdOptions, setPwdOptions] = useState<PasswordOptions>({
+  const [pwdOptions, setPwdOptionsState] = useState<PasswordOptions>({
     length: 16,
     lowercase: true,
     uppercase: true,
@@ -35,16 +33,18 @@ export function CryptoStudio() {
     symbols: true,
     excludeAmbiguous: false,
   });
-  const [generatedPwd, setGeneratedPwd] = useState("");
+  const [generatedPwd, setGeneratedPwd] = useState(() => generatePassword(pwdOptions));
+  // Đổi tuỳ chọn thì sinh lại mật khẩu ngay trong event handler (thay cho useEffect).
+  const setPwdOptions = (next: PasswordOptions) => {
+    setPwdOptionsState(next);
+    setGeneratedPwd(generatePassword(next));
+  };
   const [copied, setCopied] = useState<string | null>(null);
 
   // Calculate standard hashes
   useEffect(() => {
+    if (!input) return;
     let alive = true;
-    if (!input) {
-      setHashes({ md5: "", sha1: "", sha256: "", sha512: "" });
-      return;
-    }
 
     const md5Val = md5(input);
     Promise.all([
@@ -53,7 +53,8 @@ export function CryptoStudio() {
       sha(input, "SHA-512"),
     ]).then(([s1, s256, s512]) => {
       if (!alive) return;
-      setHashes({
+      setHashResult({
+        input,
         md5: md5Val,
         sha1: s1,
         sha256: s256,
@@ -65,11 +66,6 @@ export function CryptoStudio() {
       alive = false;
     };
   }, [input]);
-
-  // Generate password initially
-  useEffect(() => {
-    setGeneratedPwd(generatePassword(pwdOptions));
-  }, [pwdOptions]);
 
   const copyText = async (text: string, id: string) => {
     await navigator.clipboard.writeText(text);

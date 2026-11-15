@@ -12,7 +12,8 @@ const SAMPLE_JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEyMzQ
 export function JwtStudio() {
   const [token, setToken] = useState(SAMPLE_JWT);
   const [secret, setSecret] = useState("my-super-secret-key-365");
-  const [verifyStatus, setVerifyStatus] = useState<boolean | null>(null);
+  // Kết quả xác thực gắn với cặp token+secret đã kiểm — suy ra khi render thay vì reset bằng setState trong effect.
+  const [verifyResult, setVerifyResult] = useState<{ token: string; secret: string; valid: boolean } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   const decoded = useMemo<({ result?: JwtDecoded; error?: string })>(() => {
@@ -24,19 +25,20 @@ export function JwtStudio() {
     }
   }, [token]);
 
+  const canVerify = Boolean(decoded.result && secret.trim());
+  const verifyStatus =
+    canVerify && verifyResult?.token === token && verifyResult.secret === secret ? verifyResult.valid : null;
+
   useEffect(() => {
+    if (!canVerify) return;
     let alive = true;
-    if (decoded.result && secret.trim()) {
-      verifyJwtHmacSha256(token, secret).then((valid) => {
-        if (alive) setVerifyStatus(valid);
-      });
-    } else {
-      setVerifyStatus(null);
-    }
+    verifyJwtHmacSha256(token, secret).then((valid) => {
+      if (alive) setVerifyResult({ token, secret, valid });
+    });
     return () => {
       alive = false;
     };
-  }, [token, secret, decoded.result]);
+  }, [token, secret, canVerify]);
 
   const copyText = async (text: string, id: string) => {
     await navigator.clipboard.writeText(text);
