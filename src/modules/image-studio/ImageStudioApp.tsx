@@ -30,6 +30,7 @@ const defaultOptions: ImageStudioOptions = {
   watermarkText: "",
   watermarkOpacity: 0.25,
   watermarkSize: 32,
+  backgroundColor: "transparent",
   fisheyeFov: DEFAULT_FISHEYE_FOV,
   fisheyeSharpen: DEFAULT_FISHEYE_SHARPEN,
 };
@@ -493,6 +494,47 @@ export function ImageStudioApp({ maxFileMb, defaultFormat }: { maxFileMb: number
                 {options.compressionMode === "lossless"
                   ? "Ảnh JPEG không chỉnh sửa: chỉ bỏ metadata, giữ nguyên 100% điểm ảnh. PNG/WebP: nén lossless."
                   : "File ra không bao giờ lớn hơn file gốc khi ảnh không bị chỉnh sửa."}
+              </p>
+            </div>
+
+            <div className="grid gap-2">
+              <label className="font-medium text-foreground">Màu nền (vùng trong suốt)</label>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { value: "transparent", label: "Trong suốt" },
+                  { value: "#ffffff", label: "Trắng" },
+                  { value: "#000000", label: "Đen" },
+                ].map((item) => {
+                  const active = (options.backgroundColor ?? "transparent") === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => updateOption("backgroundColor", item.value)}
+                      className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs ${active ? "border-pink-500 bg-pink-500/10 text-foreground" : "bg-background text-muted-foreground"}`}
+                    >
+                      <span
+                        className="h-3.5 w-3.5 rounded-full border"
+                        style={item.value === "transparent" ? { backgroundImage: "repeating-conic-gradient(#ccc 0 25%, #fff 0 50%)", backgroundSize: "6px 6px" } : { background: item.value }}
+                      />
+                      {item.label}
+                    </button>
+                  );
+                })}
+                <label className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs ${!["transparent", "#ffffff", "#000000"].includes(options.backgroundColor ?? "transparent") ? "border-pink-500 bg-pink-500/10 text-foreground" : "bg-background text-muted-foreground"}`}>
+                  <input
+                    type="color"
+                    value={options.backgroundColor && options.backgroundColor.startsWith("#") ? options.backgroundColor : "#ffffff"}
+                    onChange={(event) => updateOption("backgroundColor", event.target.value)}
+                    className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  />
+                  Màu khác
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {options.outputFormat === "image/jpeg" && (options.backgroundColor ?? "transparent") === "transparent"
+                  ? "JPG không hỗ trợ trong suốt — vùng trong suốt sẽ được tô trắng. Muốn giữ trong suốt hãy chọn PNG hoặc WebP."
+                  : "Chỉ ảnh hưởng tới ảnh có nền trong suốt (vd. PNG đã tách nền)."}
               </p>
             </div>
 

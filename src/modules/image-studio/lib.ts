@@ -28,6 +28,8 @@ export type ImageStudioOptions = {
   watermarkText: string;
   watermarkOpacity: number;
   watermarkSize: number;
+  /** Màu nền tô vào vùng trong suốt: "transparent" hoặc mã hex. JPEG không có alpha nên "transparent" → trắng. */
+  backgroundColor?: string;
   /** Góc nhìn mỗi ống kính fisheye (độ) dùng khi ghép INSP dual-fisheye thành ảnh 360°. */
   fisheyeFov?: number;
   /** Mức làm nét (0–100) áp dụng sau khi ghép ảnh INSP. */
@@ -420,9 +422,9 @@ function applyImageAdjustments(
   const rotateRadians = (options.rotate % 360) * (Math.PI / 180);
 
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-  if (options.outputFormat === "image/jpeg") {
-    // JPEG không có kênh alpha: nền trong suốt sẽ thành đen nếu không tô trắng.
-    ctx.fillStyle = "#fff";
+  if (options.outputFormat === "image/jpeg" || resolveBackgroundColor(options)) {
+    // JPEG không có kênh alpha: nền trong suốt sẽ thành đen nếu không tô màu.
+    ctx.fillStyle = resolveBackgroundColor(options) ?? "#ffffff";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   }
   ctx.save();
@@ -437,6 +439,13 @@ function applyImageAdjustments(
   ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvasWidth, canvasHeight);
   ctx.restore();
   applyWatermark(ctx, canvasWidth, canvasHeight, options);
+}
+
+/** Màu nền hợp lệ cần tô, hoặc null nếu giữ trong suốt. */
+export function resolveBackgroundColor(options: Pick<ImageStudioOptions, "backgroundColor">): string | null {
+  const color = options.backgroundColor?.trim();
+  if (!color || color === "transparent") return null;
+  return /^#[0-9a-f]{6}$/i.test(color) ? color : null;
 }
 
 /** Ảnh equirectangular 360° (tỷ lệ ~2:1) — chỉ loại này mới chiếu phối cảnh được. */
@@ -526,7 +535,9 @@ export async function processImageFile(file: File, options: ImageStudioOptions, 
     options.contrast === 0 &&
     options.saturation === 0 &&
     !options.grayscale &&
-    !options.watermarkText.trim();
+    !options.watermarkText.trim() &&
+    // Tô nền cho PNG/WebP làm thay đổi ảnh có vùng trong suốt.
+    (options.outputFormat === "image/jpeg" || !resolveBackgroundColor(options));
 
   const encoded = await smartEncode({
     canvas,
@@ -549,6 +560,8 @@ export async function processImageFile(file: File, options: ImageStudioOptions, 
     thumbCanvas.height = thumbH;
     const thumbCtx = thumbCanvas.getContext("2d");
     if (!thumbCtx) throw new Error("Trình duyệt không hỗ trợ xử lý canvas cần thiết.");
+    thumbCtx.fillStyle = resolveBackgroundColor(options) ?? "#ffffff";
+    thumbCtx.fillRect(0, 0, thumbW, thumbH);
     thumbCtx.imageSmoothingQuality = "high";
     thumbCtx.drawImage(canvas, 0, 0, thumbW, thumbH);
     thumbnail = { name: outputName, blob: await canvasToBlob(thumbCanvas, "image/jpeg", 0.85) };
