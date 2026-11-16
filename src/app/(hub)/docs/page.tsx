@@ -27,19 +27,23 @@ export default async function Home() {
   const count = (arr: { spaceId: string; _count: { _all: number } }[], id: string) => arr.find((c) => c.spaceId === id)?._count._all ?? 0;
   const roleOf = (id: string) => (user?.role === "ADMIN" ? "ADMIN" : memberships.find((m) => m.spaceId === id)?.role);
 
+  // Đã đăng nhập: trang nằm trong khung của hub (sidebar + thanh trên, xem src/app/(hub)/layout.tsx) nên không cần header riêng.
+  // Khách chưa đăng nhập (chỉ xem dự án công khai): hub layout không bọc khung, trang tự hiện header gọn.
   return (
-    <div className="min-h-screen">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
-          <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground"><BookOpen className="size-4" /></span>
-          <span className="font-semibold">Tài liệu API</span>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <ThemeToggle />
-            {user ? <Link href="/docs/manage" className="text-primary hover:underline">Quản trị ({user.name})</Link> : <Link href="/login" className="text-primary hover:underline">Đăng nhập</Link>}
+    <div className={user ? undefined : "min-h-screen"}>
+      {!user && (
+        <header className="border-b">
+          <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+            <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground"><BookOpen className="size-4" /></span>
+            <span className="font-semibold">Tài liệu API</span>
+            <div className="ml-auto flex items-center gap-3 text-sm">
+              <ThemeToggle />
+              <Link href="/login?next=/docs" className="text-primary hover:underline">Đăng nhập</Link>
+            </div>
           </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-10">
+        </header>
+      )}
+      <main className={user ? "mx-auto max-w-6xl p-4 md:p-8" : "mx-auto max-w-5xl px-4 py-10"}>
         <h1 className="text-3xl font-bold tracking-tight">Dự án</h1>
         <p className="mt-2 text-muted-foreground">Chọn một dự án để xem tài liệu và API Reference.</p>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">

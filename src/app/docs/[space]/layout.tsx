@@ -62,7 +62,7 @@ export default async function SpaceLayout({ children, params }: { children: Reac
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
         <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-3 px-4">
           <MobileNav>{sidebar}</MobileNav>
-          <Link href="/" aria-label="Tất cả dự án" className="text-sm text-muted-foreground hover:text-foreground">Dự án</Link>
+          <Link href="/docs" aria-label="Tất cả dự án" className="text-sm text-muted-foreground hover:text-foreground">Dự án</Link>
           <span className="text-muted-foreground">/</span>
           <Link href={`/docs/${space.slug}`} className="flex items-center gap-2 font-semibold">
             <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground"><BookOpen className="size-4" /></span>

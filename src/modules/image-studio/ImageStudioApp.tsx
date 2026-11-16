@@ -463,7 +463,7 @@ export function ImageStudioApp({ maxFileMb, defaultFormat }: { maxFileMb: number
 
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
-                <label className="font-medium text-foreground">Chất lượng</label>
+                <label className="font-medium text-foreground">Chất lượng tối đa</label>
                 <span className="text-xs text-muted-foreground">{options.quality.toFixed(2)}</span>
               </div>
               <input
@@ -475,19 +475,25 @@ export function ImageStudioApp({ maxFileMb, defaultFormat }: { maxFileMb: number
                 onChange={(event) => updateOption("quality", Number(event.target.value))}
                 className="w-full accent-pink-500"
               />
+              <p className="text-xs text-muted-foreground">Tool tự tìm mức nén thấp nhất mà ảnh vẫn giống gốc, không vượt quá mức này.</p>
             </div>
 
             <div className="grid gap-2">
-              <label className="font-medium text-foreground">Modus nén</label>
+              <label className="font-medium text-foreground">Chế độ nén</label>
               <select
                 value={options.compressionMode}
                 onChange={(event) => updateOption("compressionMode", event.target.value as ImageStudioOptions["compressionMode"])}
                 className="rounded-xl border bg-background px-3 py-2.5 outline-none focus:border-pink-500"
               >
-                <option value="lossless">Lossless</option>
-                <option value="quality">High Quality</option>
-                <option value="maximum">Maximum Compression</option>
+                <option value="lossless">Không mất chất lượng (Lossless)</option>
+                <option value="quality">Chất lượng cao — mắt thường không thấy khác (khuyên dùng)</option>
+                <option value="maximum">Nén tối đa — khác biệt rất nhỏ</option>
               </select>
+              <p className="text-xs text-muted-foreground">
+                {options.compressionMode === "lossless"
+                  ? "Ảnh JPEG không chỉnh sửa: chỉ bỏ metadata, giữ nguyên 100% điểm ảnh. PNG/WebP: nén lossless."
+                  : "File ra không bao giờ lớn hơn file gốc khi ảnh không bị chỉnh sửa."}
+              </p>
             </div>
 
             <div className="grid gap-2">
@@ -835,6 +841,11 @@ export function ImageStudioApp({ maxFileMb, defaultFormat }: { maxFileMb: number
                     <span>{image.width} × {image.height}px</span>
                     <span>•</span>
                     <span>{formatBytes(image.originalSize)} → {formatBytes(image.outputSize)}</span>
+                    {image.originalSize > 0 && (
+                      <span className={image.outputSize <= image.originalSize ? "font-medium text-emerald-600 dark:text-emerald-400" : "font-medium text-amber-600 dark:text-amber-400"}>
+                        ({image.outputSize <= image.originalSize ? "-" : "+"}{Math.abs(Math.round((1 - image.outputSize / image.originalSize) * 100))}%)
+                      </span>
+                    )}
                     {image.thumbnail && (
                       <>
                         <span>•</span>
@@ -842,6 +853,7 @@ export function ImageStudioApp({ maxFileMb, defaultFormat }: { maxFileMb: number
                       </>
                     )}
                   </div>
+                  {image.compressionNote && <p className="text-xs text-muted-foreground">{image.compressionNote}</p>}
 
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">Tên gốc: {image.originalName}</span>

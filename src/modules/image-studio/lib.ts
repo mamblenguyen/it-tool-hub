@@ -47,6 +47,8 @@ export type ProcessedImage = {
   url: string;
   sourcePreviewUrl: string;
   thumbnail?: { name: string; blob: Blob };
+  /** Mô tả cách ảnh được nén (quality tự chọn, giữ file gốc…). */
+  compressionNote?: string;
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -64,6 +66,7 @@ import {
   type RawImageData,
 } from "./fisheye";
 import type { StitchRequest, StitchResponse } from "./stitch.worker";
+import { smartEncode } from "./compress";
 
 export function isInspFile(file: File | string): boolean {
   const name = typeof file === "string" ? file : file.name;
@@ -306,13 +309,6 @@ export function buildOutputFileName(originalName: string, mimeType: OutputFormat
   return `${base}.${extMap[mimeType]}`;
 }
 
-function normalizeQuality(options: Pick<ImageStudioOptions, "quality" | "compressionMode" | "outputFormat">) {
-  if (options.outputFormat === "image/png") return 1;
-  if (options.compressionMode === "lossless") return 0.92;
-  if (options.compressionMode === "maximum") return clamp(options.quality * 0.75, 0.45, 0.85);
-  return clamp(options.quality, 0.3, 0.98);
-}
-
 function calcDimensions(sourceWidth: number, sourceHeight: number, options: ImageStudioOptions) {
   let targetWidth = sourceWidth;
   let targetHeight = sourceHeight;
@@ -424,6 +420,11 @@ function applyImageAdjustments(
   const rotateRadians = (options.rotate % 360) * (Math.PI / 180);
 
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+  if (options.outputFormat === "image/jpeg") {
+    // JPEG không có kênh alpha: nền trong suốt sẽ thành đen nếu không tô trắng.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  }
   ctx.save();
 
   if (rotateRadians !== 0) {
@@ -469,7 +470,7 @@ export type BatchOptions = {
 };
 
 export async function processImageFile(file: File, options: ImageStudioOptions, extra: { outputName?: string; thumbnailWidth?: number } = {}): Promise<ProcessedImage> {
-  const { source: image, width: sourceWidth, height: sourceHeight } = await loadProcessingSource(file, { fisheyeFov: options.fisheyeFov, fisheyeSharpen: options.fisheyeSharpen });
+  const { source: image, width: sourceWidth, height: sourceHeight, stitched } = await loadProcessingSource(file, { fisheyeFov: options.fisheyeFov, fisheyeSharpen: options.fisheyeSharpen });
   const isPanoramaInput = isInspFile(file) || sourceWidth > sourceHeight * 1.5;
   const referenceCrop = isPanoramaInput && options.referenceStyle !== "standard" ? resolvePanoramaCrop(sourceWidth, sourceHeight, options.referenceStyle) : null;
 
@@ -511,8 +512,32 @@ export async function processImageFile(file: File, options: ImageStudioOptions, 
   ctx.imageSmoothingQuality = "high";
   applyImageAdjustments(ctx, effectSource, width, height, options, effectCrop);
 
-  const mimeType = options.outputFormat;
-  const blob = await canvasToBlob(canvas, mimeType, normalizeQuality(options));
+  const untouched =
+    !stitched &&
+    effectSource === image &&
+    crop.x === 0 &&
+    crop.y === 0 &&
+    crop.width === sourceWidth &&
+    crop.height === sourceHeight &&
+    width === sourceWidth &&
+    height === sourceHeight &&
+    options.rotate % 360 === 0 &&
+    options.brightness === 0 &&
+    options.contrast === 0 &&
+    options.saturation === 0 &&
+    !options.grayscale &&
+    !options.watermarkText.trim();
+
+  const encoded = await smartEncode({
+    canvas,
+    mimeType: options.outputFormat,
+    mode: options.compressionMode,
+    maxQuality: options.quality,
+    original: file,
+    untouched,
+    stripMetadata: options.stripMetadata,
+  });
+  const { blob, mimeType } = encoded;
   const outputName = extra.outputName ?? buildOutputFileName(file.name, mimeType);
 
   let thumbnail: ProcessedImage["thumbnail"];
@@ -542,6 +567,7 @@ export async function processImageFile(file: File, options: ImageStudioOptions, 
     url: URL.createObjectURL(blob),
     sourcePreviewUrl: URL.createObjectURL(file),
     thumbnail,
+    compressionNote: encoded.note,
   };
 }
 

@@ -77,7 +77,7 @@ function buildGroups(user: HubUser, docsLinks: string[]): { groups: Group[]; loc
     const tool = TOOLS.find((t) => t.key === key);
     if (!tool) continue;
     let links = [...TOOL_NAV[key]];
-    if (key === "docs") links = [...links.filter((l) => docsLinks.includes(l.href)), { href: "/docs", label: "Xem trang tài liệu", icon: BookOpen, exact: true }];
+    if (key === "docs") links = [...links.filter((l) => docsLinks.includes(l.href)), { href: "/docs", label: "Các dự án tài liệu", icon: BookOpen, exact: true }];
     links = links.filter((l) => !l.roles || l.roles.includes(user.tools[key] ?? ""));
     const group: Group = { key, name: tool.name, href: tool.href, icon: tool.icon, accent: tool.accent, links, category: tool.category };
     (user.tools[key] ? groups : locked).push(group);
@@ -88,7 +88,7 @@ function buildGroups(user: HubUser, docsLinks: string[]): { groups: Group[]; loc
   return { groups, locked };
 }
 
-const groupActive = (pathname: string, g: Group) => g.links.some((l) => l.href !== "/docs" && isActive(pathname, l));
+const groupActive = (pathname: string, g: Group) => g.links.some((l) => isActive(pathname, l));
 
 export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLinks: string[]; children: React.ReactNode }) {
   const pathname = usePathname();
@@ -117,7 +117,7 @@ export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLin
     if (pathname === "/") return ["Trang chủ"];
     if (pathname.startsWith("/account")) return ["Tài khoản của tôi"];
     for (const g of groups) {
-      const link = [...g.links].sort((a, b) => b.href.length - a.href.length).find((l) => l.href !== "/docs" && isActive(pathname, l));
+      const link = [...g.links].sort((a, b) => b.href.length - a.href.length).find((l) => isActive(pathname, l));
       if (link) return link.label === g.name ? [g.name] : [g.name, link.label];
     }
     return [];
