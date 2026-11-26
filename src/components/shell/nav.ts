@@ -1,4 +1,4 @@
-import { Binary, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Binary, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Server, SquarePen, Swords, TrendingUp, Users, Bot, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 
 /**
@@ -30,6 +30,9 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
     { href: "/tasks/analytics", label: "Thống kê", icon: TrendingUp },
     { href: "/tasks/team", label: "Thành viên", icon: Users },
     { href: "/tasks/history", label: "Lịch sử", icon: History },
+  ],
+  autopilot: [
+    { href: "/autopilot", label: "Bảng điều khiển", icon: Bot, exact: true },
   ],
   docs: [
     { href: "/docs/manage", label: "Tổng quan", icon: LayoutDashboard, exact: true, perm: "content:read" },
@@ -101,6 +104,7 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
 export const NAV_ORDER: readonly ToolKey[] = [
   "voice",
   "tasks",
+  "autopilot",
   "project-analyzer",
   "dev-studio",
   "db-studio",

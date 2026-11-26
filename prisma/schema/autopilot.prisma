@@ -1,0 +1,83 @@
+// Tool: Autopilot. Hub giữ danh sách việc + kết quả; một worker chạy trên máy/VPS (đã đăng nhập Claude) chủ động
+// gọi /api/autopilot/worker để lấy việc đã xác nhận, thực hiện rồi báo kết quả. Hub không bao giờ gọi vào worker.
+
+/// Một dự án (git repo nằm trên máy worker) mà Autopilot được phép làm việc.
+model AutopilotProject {
+  id              String    @id @default(cuid())
+  name            String
+  /// Đường dẫn repo trên máy worker, hoặc URL git (worker sẽ clone)
+  source          String
+  /// PENDING: chờ worker kiểm tra · READY: dùng được · ERROR: worker không dùng được (xem `error`)
+  state           String    @default("PENDING")
+  error           String    @default("")
+  /// Các trường dưới do worker điền sau khi kiểm tra repo
+  path            String    @default("")
+  baseBranch      String    @default("main")
+  checks          String[]
+  setup           String    @default("")
+  links           String[]
+  push            Boolean   @default(true)
+  pr              Boolean   @default(true)
+  autoScan        Boolean   @default(true)
+  /// yyyy-mm-dd của lần quét tự động gần nhất
+  lastScanDate    String    @default("")
+  /// Người dùng bấm "Quét ngay": worker thấy thì quét rồi xóa mốc này
+  scanRequestedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tasks   AutopilotTask[]
+  reports AutopilotReport[]
+}
+
+/// status: proposed (AI đề xuất) · todo (người dùng thêm) · approved (đã xác nhận, chờ worker) · running ·
+/// review (xong, chờ người xem/merge) · done · failed · rejected
+model AutopilotTask {
+  id          String           @id @default(cuid())
+  projectId   String
+  project     AutopilotProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  description String           @default("")
+  priority    String           @default("medium")
+  status      String           @default("todo")
+  /// "user" hoặc "ai"
+  source      String           @default("user")
+  createdById String?
+  branch      String           @default("")
+  result      String           @default("")
+  stat        String           @default("")
+  prUrl       String           @default("")
+  pushNote    String           @default("")
+  attempts    Int              @default(0)
+  approvedAt  DateTime?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  log         String           @default("")
+  diff        String           @default("")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([projectId, status])
+  @@index([status, approvedAt])
+}
+
+/// Báo cáo sau mỗi lần Claude quét dự án
+model AutopilotReport {
+  id        String           @id @default(cuid())
+  projectId String
+  project   AutopilotProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  text      String
+  added     Int              @default(0)
+  createdAt DateTime         @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+/// Một dòng duy nhất (id = "main"): worker còn sống không, có đang tạm dừng không.
+model AutopilotWorker {
+  id          String    @id
+  seenAt      DateTime?
+  version     String    @default("")
+  pausedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}

@@ -24,3 +24,6 @@ __pycache__/
 
 # Gói phát hành VPS (npm run package:vps)
 dist/
+
+# Autopilot (trạng thái, log, worktree)
+autopilot/data/

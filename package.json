@@ -14,6 +14,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:generate": "prisma generate",
     "smoke": "node scripts/run-smoke.mjs",
+    "autopilot": "node autopilot/server.mjs",
     "smoke:live": "tsx scripts/smoke-http.mts",
     "admin:create": "tsx scripts/create-admin.ts",
     "build:vercel": "node scripts/vercel-build.mjs",

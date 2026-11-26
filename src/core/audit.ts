@@ -15,6 +15,7 @@ const TOOL_BY_PREFIX: [string, string][] = [
   ["task.", "tasks"],
   ["taskProject.", "tasks"],
   ["voice.", "voice"],
+  ["autopilot.", "autopilot"],
 ];
 
 export function toolOfAction(action: string): string {
