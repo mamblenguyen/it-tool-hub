@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { requireUser, toolRole, type HubUser } from "@/core/auth/session";
-import { WORKER_ONLINE_MS, isStatus, type AutopilotPriority, type ProjectDTO, type ReportDTO, type Snapshot, type TaskDTO } from "./model";
+import { WORKER_ONLINE_MS, isStatus, type AccountDTO, type AutopilotPriority, type ProjectDTO, type ReportDTO, type Snapshot, type TaskDTO } from "./model";
 
 export const WORKER_ROW = "main";
 
@@ -14,7 +14,7 @@ export async function requireAutopilotAdmin(): Promise<HubUser> {
 }
 
 export async function loadSnapshot(): Promise<Snapshot> {
-  const [projects, tasks, reports, worker] = await Promise.all([
+  const [projects, tasks, reports, worker, accounts] = await Promise.all([
     db.autopilotProject.findMany({ orderBy: { createdAt: "asc" } }),
     db.autopilotTask.findMany({
       orderBy: { updatedAt: "desc" },
@@ -24,6 +24,8 @@ export async function loadSnapshot(): Promise<Snapshot> {
     }),
     db.autopilotReport.findMany({ orderBy: { createdAt: "desc" }, take: 30 }),
     db.autopilotWorker.findUnique({ where: { id: WORKER_ROW } }),
+    // không đọc secretEnc: token không bao giờ rời khỏi server
+    db.autopilotAccount.findMany({ orderBy: [{ kind: "asc" }, { priority: "asc" }, { createdAt: "asc" }], omit: { secretEnc: true } }),
   ]);
 
   const now = Date.now();
@@ -41,6 +43,7 @@ export async function loadSnapshot(): Promise<Snapshot> {
       push: p.push,
       pr: p.pr,
       autoScan: p.autoScan,
+      githubAccountId: p.githubAccountId,
       lastScanDate: p.lastScanDate,
       scanPending: !!p.scanRequestedAt,
     })),
@@ -61,6 +64,19 @@ export async function loadSnapshot(): Promise<Snapshot> {
       updatedAt: t.updatedAt.toISOString(),
     })),
     reports: reports.map<ReportDTO>((r) => ({ id: r.id, projectId: r.projectId, text: r.text, added: r.added, createdAt: r.createdAt.toISOString() })),
+    accounts: accounts.map<AccountDTO>((a) => ({
+      id: a.id,
+      kind: a.kind === "github" ? "github" : "claude",
+      label: a.label,
+      hint: a.hint,
+      enabled: a.enabled,
+      priority: a.priority,
+      status: (["pending", "ok", "limited", "invalid"].includes(a.status) ? a.status : "pending") as AccountDTO["status"],
+      limitedUntil: a.limitedUntil && a.limitedUntil.getTime() > now ? a.limitedUntil.toISOString() : null,
+      lastError: a.lastError,
+      login: a.login,
+      lastUsedAt: a.lastUsedAt?.toISOString() ?? null,
+    })),
     worker: {
       online: !!worker?.seenAt && now - worker.seenAt.getTime() < WORKER_ONLINE_MS,
       seenAt: worker?.seenAt?.toISOString() ?? null,
