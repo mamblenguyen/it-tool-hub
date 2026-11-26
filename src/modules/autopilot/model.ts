@@ -11,7 +11,7 @@ export const STATUS_LABELS: Record<AutopilotStatus, string> = {
   todo: "Chờ bạn duyệt",
   approved: "Đã xác nhận · đang xếp hàng",
   running: "Đang chạy",
-  review: "Xong · chờ bạn xem",
+  review: "Đã xong · chờ bạn xem & merge",
   done: "Hoàn tất",
   failed: "Lỗi",
   rejected: "Đã từ chối",
@@ -108,3 +108,83 @@ export const taskEditSchema = z.object({
   description: z.string().trim().max(8000),
   priority: z.enum(["high", "medium", "low"]),
 });
+
+/* ---------- Hiển thị kết quả ---------- */
+
+export type DiffFile = { path: string; changes: number; plus: number; minus: number; binary: boolean };
+export type DiffStat = { files: DiffFile[]; fileCount: number; insertions: number; deletions: number };
+
+/**
+ * Đọc đầu ra của `git diff --stat`:
+ *   " backend/package.json | 1 +"  …  " 5 files changed, 29 insertions(+), 2 deletions(-)"
+ * Số liệu tổng lấy từ dòng cuối (chính xác); số +/- từng file suy từ phần đồ thị nên chỉ là xấp xỉ khi diff rất lớn.
+ */
+export function parseDiffStat(stat: string): DiffStat | null {
+  const files: DiffFile[] = [];
+  let fileCount = 0;
+  let insertions = 0;
+  let deletions = 0;
+  let hasSummary = false;
+  for (const raw of stat.split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    const summary = line.match(/^\s*(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?/);
+    if (summary) {
+      hasSummary = true;
+      fileCount = Number(summary[1]);
+      insertions = Number(summary[2] ?? 0);
+      deletions = Number(summary[3] ?? 0);
+      continue;
+    }
+    const at = line.lastIndexOf(" | ");
+    if (at < 0) continue;
+    const path = line.slice(0, at).trim();
+    const rest = line.slice(at + 3).trim();
+    if (!path) continue;
+    if (/^Bin\b/.test(rest)) {
+      files.push({ path, changes: 0, plus: 0, minus: 0, binary: true });
+      continue;
+    }
+    const m = rest.match(/^(\d+)\s*([+-]*)/);
+    if (!m) continue;
+    const changes = Number(m[1]);
+    const graph = m[2];
+    const plusMarks = (graph.match(/\+/g) ?? []).length;
+    const minusMarks = (graph.match(/-/g) ?? []).length;
+    const marks = plusMarks + minusMarks;
+    const plus = marks ? Math.round((changes * plusMarks) / marks) : changes;
+    files.push({ path, changes, plus, minus: Math.max(changes - plus, 0), binary: false });
+  }
+  if (!files.length && !hasSummary) return null;
+  if (!hasSummary) {
+    fileCount = files.length;
+    insertions = files.reduce((n, f) => n + f.plus, 0);
+    deletions = files.reduce((n, f) => n + f.minus, 0);
+  }
+  return { files, fileCount, insertions, deletions };
+}
+
+export type ReportSection = { title: string; body: string };
+
+/** Tách báo cáo của Claude theo các mục "## Tiêu đề". Không có mục nào thì trả một phần không tiêu đề. */
+export function parseReport(text: string): ReportSection[] {
+  // Claude không được tự commit/push (hệ thống làm sau), nên câu "chưa commit/push" trong báo cáo cũ là sai; ẩn đi
+  const src = text
+    .replace(/\r\n/g, "\n")
+    .replace(/^\s*[-*]?\s*chưa (?:commit|push)(?:[ ,]+(?:và |hoặc )?chưa (?:commit|push))?\.?\s*$/gim, "")
+    .trim();
+  if (!src) return [];
+  const sections: ReportSection[] = [];
+  let cur: ReportSection = { title: "", body: "" };
+  for (const line of src.split("\n")) {
+    const h = line.match(/^#{1,3}\s+(.+?)\s*#*$/);
+    if (h) {
+      if (cur.title || cur.body.trim()) sections.push({ title: cur.title, body: cur.body.trim() });
+      cur = { title: h[1], body: "" };
+    } else cur.body += line + "\n";
+  }
+  if (cur.title || cur.body.trim()) sections.push({ title: cur.title, body: cur.body.trim() });
+  return sections;
+}
+
+/** Mục "Chưa kiểm chứng" mà Claude ghi "Không có" thì không cần cảnh báo */
+export const isNoneText = (s: string) => /^[-*\s]*(không có|none|n\/a)[.\s]*$/i.test(s.trim());

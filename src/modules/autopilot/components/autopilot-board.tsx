@@ -1,35 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Bot, CheckCheck, ExternalLink, Loader2, Pause, Play, Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { Bot, CheckCheck, Loader2, Pause, Play, Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { cn } from "@/core/utils";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/core/errors";
 import {
   PRIORITY_LABELS,
-  REJECTABLE,
   SELECTABLE,
-  STATUS_LABELS,
   STATUS_ORDER,
   type AutopilotPriority,
-  type AutopilotStatus,
   type ProjectDTO,
   type Snapshot,
-  type TaskDTO,
 } from "../model";
-import { addProject, addTask, approveTasks, deleteProject, deleteTask, editTask, getTaskDetail, markDone, refreshSnapshot, rejectTask, requestScan, setPause, updateProject } from "../actions";
+import { TaskCard, type Act } from "./task-card";
+import { addProject, addTask, approveTasks, deleteProject, refreshSnapshot, requestScan, setPause, updateProject } from "../actions";
 
-const STATUS_TONE: Record<AutopilotStatus, string> = {
-  proposed: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  todo: "bg-muted text-muted-foreground",
-  approved: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  running: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  review: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  done: "bg-muted text-muted-foreground",
-  failed: "bg-destructive/15 text-destructive",
-  rejected: "bg-muted text-muted-foreground line-through",
-};
-const PRIORITY_TONE: Record<AutopilotPriority, string> = { high: "text-destructive", medium: "text-amber-600 dark:text-amber-300", low: "text-muted-foreground" };
 
 const inputCls = "h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 const card = "rounded-xl border bg-card p-4 shadow-xs";
@@ -67,6 +53,7 @@ export function AutopilotBoard({ initial }: { initial: Snapshot }) {
   const chosen = useMemo(() => new Set([...selected].filter((id) => snap.tasks.some((t) => t.id === id && SELECTABLE.includes(t.status)))), [selected, snap.tasks]);
 
   const projectName = useMemo(() => Object.fromEntries(snap.projects.map((p) => [p.id, p.name])), [snap.projects]);
+  const projectById = useMemo(() => Object.fromEntries(snap.projects.map((p) => [p.id, p])), [snap.projects]);
   const ready = snap.projects.filter((p) => p.state === "READY");
   const tasks = useMemo(() => [...snap.tasks].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)), [snap.tasks]);
   const latestReport = useMemo(() => {
@@ -123,7 +110,7 @@ export function AutopilotBoard({ initial }: { initial: Snapshot }) {
         <AddTask projects={ready} act={act} />
         <ul className="mt-3 space-y-2">
           {tasks.map((t) => (
-            <TaskRow key={t.id} task={t} project={projectName[t.projectId] ?? "?"} checked={chosen.has(t.id)} onCheck={(on) => toggle(t.id, on)} act={act} />
+            <TaskCard key={t.id} task={t} project={projectById[t.projectId]} projectName={projectName[t.projectId] ?? "?"} checked={chosen.has(t.id)} onCheck={(on) => toggle(t.id, on)} act={act} />
           ))}
           {tasks.length === 0 && <li className="py-6 text-center text-sm text-muted-foreground">Chưa có việc nào. Thêm việc hoặc bấm &ldquo;Quét ngay&rdquo; ở một dự án.</li>}
         </ul>
@@ -166,7 +153,6 @@ function WorkerBadge({ worker }: { worker: Snapshot["worker"] }) {
   );
 }
 
-type Act = <T extends Snapshot>(fn: () => Promise<ActionResult<T>>, after?: (d: T) => void) => void;
 
 function Projects({ projects, act }: { projects: ProjectDTO[]; act: Act }) {
   const [source, setSource] = useState("");
@@ -275,72 +261,5 @@ function AddTask({ projects, act }: { projects: ProjectDTO[]; act: Act }) {
       </div>
       <textarea className={cn(inputCls, "h-16 w-full py-2")} placeholder="Mô tả chi tiết (tuỳ chọn): file liên quan, tiêu chí hoàn thành…" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={8000} />
     </form>
-  );
-}
-
-function TaskRow({ task: t, project, checked, onCheck, act }: { task: TaskDTO; project: string; checked: boolean; onCheck: (on: boolean) => void; act: Act }) {
-  const [view, setView] = useState<null | "log" | "diff">(null);
-  const [detail, setDetail] = useState<{ log: string; diff: string } | null>(null);
-  const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
-
-  // Mở log: tải ngay, và tải lại mỗi 3 giây khi việc đang chạy
-  useEffect(() => {
-    if (!view) return;
-    let stop = false;
-    const load = async () => {
-      const r = await getTaskDetail(t.id);
-      if (!stop && alive.current && r.ok) setDetail(r.data);
-    };
-    void load();
-    const timer = t.status === "running" ? setInterval(load, 3000) : undefined;
-    return () => { stop = true; if (timer) clearInterval(timer); };
-  }, [view, t.id, t.status, t.updatedAt]);
-
-  const canView = ["running", "review", "failed", "done"].includes(t.status);
-  return (
-    <li className="flex gap-3 rounded-lg border bg-background/50 p-3">
-      <div className="pt-0.5">
-        {SELECTABLE.includes(t.status) && <input type="checkbox" className="size-4" checked={checked} onChange={(e) => onCheck(e.target.checked)} aria-label={`Chọn: ${t.title}`} />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{t.title}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="rounded-full border px-2 py-0.5 text-muted-foreground">{project}</span>
-          <span className={cn("font-semibold", PRIORITY_TONE[t.priority])}>{PRIORITY_LABELS[t.priority]}</span>
-          <span className={cn("rounded-full px-2 py-0.5 font-semibold", STATUS_TONE[t.status])}>{t.status === "running" && <Loader2 className="mr-1 inline size-3 animate-spin" />}{STATUS_LABELS[t.status]}</span>
-          {t.source === "ai" && <span className="rounded-full border px-2 py-0.5 text-muted-foreground">AI đề xuất</span>}
-          {t.prUrl && <a href={t.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">Mở PR <ExternalLink className="size-3" /></a>}
-          {t.branch && t.status === "review" && !t.prUrl && <span className="rounded-full border px-2 py-0.5 font-mono text-muted-foreground">{t.branch}</span>}
-        </div>
-        {t.description && <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{t.description}</p>}
-        {t.result && <p className={cn("mt-1 whitespace-pre-wrap text-xs", t.status === "failed" ? "text-destructive" : "")}>{t.result}</p>}
-        {t.pushNote && <p className="mt-1 text-xs text-muted-foreground">{t.pushNote}</p>}
-        {t.stat && <pre className="mt-1 overflow-x-auto rounded-md bg-muted p-2 text-[11px]">{t.stat}</pre>}
-        {view && <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/50 p-2 text-[11px]">{(view === "log" ? detail?.log : detail?.diff) || (detail ? "(trống)" : "Đang tải…")}</pre>}
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1.5">
-        {canView && <Button variant="outline" size="sm" onClick={() => setView(view === "log" ? null : "log")}>Log</Button>}
-        {t.status === "review" && <Button variant="outline" size="sm" onClick={() => setView(view === "diff" ? null : "diff")}>Diff</Button>}
-        {t.status === "review" && <Button size="sm" onClick={() => act(() => markDone(t.id))}>Đã xem xong</Button>}
-        {SELECTABLE.slice(0, 2).includes(t.status) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              const title = prompt("Tiêu đề", t.title);
-              if (title === null) return;
-              const description = prompt("Mô tả", t.description);
-              if (description === null) return;
-              act(() => editTask({ id: t.id, title, description, priority: t.priority }));
-            }}
-          >
-            Sửa
-          </Button>
-        )}
-        {REJECTABLE.includes(t.status) && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => act(() => rejectTask(t.id))}>Từ chối</Button>}
-        {["done", "rejected", "failed"].includes(t.status) && <Button variant="ghost" size="icon" aria-label="Xóa việc" onClick={() => act(() => deleteTask(t.id))}><Trash2 className="size-4" /></Button>}
-      </div>
-    </li>
   );
 }

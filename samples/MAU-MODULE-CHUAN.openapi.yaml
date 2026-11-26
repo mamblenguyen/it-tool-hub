@@ -1,0 +1,687 @@
+# =====================================================================================
+#  FILE MẪU CHUẨN CHO MỘT MODULE  ·  OpenAPI 3.0 (YAML)
+#  Một module = MỘT file duy nhất, giữ mãi. Mỗi lần API đổi: sửa ngay trong file này rồi import lại.
+# =====================================================================================
+#
+#  CÁCH DÙNG
+#    1. Sao chép file, đặt tên theo module:  san-pham.openapi.yaml, dat-phong.openapi.yaml …
+#    2. Sửa các chỗ có  <<< SỬA  (tên module, server, đường dẫn, dữ liệu). Giữ nguyên cấu trúc.
+#    3. Admin → API Reference → chọn dự án + phiên bản → Import / Export OpenAPI
+#         → cách import: "Thêm mới và cập nhật endpoint trùng" (mặc định) — CẢ lần đầu lẫn các lần sau.
+#       ⚠ KHÔNG dùng "Thay thế toàn bộ": nó xóa sạch module và LỊCH SỬ PHIÊN BẢN đã lưu.
+#
+# -------------------------------------------------------------------------------------
+#  QUY TẮC PHIÊN BẢN  (MAJOR.MINOR.PATCH — luôn viết đủ 3 số và đặt trong nháy: "1.2.0")
+# -------------------------------------------------------------------------------------
+#  Mỗi lần phát hành (= mỗi lần import có thay đổi) dùng MỘT số version mới, cao hơn mọi số trước:
+#
+#    Thay đổi trong lần phát hành                                   Tăng       Ví dụ
+#    ------------------------------------------------------------   --------   ---------------
+#    Thêm API mới, thêm field/tham số KHÔNG bắt buộc, thêm response  MINOR      1.0.0 → 1.1.0
+#    Chỉ sửa mô tả, ví dụ, chính tả (hợp đồng API không đổi)          PATCH      1.1.0 → 1.1.1
+#    Thay đổi làm code FE đang chạy bị lỗi (BREAKING):                MAJOR      1.4.0 → 2.0.0
+#      bỏ/đổi kiểu field response, thêm field/tham số BẮT BUỘC,
+#      bỏ giá trị enum ở request, bắt đăng nhập/thêm quyền…
+#
+#  Sau khi chọn số version của lần phát hành (ví dụ "1.1.0"):
+#    • info.version                         → đổi thành "1.1.0"
+#    • x-version của MỌI endpoint thêm/sửa  → đổi thành "1.1.0"
+#    • endpoint KHÔNG đụng tới               → giữ nguyên x-version cũ (hệ thống thấy "Không đổi")
+#
+# -------------------------------------------------------------------------------------
+#  4 TÌNH HUỐNG  (khung copy sẵn ở CUỐI file, mục "KHUNG MẪU")
+# -------------------------------------------------------------------------------------
+#  1. API MỚI
+#       Thêm endpoint vào đúng tag của module, x-version = version phát hành mới.
+#       x-changes: ["Thêm API …"] (không bắt buộc).
+#       → Docs: nhãn xanh lá "Mới", dòng "Thêm ở v1.1.0".
+#
+#  2. API SỬA — LẦN 1
+#       Sửa nội dung endpoint, đổi x-version "1.0.0" → version phát hành mới ("1.1.0"),
+#       ghi x-changes cho lần sửa này.
+#       → Docs: nhãn "Cập nhật" (+ "Breaking" nếu phá FE), khung "Thay đổi trong v1.1.0 so với v1.0.0",
+#         thay đổi được liệt kê TỰ ĐỘNG; bản v1.0.0 vẫn xem lại được.
+#
+#  3. API SỬA — LẦN 2, 3 …
+#       Sửa tiếp, tăng x-version lên version phát hành mới hơn ("1.2.0", "1.3.0" …),
+#       và THAY x-changes cũ bằng ghi chú của lần này (không cộng dồn — ghi chú cũ đã lưu ở bản trước).
+#       → Docs: "Các phiên bản: v1.2.0 · v1.1.0 · v1.0.0", mỗi bản xem lại được.
+#       Quên tăng version? Hệ thống không ghi đè lặng lẽ mà tự đặt bản vá kế tiếp: 1.1.0 → 1.1.1.
+#
+#  4. NGỪNG DÙNG / GỠ API
+#       Sắp bỏ:  deprecated: true      + tăng x-version  → nhãn vàng "Deprecated".
+#       Đã bỏ:   x-removed: true       + tăng x-version  → nhãn đỏ "Đã gỡ", path gạch ngang.
+#       KHÔNG xóa endpoint khỏi file: xóa khỏi file thì docs vẫn còn nguyên, FE không biết là đã gỡ.
+#       Đổi đường dẫn = API MỚI (path mới) + gỡ API cũ (x-removed: true ở path cũ).
+#
+# -------------------------------------------------------------------------------------
+#  LƯU Ý QUAN TRỌNG
+# -------------------------------------------------------------------------------------
+#    • Hệ thống nhận ra endpoint bằng cặp METHOD + PATH. Đổi path hoặc method = endpoint khác.
+#    • Chỉ sửa x-changes / x-version mà nội dung không đổi → "Không đổi", không tạo phiên bản.
+#    • Không đặt x-version ở mục tags: đầu file — endpoint mới quên x-version sẽ nhận nhầm version của tag.
+#    • operationId duy nhất trong file, chữ + số, không dấu cách. Không đổi operationId sau khi đã phát hành.
+#    • Thụt lề bằng DẤU CÁCH (2 dấu cách mỗi cấp), không dùng Tab. Mã response luôn trong nháy: '200'.
+#    • Không ghi mật khẩu / token / key thật vào ví dụ.
+#
+# -------------------------------------------------------------------------------------
+#  LỊCH SỬ PHIÊN BẢN  (ghi tay để người sửa file sau nắm được — hệ thống không đọc phần này)
+# -------------------------------------------------------------------------------------
+#    1.0.0  (2026-11-16)  Bản đầu: 8 API cơ bản của module.          <<< SỬA ngày
+#    1.1.0  (yyyy-mm-dd)  …
+# =====================================================================================
+
+openapi: 3.0.3                               # giữ nguyên
+
+info:
+  title: Sản phẩm                            # <<< SỬA: tên module (hiện ở đầu trang API)
+  version: "1.0.0"                           # = version của lần phát hành MỚI NHẤT (tăng mỗi lần có thay đổi)
+  description: |
+    Quản lý sản phẩm: danh sách, chi tiết, tạo, sửa, xóa, đổi trạng thái, ảnh đại diện.
+    - Mọi API cần đăng nhập, trừ những API ghi **Công khai**.
+    - Thời gian theo chuẩn ISO 8601, múi giờ UTC.
+
+servers:                                     # <<< SỬA: địa chỉ gốc (dùng để sinh ví dụ cURL / JS / PHP / Python)
+  - url: https://api.example.com/api/v1
+    description: Production
+  - url: https://staging-api.example.com/api/v1
+    description: Staging
+
+# Mặc định mọi endpoint cần Bearer token. Endpoint công khai ghi  security: []  ngay trong endpoint.
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Sản phẩm                           # <<< SỬA: tên module = tên nhóm trên sidebar. MỌI endpoint dùng đúng tag này.
+    description: Quản lý sản phẩm.           # (KHÔNG đặt x-version ở đây — xem "Lưu ý quan trọng")
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Token nhận khi đăng nhập. Gửi header  Authorization: Bearer <token>.'
+
+  # ---------- Tham số dùng chung ----------
+  parameters:
+    ProductId:                               # <<< SỬA: tham số đường dẫn của module
+      name: product
+      in: path
+      required: true
+      description: ID sản phẩm.
+      schema:
+        type: integer
+        minimum: 1
+      example: 101
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Số trang, bắt đầu từ 1.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      example: 1
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      description: Số dòng mỗi trang (tối đa 100).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      example: 20
+
+  # ---------- Response lỗi dùng chung ----------
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token hết hạn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Unauthenticated.
+    Forbidden:
+      description: Không có quyền thực hiện thao tác này.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: This action is unauthorized.
+    NotFound:
+      description: Không tìm thấy dữ liệu.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Không tìm thấy sản phẩm.
+    ValidationFailed:
+      description: Dữ liệu gửi lên không hợp lệ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+          example:
+            message: Tên sản phẩm là bắt buộc.
+            errors:
+              name:
+                - Tên sản phẩm là bắt buộc.
+
+  # ---------- Khuôn dữ liệu ----------
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: Thông báo lỗi cho người dùng.
+
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          description: Danh sách lỗi theo từng field.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    PaginationMeta:
+      type: object
+      required: [current_page, per_page, total, last_page]
+      properties:
+        current_page:
+          type: integer
+          example: 1
+        per_page:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 135
+        last_page:
+          type: integer
+          example: 7
+
+    Product:                                 # <<< SỬA: đối tượng chính của module
+      type: object
+      required: [id, name, price, status, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          example: 101
+        name:
+          type: string
+          description: Tên sản phẩm.
+          example: Áo thun cotton
+        sku:
+          type: string
+          nullable: true
+          description: Mã kho, duy nhất.
+          example: AT-001
+        price:
+          type: number
+          description: Giá bán (VND).
+          example: 199000
+        status:
+          type: string
+          enum: [active, inactive]
+          description: active = đang bán, inactive = ngừng bán.
+          example: active
+        description:
+          type: string
+          nullable: true
+          example: Chất liệu 100% cotton.
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+          example: https://cdn.example.com/products/101.jpg
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-11-16T08:30:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-11-16T08:30:00Z'
+
+    ProductInput:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Tên sản phẩm.
+        sku:
+          type: string
+          maxLength: 50
+          nullable: true
+          description: Mã kho, duy nhất.
+        price:
+          type: number
+          minimum: 0
+          description: Giá bán (VND).
+        status:
+          type: string
+          enum: [active, inactive]
+          default: active
+        description:
+          type: string
+          nullable: true
+
+paths:
+  # ===================================================================================
+  #  API CƠ BẢN — bản 1.0.0
+  # ===================================================================================
+
+  # ---------- 1. Danh sách ----------
+  /products:
+    get:
+      tags: [Sản phẩm]
+      operationId: listProducts
+      x-version: "1.0.0"                     # version lần cuối API này được THÊM hoặc SỬA
+      summary: Danh sách sản phẩm
+      description: |
+        Trả về danh sách có phân trang, mới nhất trước.
+        - Tìm theo tên hoặc SKU với `search`.
+        - Lọc theo `status`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: search
+          in: query
+          required: false
+          description: Từ khóa tìm theo tên hoặc SKU.
+          schema:
+            type: string
+          example: áo thun
+        - name: status
+          in: query
+          required: false
+          description: Lọc theo trạng thái.
+          schema:
+            type: string
+            enum: [active, inactive]
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+              example:
+                data:
+                  - id: 101
+                    name: Áo thun cotton
+                    sku: AT-001
+                    price: 199000
+                    status: active
+                    description: Chất liệu 100% cotton.
+                    image_url: https://cdn.example.com/products/101.jpg
+                    created_at: '2026-11-16T08:30:00Z'
+                    updated_at: '2026-11-16T08:30:00Z'
+                meta:
+                  current_page: 1
+                  per_page: 20
+                  total: 1
+                  last_page: 1
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    # ---------- 2. Tạo mới ----------
+    post:
+      tags: [Sản phẩm]
+      operationId: createProduct
+      x-version: "1.0.0"
+      summary: Tạo sản phẩm
+      description: SKU (nếu có) phải duy nhất.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+            example:
+              name: Áo thun cotton
+              sku: AT-001
+              price: 199000
+              status: active
+              description: Chất liệu 100% cotton.
+      responses:
+        '201':
+          description: Đã tạo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+              example:
+                data:
+                  id: 101
+                  name: Áo thun cotton
+                  sku: AT-001
+                  price: 199000
+                  status: active
+                  description: Chất liệu 100% cotton.
+                  image_url: null
+                  created_at: '2026-11-16T08:30:00Z'
+                  updated_at: '2026-11-16T08:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /products/{product}:
+    parameters:                              # tham số dùng chung cho mọi method của path này
+      - $ref: '#/components/parameters/ProductId'
+
+    # ---------- 3. Chi tiết ----------
+    get:
+      tags: [Sản phẩm]
+      operationId: getProduct
+      x-version: "1.0.0"
+      summary: Chi tiết sản phẩm
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+              example:
+                data:
+                  id: 101
+                  name: Áo thun cotton
+                  sku: AT-001
+                  price: 199000
+                  status: active
+                  description: Chất liệu 100% cotton.
+                  image_url: https://cdn.example.com/products/101.jpg
+                  created_at: '2026-11-16T08:30:00Z'
+                  updated_at: '2026-11-16T08:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    # ---------- 4. Cập nhật ----------
+    put:
+      tags: [Sản phẩm]
+      operationId: updateProduct
+      x-version: "1.0.0"
+      summary: Cập nhật sản phẩm
+      description: Gửi đầy đủ các field như khi tạo; field không gửi sẽ về giá trị mặc định.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+            example:
+              name: Áo thun cotton (mới)
+              sku: AT-001
+              price: 179000
+              status: active
+              description: Chất liệu 100% cotton.
+      responses:
+        '200':
+          description: Đã cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+              example:
+                data:
+                  id: 101
+                  name: Áo thun cotton (mới)
+                  sku: AT-001
+                  price: 179000
+                  status: active
+                  description: Chất liệu 100% cotton.
+                  image_url: https://cdn.example.com/products/101.jpg
+                  created_at: '2026-11-16T08:30:00Z'
+                  updated_at: '2026-11-16T09:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+    # ---------- 5. Xóa ----------
+    delete:
+      tags: [Sản phẩm]
+      operationId: deleteProduct
+      x-version: "1.0.0"
+      summary: Xóa sản phẩm
+      responses:
+        '204':
+          description: Đã xóa (không có nội dung trả về).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------- 6. Đổi trạng thái (cập nhật một phần) ----------
+  /products/{product}/status:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    patch:
+      tags: [Sản phẩm]
+      operationId: updateProductStatus
+      x-version: "1.0.0"
+      summary: Đổi trạng thái sản phẩm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+            example:
+              status: inactive
+      responses:
+        '200':
+          description: Đã đổi trạng thái.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  # ---------- 7. Tải ảnh (multipart) ----------
+  /products/{product}/image:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    post:
+      tags: [Sản phẩm]
+      operationId: uploadProductImage
+      x-version: "1.0.0"
+      summary: Tải ảnh sản phẩm
+      description: Ảnh mới thay thế ảnh cũ.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: jpg, png hoặc webp, tối đa 5MB.
+      responses:
+        '200':
+          description: Đã tải lên.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [image_url]
+                    properties:
+                      image_url:
+                        type: string
+                        format: uri
+              example:
+                data:
+                  image_url: https://cdn.example.com/products/101.jpg
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  # ---------- 8. Công khai (không cần đăng nhập) ----------
+  /public/products:
+    get:
+      tags: [Sản phẩm]
+      operationId: listPublicProducts
+      x-version: "1.0.0"
+      summary: Danh sách sản phẩm đang bán (công khai)
+      description: '**Công khai.** Chỉ trả về sản phẩm `active`.'
+      security: []                           # [] = không cần token
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+  # ===================================================================================
+  #  API THÊM / SỬA SAU NÀY — viết tiếp ở đây (hoặc sửa thẳng endpoint ở trên).
+  # ===================================================================================
+
+# =====================================================================================
+#  KHUNG MẪU — copy vào mục "paths:" ở trên khi cần, bỏ dấu # đầu dòng.
+#  Giả sử lần phát hành này là "1.1.0" (nhớ đổi info.version thành "1.1.0").
+# =====================================================================================
+#
+#  ---------- (1) API MỚI ----------
+#  /products/{product}/duplicate:
+#    parameters:
+#      - $ref: '#/components/parameters/ProductId'
+#    post:
+#      tags: [Sản phẩm]
+#      operationId: duplicateProduct
+#      x-version: "1.1.0"                   # = version phát hành mới
+#      x-changes:
+#        - Thêm API nhân bản sản phẩm.
+#      summary: Nhân bản sản phẩm
+#      responses:
+#        '201':
+#          description: Đã tạo bản sao.
+#          content:
+#            application/json:
+#              schema:
+#                type: object
+#                properties:
+#                  data:
+#                    $ref: '#/components/schemas/Product'
+#        '401':
+#          $ref: '#/components/responses/Unauthorized'
+#        '404':
+#          $ref: '#/components/responses/NotFound'
+#
+#  ---------- (2) API SỬA — LẦN 1 (sửa thẳng endpoint đang có, ví dụ GET /products) ----------
+#      x-version: "1.1.0"                   # "1.0.0" → "1.1.0"
+#      x-changes:
+#        - Thêm bộ lọc theo khoảng giá.
+#      parameters:
+#        ...                                # giữ tham số cũ, thêm tham số mới:
+#        - name: price_min
+#          in: query
+#          required: false                  # không bắt buộc → không breaking → tăng MINOR
+#          schema:
+#            type: number
+#
+#  ---------- (3) API SỬA — LẦN 2 (lần phát hành sau, ví dụ "1.2.0") ----------
+#      x-version: "1.2.0"                   # "1.1.0" → "1.2.0"
+#      x-changes:                           # THAY ghi chú cũ, không cộng dồn
+#        - Thêm sắp xếp theo giá.
+#
+#  ---------- (4a) SẮP NGỪNG DÙNG ----------
+#      x-version: "1.3.0"
+#      deprecated: true
+#      x-changes:
+#        - Dùng GET /products?status=active thay thế. Sẽ gỡ ở 2.0.0.
+#
+#  ---------- (4b) ĐÃ GỠ (giữ endpoint trong file) ----------
+#      x-version: "2.0.0"
+#      x-removed: true
+#      x-changes:
+#        - Đã gỡ. Dùng GET /products?status=active.
+# =====================================================================================
