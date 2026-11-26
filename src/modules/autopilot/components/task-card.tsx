@@ -150,7 +150,7 @@ function ReviewPanel({ task: t, project }: { task: TaskDTO; project?: ProjectDTO
   );
 }
 
-export function TaskCard({ task: t, project, projectName, checked, onCheck, act }: { task: TaskDTO; project?: ProjectDTO; projectName: string; checked: boolean; onCheck: (on: boolean) => void; act: Act }) {
+export function TaskCard({ task: t, project, projectName, checked, onCheck, act }: { task: TaskDTO; project?: ProjectDTO; projectName?: string; checked: boolean; onCheck: (on: boolean) => void; act: Act }) {
   const [view, setView] = useState<null | "log" | "diff">(null);
   const [detail, setDetail] = useState<{ log: string; diff: string } | null>(null);
   const alive = useRef(true);
@@ -182,7 +182,7 @@ export function TaskCard({ task: t, project, projectName, checked, onCheck, act 
         <div>
           <p className="text-[15px] font-semibold leading-snug">{t.title}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="rounded-full border px-2 py-0.5 text-muted-foreground">{projectName}</span>
+            {projectName && <span className="rounded-full border px-2 py-0.5 text-muted-foreground">{projectName}</span>}
             <span className={cn("font-semibold", PRIORITY_TONE[t.priority])}>Ưu tiên {PRIORITY_LABELS[t.priority].toLowerCase()}</span>
             <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold", STATUS_TONE[t.status])}>
               {t.status === "running" && <Loader2 className="size-3 animate-spin" />}{STATUS_LABELS[t.status]}
