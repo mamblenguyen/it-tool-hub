@@ -55,6 +55,16 @@ test("hết hạn mức thì chuyển sang tài khoản kế tiếp và làm ti�
   assert.deepEqual(reports, ["A:limited", "B:ok"]);
 });
 
+test("thông báo hết hạn mức của gói đăng ký (5-hour limit) cũng được nhận ra và chuyển tài khoản", async () => {
+  const { reports } = setup([
+    { id: "A", label: "A", token: "fivehour-token" },
+    { id: "B", label: "B", token: "good-token" },
+  ]);
+  const r = await runner.runClaudeFailover(base());
+  assert.equal(r.ok, true);
+  assert.deepEqual(reports, ["A:limited", "B:ok"]);
+});
+
 test("token hỏng cũng chuyển tài khoản và được báo là invalid", async () => {
   const { reports } = setup([
     { id: "A", label: "A", token: "limited-token" },

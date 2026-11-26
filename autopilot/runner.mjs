@@ -130,7 +130,8 @@ function summarizeTool(name, input = {}) {
   return `${name} ${String(v).slice(0, 140)}`;
 }
 
-const LIMIT_RE = /usage limit|rate limit|limit reached|quota|overloaded|credit/i;
+// gồm cả thông báo của gói đăng ký: "You've hit your 5-hour limit · resets 6pm", "weekly limit", "Opus limit"…
+const LIMIT_RE = /usage limit|rate limit|limit reached|hit your .{0,30}limit|(?:5-hour|weekly|session|opus) limit|limit .{0,20}resets?\b|resets? (?:at )?\d|quota|overloaded|credit/i;
 const AUTH_RE = /invalid (?:x-api-key|api key|token|credentials?)|authentication|not logged in|please run \/login|unauthori[sz]ed|token (?:has )?expired|oauth/i;
 
 function runClaude({ id, cwd, prompt, allowed, disallowed = [], permissionMode, resume, timeoutMs, token }) {
