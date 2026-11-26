@@ -4,6 +4,7 @@ import path from "node:path";
 
 /** Files under /samples that are published in the admin "Hướng dẫn import" page. The list is also the download whitelist. */
 export const IMPORT_SAMPLES = [
+  { file: "MAU-MODULE-CHUAN.openapi.yaml", id: "module-chuan", label: "Mẫu chuẩn 1 module (dùng mãi)", lang: "yaml", mime: "application/yaml", note: "Một file cho cả vòng đời module: 8 API cơ bản ở v1.0.0, quy tắc API mới / sửa lần 1 / sửa lần sau / gỡ và khung copy sẵn." },
   { file: "MAU-FILE-API.openapi.yaml", id: "openapi-yaml", label: "OpenAPI 3 · YAML", lang: "yaml", mime: "application/yaml", note: "Khuyên dùng. Có chú thích tiếng Việt từng dòng." },
   { file: "MAU-FILE-API.openapi.json", id: "openapi-json", label: "OpenAPI 3 · JSON", lang: "json", mime: "application/json", note: "Cùng nội dung bản YAML, dạng JSON (không có chú thích)." },
   { file: "MAU-FILE-API.swagger2.yaml", id: "swagger2", label: "Swagger 2.0 · YAML", lang: "yaml", mime: "application/yaml", note: "Dành cho hệ thống còn xuất Swagger 2.0 (có chú thích)." },

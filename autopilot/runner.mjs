@@ -311,6 +311,14 @@ const EDIT_TOOLS = [
   "Read", "Edit", "Write", "Glob", "Grep",
   "Bash(npm *)", "Bash(npx *)", "Bash(node *)", "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)",
 ];
+/** Mẫu báo cáo cuối của Claude: giao diện hub hiển thị đúng 3 mục này */
+const REPORT_FORMAT = `Khi xong, trả lời bằng tiếng Việt, ngắn gọn, ĐÚNG theo mẫu dưới. Không nhắc tới commit hay push (hệ thống tự làm sau khi kiểm tra qua).
+## Đã làm
+- mỗi thay đổi một dòng, nói rõ file và tác dụng
+## Cách kiểm tra
+- cách người dùng tự kiểm tra kết quả (lệnh hoặc thao tác)
+## Chưa kiểm chứng
+- những gì bạn KHÔNG chạy thử được hoặc còn rủi ro; ghi "Không có" nếu thật sự không có`;
 const FORBIDDEN = ["Bash(git push *)", "Bash(git commit *)", "Bash(git checkout *)", "Bash(git reset *)", "Bash(rm *)", "Bash(del *)", "WebFetch"];
 const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
 
@@ -383,7 +391,9 @@ VIỆC CẦN LÀM: ${t.title}
 ${t.description || ""}
 
 Quy tắc: thay đổi nhỏ nhất đủ để hoàn thành; KHÔNG commit, KHÔNG push (hệ thống sẽ làm); không xóa file ngoài phạm vi.
-Chỉ chạy các lệnh kiểm tra khi cần. Khi xong, trả lời tóm tắt ngắn gọn (tiếng Việt) những gì đã thay đổi.`;
+Chỉ chạy các lệnh kiểm tra khi cần.
+
+${REPORT_FORMAT}`;
     let sessionId = "";
     let summary = "";
     let passed = p.checks.length === 0;
@@ -419,7 +429,7 @@ Chỉ chạy các lệnh kiểm tra khi cần. Khi xong, trả lời tóm tắt 
         logTo(t.id, `✅ ${c}`);
       }
       if (passed) break;
-      prompt = `Lệnh kiểm tra bị lỗi, hãy sửa nguyên nhân gốc (không tắt/bỏ qua kiểm tra):\n\n${lastFail}`;
+      prompt = `Lệnh kiểm tra bị lỗi, hãy sửa nguyên nhân gốc (không tắt/bỏ qua kiểm tra):\n\n${lastFail}\n\nKhi xong, viết lại bản báo cáo ĐẦY ĐỦ cho toàn bộ thay đổi của việc này (không chỉ phần vừa sửa), theo đúng mẫu:\n${REPORT_FORMAT}`;
     }
     if (!passed) throw new Error("Không qua kiểm tra sau 3 vòng:\n" + lastFail.slice(-1200));
 
@@ -435,7 +445,7 @@ Chỉ chạy các lệnh kiểm tra khi cần. Khi xong, trả lời tóm tắt 
     const cm = await exec("git", ["commit", "-m", msg], { cwd: wt });
     if (cm.code !== 0) throw new Error("git commit lỗi: " + cm.out.slice(-400));
 
-    const stat = (await git(wt, "diff", "--stat", `${base}...HEAD`)).out.trim();
+    const stat = (await git(wt, "diff", "--stat=200,160", `${base}...HEAD`)).out.trim();
     const diff = (await git(wt, "diff", `${base}...HEAD`)).out;
     fs.writeFileSync(path.join(LOGS, `${t.id}.diff`), diff.slice(0, 400_000));
 
