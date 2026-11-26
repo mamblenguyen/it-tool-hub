@@ -1,4 +1,4 @@
-import { Anchor, AudioLines, BarChart3, BookOpen, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
+import { Anchor, AudioLines, Bot, BarChart3, BookOpen, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -94,6 +94,22 @@ export const TOOLS = [
     settings: [
       { key: "TASKS_DEFAULT_VIEW", kind: "enum", default: "overview", label: "Trang mở ra khi vào Công việc", options: [{ value: "overview", label: "Tổng quan" }, { value: "board", label: "Bảng công việc" }, { value: "calendar", label: "Lịch" }, { value: "projects", label: "Dự án" }] },
       { key: "TASKS_MAX_PROJECTS_PER_USER", kind: "int", default: "0", min: 0, max: 1000, label: "Số dự án tối đa mỗi người được tạo", description: "0 = không giới hạn. Super Admin và vai trò Quản trị của Công việc không bị giới hạn." },
+    ],
+  },
+  {
+    key: "autopilot",
+    category: "tool",
+    name: "Autopilot",
+    description: "Giao việc cho Claude trên máy chủ của bạn: Claude quét dự án, đề xuất việc, tự sửa code, kiểm tra rồi mở PR. Bạn chỉ tick và xác nhận.",
+    href: "/autopilot",
+    icon: Bot,
+    accent: "bg-sky-500/10 text-sky-600 dark:text-sky-300",
+    thumbnail: "/thumbnails/autopilot.svg",
+    badge: "Mới",
+    roles: [{ value: "ADMIN", label: "Điều khiển", description: "Thêm dự án, xác nhận việc. Việc đã xác nhận sẽ chạy lệnh trên máy worker nên chỉ cấp cho người tin cậy" }],
+    settings: [
+      { key: "AUTOPILOT_SCAN_TIME", kind: "text", default: "08:00", label: "Giờ tự quét dự án mỗi ngày (HH:MM)", description: "Worker tự quét từng dự án, viết báo cáo và đề xuất việc vào giờ này (giờ của máy worker).", placeholder: "08:00" },
+      { key: "AUTOPILOT_MAX_PARALLEL", kind: "int", default: "1", min: 1, max: 5, label: "Số việc chạy cùng lúc", description: "Mỗi lần chạy tốn hạn mức gói Claude và RAM của máy worker. Máy 4GB nên để 1." },
     ],
   },
   {

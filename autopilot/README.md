@@ -1,0 +1,48 @@
+# Autopilot
+
+Giao việc cho Claude trên máy/VPS của bạn. Bạn tick việc và bấm xác nhận trên IT Tool Hub; worker tự sửa code, chạy
+kiểm tra, commit, push và mở PR. Không bao giờ tự merge vào nhánh chính.
+
+```
+Điện thoại/trình duyệt ──► IT Tool Hub (Vercel, trang /autopilot, lưu trong DB)
+                                   ▲
+                                   │ worker chủ động gọi ra mỗi 5 giây (không mở cổng nào)
+                        VPS/PC có Claude đã đăng nhập (autopilot/worker.mjs)
+```
+
+## Chạy bằng đăng nhập gói Claude, không tốn API credits
+Worker gọi CLI `claude -p`. Nó xóa `ANTHROPIC_API_KEY` khỏi môi trường của Claude nên luôn dùng đăng nhập gói.
+
+## Cài đặt
+1. **Tạo token** (một chuỗi ngẫu nhiên dài):
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+2. **Hub (Vercel)**: đặt biến `AUTOPILOT_WORKER_TOKEN` = token trên, deploy lại. Migration `autopilot` chạy cùng deploy.
+3. **Cấp quyền**: Quản trị → Người dùng & phân quyền → cấp tool *Autopilot* (vai trò *Điều khiển*) cho người tin cậy.
+   Việc đã xác nhận sẽ chạy lệnh trên máy worker, nên chỉ cấp cho người bạn tin.
+4. **Máy worker (Ubuntu 22.04/24.04)**: upload thư mục `autopilot/` rồi chạy
+   `HUB_URL="https://<domain-hub>" HUB_WORKER_TOKEN="<token>" bash setup-ubuntu.sh`
+   Sau đó đăng nhập 1 lần: `sudo -u autopilot -i claude` và `sudo -u autopilot -i gh auth login`.
+5. Mở Hub → Autopilot. Khi huy hiệu hiện **Worker online**, thêm dự án (đường dẫn repo trên máy worker, vd.
+   `/home/autopilot/it-tool-hub`, hoặc URL git).
+
+Chạy thử ngay trên máy Windows: `$env:HUB_URL="http://localhost:3000"; $env:HUB_WORKER_TOKEN="..."; node autopilot/worker.mjs`.
+
+## Cách hoạt động
+- **Quét:** mỗi ngày vào giờ đặt ở Quản trị → Cài đặt theo tool → Autopilot (mặc định 08:00), hoặc khi bấm *Quét ngay*,
+  Claude đọc dự án (chỉ đọc), viết báo cáo và đề xuất tối đa 8 việc. Bạn cũng tự thêm việc được.
+- **Xác nhận:** tick việc rồi bấm *Xác nhận thực hiện*. Từ đó không cần thao tác gì thêm.
+- **Thực hiện:** worker tạo git worktree riêng + nhánh `ai/<id>-...`, Claude sửa code, chạy các lệnh kiểm tra của dự án
+  (tự sửa tối đa 3 vòng), commit, push nhánh và mở PR (nếu dự án bật). Qua kiểm tra mới commit.
+- **Báo lại:** trạng thái, log trực tiếp, diff và link PR hiện trên Hub. Việc ở "Xong · chờ bạn xem" là chờ bạn xem PR rồi merge.
+- Hết hạn mức gói: worker tự tạm dừng 30 phút rồi chạy lại. Worker tắt/khởi động lại: việc đang dở được xếp lại hàng đợi.
+
+## An toàn
+- Hub không gọi vào worker; worker chỉ gọi ra, xác thực bằng `AUTOPILOT_WORKER_TOKEN`.
+- Worker chỉ làm việc trong thư mục home của tài khoản `autopilot` (đổi bằng `AUTOPILOT_ROOTS`, cách nhau dấu phẩy).
+- Claude bị cấm `git push/commit/checkout/reset`, `rm`, `WebFetch`; hệ thống tự commit/push sau khi qua kiểm tra.
+- Mỗi dự án chỉ 1 việc một lúc; mỗi việc trong worktree riêng, không đụng thư mục làm việc chính.
+- Người có vai trò *Điều khiển* sửa được "lệnh kiểm tra" và "lệnh cài đặt" của dự án; các lệnh này chạy trên máy worker.
+  Hãy giữ khóa/`.env` của các web thật ngoài thư mục home của tài khoản `autopilot`.
+
+## Chế độ local (không cần Hub)
+`npm run autopilot` mở dashboard riêng ở http://127.0.0.1:4777 (xem link có token trong log). Dữ liệu ở `autopilot/data/`.
