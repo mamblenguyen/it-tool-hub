@@ -42,9 +42,36 @@ export type ProjectDTO = {
   push: boolean;
   pr: boolean;
   autoScan: boolean;
+  /** Tài khoản GitHub của dự án; null = đăng nhập GitHub sẵn có trên máy worker */
+  githubAccountId: string | null;
   lastScanDate: string;
   scanPending: boolean;
 };
+
+export type AccountKind = "claude" | "github";
+export type AccountStatus = "pending" | "ok" | "limited" | "invalid";
+
+/** Không bao giờ chứa token; chỉ có `hint` (4 ký tự cuối) để nhận ra */
+export type AccountDTO = {
+  id: string;
+  kind: AccountKind;
+  label: string;
+  hint: string;
+  enabled: boolean;
+  priority: number;
+  status: AccountStatus;
+  limitedUntil: string | null;
+  lastError: string;
+  login: string;
+  lastUsedAt: string | null;
+};
+
+/** Tài khoản có dùng được lúc này không (bật, đã kiểm tra, không hết hạn mức) */
+export function accountUsable(a: { enabled: boolean; status: string; limitedUntil: string | number | Date | null }, at = Date.now()): boolean {
+  if (!a.enabled || a.status === "invalid" || a.status === "pending") return false;
+  if (a.status === "limited" && a.limitedUntil && new Date(a.limitedUntil).getTime() > at) return false;
+  return true;
+}
 
 export type TaskDTO = {
   id: string;
@@ -69,6 +96,7 @@ export type Snapshot = {
   projects: ProjectDTO[];
   tasks: TaskDTO[];
   reports: ReportDTO[];
+  accounts: AccountDTO[];
   worker: { online: boolean; seenAt: string | null; pausedUntil: string | null };
 };
 
@@ -83,6 +111,7 @@ export const projectInputSchema = z.object({
   // bắt đầu bằng "-" sẽ bị git hiểu là tuỳ chọn
   source: line(500).refine((v) => !v.startsWith("-"), "Đường dẫn hoặc URL không hợp lệ"),
   name: z.string().trim().max(80).optional().default(""),
+  githubAccountId: z.string().min(1).max(40).nullable().optional().default(null),
 });
 
 export const projectUpdateSchema = z.object({
@@ -93,6 +122,32 @@ export const projectUpdateSchema = z.object({
   push: z.boolean(),
   pr: z.boolean(),
   autoScan: z.boolean(),
+  githubAccountId: z.string().min(1).max(40).nullable(),
+});
+
+export const accountInputSchema = z
+  .object({
+    kind: z.enum(["claude", "github"]),
+    label: line(60),
+    secret: z
+      .string()
+      .trim()
+      .min(20, "Token quá ngắn")
+      .max(500, "Token quá dài")
+      .refine((v) => !/\s/.test(v), "Token không được chứa khoảng trắng"),
+  })
+  .superRefine((v, ctx) => {
+    // API key tính tiền theo token; Autopilot chỉ dùng đăng nhập gói (setup-token)
+    if (v.kind === "claude" && /^sk-ant-api/i.test(v.secret)) {
+      ctx.addIssue({ code: "custom", path: ["secret"], message: "Đây là API key (tính tiền theo token). Hãy dùng token tạo bằng lệnh `claude setup-token`" });
+    }
+  });
+
+export const accountUpdateSchema = z.object({
+  id: z.string().min(1).max(40),
+  label: line(60),
+  enabled: z.boolean(),
+  priority: z.number().int().min(0).max(1000),
 });
 
 export const taskInputSchema = z.object({

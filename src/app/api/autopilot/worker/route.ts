@@ -5,6 +5,7 @@ import { db } from "@/core/db";
 import { logger } from "@/core/logger";
 import { configNumber, configString, getToolConfig } from "@/core/tool-settings";
 import { WORKER_ROW } from "@/modules/autopilot/service";
+import { decryptSecret } from "@/modules/autopilot/crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,17 @@ const bodySchema = z.discriminatedUnion("op", [
       .optional(),
   }),
   z.object({ op: z.literal("claim"), taskId: z.string().max(40) }),
+  // worker xin token (đã giải mã) của một tài khoản để dùng cho việc đang làm; token chỉ nằm trong bộ nhớ worker
+  z.object({ op: z.literal("credential"), accountId: z.string().max(40) }),
+  z.object({
+    op: z.literal("account_report"),
+    accountId: z.string().max(40),
+    status: z.enum(["ok", "limited", "invalid"]),
+    /** limited: thời điểm (ms) được dùng lại */
+    until: z.number().int().positive().optional(),
+    message: text(500).optional(),
+    login: z.string().max(100).optional(),
+  }),
   z.object({
     op: z.literal("task_update"),
     taskId: z.string().max(40),
@@ -109,7 +121,7 @@ export async function POST(req: Request) {
           });
         }
         const config = await getToolConfig("autopilot");
-        const [projects, tasks, running] = await Promise.all([
+        const [projects, tasks, running, accounts] = await Promise.all([
           db.autopilotProject.findMany({ orderBy: { createdAt: "asc" } }),
           db.autopilotTask.findMany({
             where: { status: { in: ["proposed", "todo", "approved", "running", "review"] } },
@@ -118,6 +130,8 @@ export async function POST(req: Request) {
             take: 500,
           }),
           b.running?.length ? db.autopilotTask.findMany({ where: { id: { in: b.running } }, select: { id: true, status: true } }) : Promise.resolve([]),
+          // chỉ thông tin nhận diện, không có token; token lấy riêng bằng op "credential"
+          db.autopilotAccount.findMany({ orderBy: [{ kind: "asc" }, { priority: "asc" }, { createdAt: "asc" }], select: { id: true, kind: true, label: true, enabled: true, priority: true, status: true, limitedUntil: true } }),
         ]);
         return json({
           now: now.getTime(),
@@ -139,10 +153,12 @@ export async function POST(req: Request) {
             push: p.push,
             pr: p.pr,
             autoScan: p.autoScan,
+            githubAccountId: p.githubAccountId,
             lastScanDate: p.lastScanDate,
             scanRequested: !!p.scanRequestedAt,
           })),
           tasks: tasks.map((t) => ({ ...t, approvedAt: t.approvedAt?.getTime() ?? 0 })),
+          accounts: accounts.map((a) => ({ ...a, limitedUntil: a.limitedUntil?.getTime() ?? 0 })),
           // việc worker đang chạy nhưng người dùng đã từ chối / xóa → worker dừng lại
           cancel: b.running?.filter((id) => running.find((r) => r.id === id)?.status !== "running") ?? [],
         });
@@ -165,6 +181,29 @@ export async function POST(req: Request) {
           data: { status: "running", startedAt: new Date(), finishedAt: null, log: "", diff: "" },
         });
         return json({ ok: r.count === 1 });
+      }
+
+      case "credential": {
+        const a = await db.autopilotAccount.findUnique({ where: { id: b.accountId }, select: { kind: true, enabled: true, secretEnc: true } });
+        if (!a || !a.enabled) return json({ error: "not found" }, 404);
+        const token = decryptSecret(a.secretEnc);
+        if (!token) {
+          await db.autopilotAccount.update({ where: { id: b.accountId }, data: { status: "invalid", lastError: "Không giải mã được token (khóa mã hóa đã đổi). Hãy xóa và nhập lại." } });
+          return json({ error: "undecryptable" }, 409);
+        }
+        return json({ kind: a.kind, token });
+      }
+
+      case "account_report": {
+        const now = new Date();
+        const data =
+          b.status === "ok"
+            ? { status: "ok", lastError: "", limitedUntil: null, lastUsedAt: now, ...(b.login ? { login: b.login } : {}) }
+            : b.status === "limited"
+              ? { status: "limited", limitedUntil: new Date(b.until ?? now.getTime() + 30 * 60_000), lastError: b.message ?? "Hết hạn mức" }
+              : { status: "invalid", lastError: b.message ?? "Token không dùng được" };
+        await db.autopilotAccount.updateMany({ where: { id: b.accountId }, data });
+        return json({ ok: true });
       }
 
       case "task_update": {

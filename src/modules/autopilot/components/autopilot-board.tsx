@@ -9,11 +9,13 @@ import {
   PRIORITY_LABELS,
   SELECTABLE,
   STATUS_ORDER,
+  type AccountDTO,
   type AutopilotPriority,
   type ProjectDTO,
   type Snapshot,
 } from "../model";
 import { TaskCard, type Act } from "./task-card";
+import { AccountsPanel } from "./accounts-panel";
 import { addProject, addTask, approveTasks, deleteProject, refreshSnapshot, requestScan, setPause, updateProject } from "../actions";
 
 
@@ -89,7 +91,9 @@ export function AutopilotBoard({ initial }: { initial: Snapshot }) {
       {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
       {notice && <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{notice}</p>}
 
-      <Projects projects={snap.projects} act={act} />
+      <Projects projects={snap.projects} accounts={snap.accounts} act={act} />
+
+      <AccountsPanel accounts={snap.accounts} act={act} />
 
       {latestReport.length > 0 && (
         <section className={card}>
@@ -154,9 +158,20 @@ function WorkerBadge({ worker }: { worker: Snapshot["worker"] }) {
 }
 
 
-function Projects({ projects, act }: { projects: ProjectDTO[]; act: Act }) {
+/** Chọn tài khoản GitHub cho dự án; trống = đăng nhập GitHub sẵn có trên máy worker */
+function GithubSelect({ accounts, value, onChange, className }: { accounts: AccountDTO[]; value: string; onChange: (v: string) => void; className?: string }) {
+  return (
+    <select className={cn(inputCls, className)} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Tài khoản GitHub của dự án">
+      <option value="">GitHub mặc định của máy worker</option>
+      {accounts.filter((a) => a.kind === "github").map((a) => <option key={a.id} value={a.id}>{a.label}{a.login ? ` (@${a.login})` : ""}</option>)}
+    </select>
+  );
+}
+
+function Projects({ projects, accounts, act }: { projects: ProjectDTO[]; accounts: AccountDTO[]; act: Act }) {
   const [source, setSource] = useState("");
   const [name, setName] = useState("");
+  const [github, setGithub] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
@@ -180,9 +195,10 @@ function Projects({ projects, act }: { projects: ProjectDTO[]; act: Act }) {
             <p className="mt-1 break-all text-xs text-muted-foreground">
               {p.path || p.source}
               {p.state === "READY" && <> · kiểm tra: {p.checks.length ? p.checks.join(" → ") : "(không có)"} · {p.push ? `tự push${p.pr ? " + PR" : ""}` : "chỉ commit local"}</>}
+              {" · GitHub: "}{accounts.find((a) => a.id === p.githubAccountId)?.label ?? "mặc định của máy worker"}
             </p>
             {p.error && <p className="mt-1 text-xs text-destructive">{p.error}</p>}
-            {editing === p.id && <ProjectEditor project={p} act={act} done={() => setEditing(null)} />}
+            {editing === p.id && <ProjectEditor project={p} accounts={accounts} act={act} done={() => setEditing(null)} />}
           </li>
         ))}
         {projects.length === 0 && <li className="text-sm text-muted-foreground">Chưa có dự án. Nhập đường dẫn git repo trên máy worker (vd. /home/autopilot/it-tool-hub) hoặc URL git.</li>}
@@ -191,31 +207,33 @@ function Projects({ projects, act }: { projects: ProjectDTO[]; act: Act }) {
         className="mt-3 flex flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          act(() => addProject({ source, name }), () => { setSource(""); setName(""); });
+          act(() => addProject({ source, name, githubAccountId: github || null }), () => { setSource(""); setName(""); });
         }}
       >
         <input className={cn(inputCls, "min-w-56 flex-1")} placeholder="Đường dẫn repo trên worker hoặc URL git" value={source} onChange={(e) => setSource(e.target.value)} required maxLength={500} />
         <input className={cn(inputCls, "w-44")} placeholder="Tên (tuỳ chọn)" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        <GithubSelect accounts={accounts} value={github} onChange={setGithub} className="w-56" />
         <Button type="submit"><Plus className="size-4" /> Thêm dự án</Button>
       </form>
     </section>
   );
 }
 
-function ProjectEditor({ project, act, done }: { project: ProjectDTO; act: Act; done: () => void }) {
+function ProjectEditor({ project, accounts, act, done }: { project: ProjectDTO; accounts: AccountDTO[]; act: Act; done: () => void }) {
   const [name, setName] = useState(project.name);
   const [checks, setChecks] = useState(project.checks.join("\n"));
   const [setup, setSetup] = useState(project.setup);
   const [push, setPush] = useState(project.push);
   const [pr, setPr] = useState(project.pr);
   const [autoScan, setAutoScan] = useState(project.autoScan);
+  const [github, setGithub] = useState(project.githubAccountId ?? "");
 
   return (
     <form
       className="mt-3 space-y-3 rounded-lg border bg-card p-3"
       onSubmit={(e) => {
         e.preventDefault();
-        act(() => updateProject({ id: project.id, name, checks: checks.split("\n").map((c) => c.trim()).filter(Boolean), setup, push, pr, autoScan }), done);
+        act(() => updateProject({ id: project.id, name, checks: checks.split("\n").map((c) => c.trim()).filter(Boolean), setup, push, pr, autoScan, githubAccountId: github || null }), done);
       }}
     >
       <label className="block text-xs font-medium">Tên<input className={cn(inputCls, "mt-1 w-full")} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} /></label>
@@ -225,6 +243,10 @@ function ProjectEditor({ project, act, done }: { project: ProjectDTO; act: Act; 
       </label>
       <label className="block text-xs font-medium">Lệnh cài đặt trước khi làm (tuỳ chọn, vd. npm ci)<input className={cn(inputCls, "mt-1 w-full font-mono text-xs")} value={setup} onChange={(e) => setSetup(e.target.value)} maxLength={300} /></label>
       <p className="text-xs text-muted-foreground">Các lệnh này chạy trên máy worker. Chỉ người có vai trò điều khiển Autopilot mới sửa được.</p>
+      <label className="block text-xs font-medium">
+        Tài khoản GitHub (clone, push và mở PR)
+        <GithubSelect accounts={accounts} value={github} onChange={setGithub} className="mt-1 w-full" />
+      </label>
       <div className="flex flex-wrap gap-4 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> Tự push nhánh</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={pr} disabled={!push} onChange={(e) => setPr(e.target.checked)} /> Tự mở PR</label>

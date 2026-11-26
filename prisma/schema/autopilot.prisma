@@ -19,6 +19,9 @@ model AutopilotProject {
   push            Boolean   @default(true)
   pr              Boolean   @default(true)
   autoScan        Boolean   @default(true)
+  /// Tài khoản GitHub dùng để clone/push/mở PR. Trống = đăng nhập GitHub sẵn có trên máy worker
+  githubAccountId String?
+  githubAccount   AutopilotAccount? @relation(fields: [githubAccountId], references: [id], onDelete: SetNull)
   /// yyyy-mm-dd của lần quét tự động gần nhất
   lastScanDate    String    @default("")
   /// Người dùng bấm "Quét ngay": worker thấy thì quét rồi xóa mốc này
@@ -80,4 +83,34 @@ model AutopilotWorker {
   version     String    @default("")
   pausedUntil DateTime?
   updatedAt   DateTime  @updatedAt
+}
+
+/// Tài khoản Claude / GitHub mà worker được dùng. Token mã hóa (AES-256-GCM), không bao giờ gửi về trình duyệt.
+/// kind "claude": token từ `claude setup-token`; khi hết hạn mức worker tự chuyển sang tài khoản kế tiếp (priority nhỏ trước).
+/// kind "github": token cá nhân (PAT) để clone/push/mở PR; mỗi dự án chọn tài khoản dùng.
+model AutopilotAccount {
+  id           String    @id @default(cuid())
+  kind         String
+  label        String
+  /// "v1:<iv>:<tag>:<dữ liệu>" (base64)
+  secretEnc    String
+  /// 4 ký tự cuối của token, để nhận ra mà không lộ token
+  hint         String    @default("")
+  enabled      Boolean   @default(true)
+  /// Số nhỏ = dùng trước
+  priority     Int       @default(100)
+  /// pending: chờ worker kiểm tra · ok · limited: hết hạn mức đến limitedUntil · invalid: token sai/hết hạn
+  status       String    @default("pending")
+  limitedUntil DateTime?
+  lastError    String    @default("")
+  /// Tên đăng nhập GitHub (worker điền sau khi kiểm tra)
+  login        String    @default("")
+  lastUsedAt   DateTime?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  projects AutopilotProject[]
+
+  @@index([kind, enabled, priority])
 }
