@@ -4,6 +4,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { applyUpdate } from "./updater.mjs";
 import { get, update, now, LOGS, REPOS } from "./store.mjs";
 import { hooks, executeTask, scanProject, detectProject, running, localDay, probeClaude, ghLogin, githubEnvFor } from "./runner.mjs";
 
@@ -353,9 +355,32 @@ async function tick() {
   }
 }
 
+// Tự cập nhật từ GitHub: chỉ khi không có việc nào đang chạy; thay file xong thì thoát để systemd chạy lại bằng mã mới.
+// Tắt bằng AUTOPILOT_AUTOUPDATE=off. Đổi repo/nhánh bằng AUTOPILOT_UPDATE_REPO / AUTOPILOT_UPDATE_BRANCH.
+const UPDATE_REPO = process.env.AUTOPILOT_UPDATE_REPO || "mamblenguyen/it-tool-hub";
+const UPDATE_BRANCH = process.env.AUTOPILOT_UPDATE_BRANCH || "main";
+let updating = false;
+async function checkUpdate() {
+  if (updating || activeTasks.size > 0 || process.env.AUTOPILOT_AUTOUPDATE === "off") return;
+  updating = true;
+  try {
+    const changed = await applyUpdate({ dir: path.dirname(fileURLToPath(import.meta.url)), repo: UPDATE_REPO, branch: UPDATE_BRANCH });
+    if (changed.length) {
+      console.log(`[worker] đã cập nhật từ GitHub (${changed.join(", ")}), khởi động lại để dùng bản mới`);
+      shutdown();
+    }
+  } catch (e) {
+    console.log(`[worker] không cập nhật được (sẽ thử lại): ${String(e?.message ?? e).slice(0, 200)}`);
+  } finally {
+    updating = false;
+  }
+}
+
 console.log(`[worker] kết nối tới ${HUB}\n[worker] thư mục được phép: ${ROOTS.join(", ")}`);
 void tick();
 setInterval(tick, 5000);
+setTimeout(checkUpdate, 30_000);
+setInterval(checkUpdate, 10 * 60_000);
 
 function shutdown() {
   console.log("[worker] đang tắt, dừng các việc đang chạy (hub sẽ xếp lại hàng đợi)");

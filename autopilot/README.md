@@ -59,3 +59,9 @@ Thêm ở Hub → Autopilot → **Tài khoản Claude & GitHub** (không cần S
 
 ## Chế độ local (không cần Hub)
 `npm run autopilot` mở dashboard riêng ở http://127.0.0.1:4777 (xem link có token trong log). Dữ liệu ở `autopilot/data/`.
+
+## Tự cập nhật (chế độ worker)
+
+Worker tự tải mã mới từ nhánh `main` của GitHub (mặc định repo `mamblenguyen/it-tool-hub`) sau 30 giây khi khởi động, rồi mỗi 10 phút. Chỉ cập nhật khi không có việc nào đang chạy; mọi file được tải và kiểm tra cú pháp trước, rồi mới thay, xong thì worker thoát để systemd chạy lại bằng mã mới. Dùng `gh` đã đăng nhập (repo riêng tư cũng được).
+
+Biến môi trường (tùy chọn): `AUTOPILOT_AUTOUPDATE=off` để tắt, `AUTOPILOT_UPDATE_REPO`, `AUTOPILOT_UPDATE_BRANCH`.
