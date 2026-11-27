@@ -243,3 +243,38 @@ export function parseReport(text: string): ReportSection[] {
 
 /** Mục "Chưa kiểm chứng" mà Claude ghi "Không có" thì không cần cảnh báo */
 export const isNoneText = (s: string) => /^[-*\s]*(không có|none|n\/a)[.\s]*$/i.test(s.trim());
+
+/* ---------- Chống đề xuất lại việc đã có ---------- */
+
+/** Chuẩn hóa tiêu đề để so sánh: bỏ dấu tiếng Việt, hoa/thường, ký tự đặc biệt */
+export function normalizeTitle(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const STOP = new Set(["va", "cho", "cua", "o", "trong", "khi", "de", "voi", "the", "a", "an", "of", "to", "in", "for", "and"]);
+const tokens = (s: string) => new Set(normalizeTitle(s).split(" ").filter((w) => w.length > 1 && !STOP.has(w)));
+
+/**
+ * Hai tiêu đề có nói về cùng một việc không. Claude hay diễn đạt lại một việc bằng chữ khác, nên ngoài trùng hẳn còn xét
+ * độ giống về từ khóa (Jaccard ≥ 0.6) và trường hợp tiêu đề này nằm trọn trong tiêu đề kia.
+ */
+export function isSimilarTitle(a: string, b: string): boolean {
+  const na = normalizeTitle(a);
+  const nb = normalizeTitle(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const ta = tokens(a);
+  const tb = tokens(b);
+  if (ta.size < 3 || tb.size < 3) return false; // quá ngắn thì chỉ chấp nhận trùng hẳn
+  const inter = [...ta].filter((w) => tb.has(w)).length;
+  const union = ta.size + tb.size - inter;
+  if (inter / union >= 0.6) return true;
+  const [small, big] = ta.size <= tb.size ? [ta, tb] : [tb, ta];
+  return small.size >= 4 && [...small].every((w) => big.has(w));
+}

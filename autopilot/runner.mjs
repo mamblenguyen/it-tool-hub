@@ -288,15 +288,26 @@ export async function scanProject(projectId) {
   fs.writeFileSync(logFile(jobId), "");
   logTo(jobId, `Quét dự án ${p.name}`);
 
-  const open = get()
-    .tasks.filter((t) => t.projectId === p.id && !["done", "rejected"].includes(t.status))
-    .map((t) => `- ${t.title}`)
+  const st = get();
+  const open = st.tasks
+    .filter((t) => t.projectId === p.id && !["done", "rejected"].includes(t.status))
+    .map((t) => `- ${t.title}${t.status === "review" ? " (ĐÃ LÀM XONG, đang chờ người xem và merge)" : ""}`)
+    .join("\n");
+  // việc đã xong/lỗi/bị từ chối: Claude phải biết để không đề xuất lại (code có thể chưa đổi vì PR chưa merge)
+  const label = { done: "đã xong", failed: "đã thử nhưng lỗi", rejected: "người dùng đã từ chối" };
+  const past = (st.history ?? [])
+    .filter((t) => t.projectId === p.id)
+    .slice(0, 150)
+    .map((t) => `- ${t.title} (${label[t.status] ?? t.status})`)
     .join("\n");
 
   const prompt = `Bạn là kỹ sư trưởng đang rà soát dự án "${p.name}" (chỉ ĐỌC, không sửa gì).
 Hãy xem cấu trúc, git log gần đây, TODO/FIXME, lỗi tiềm ẩn, thiếu test, vấn đề bảo mật/hiệu năng, dependency cũ.
-Việc đã có trong danh sách (đừng đề xuất trùng):
+Việc ĐÃ CÓ trong danh sách (đang mở hoặc đã làm xong chờ merge). TUYỆT ĐỐI không đề xuất lại, kể cả diễn đạt bằng chữ khác:
 ${open || "(trống)"}
+
+Việc ĐÃ XỬ LÝ trước đây. Không đề xuất lại. Lưu ý: việc "đã xong" có thể nằm ở một nhánh/PR chưa merge nên code bạn đọc được chưa thay đổi; đó KHÔNG phải lý do để đề xuất lại:
+${past || "(chưa có)"}
 
 Trả lời bằng tiếng Việt. Kết thúc bằng ĐÚNG MỘT khối \`\`\`json theo mẫu:
 {"report":"báo cáo ngắn dạng markdown (tình trạng, rủi ro, hoạt động gần đây)",

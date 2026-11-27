@@ -6,6 +6,7 @@ import { logger } from "@/core/logger";
 import { configNumber, configString, getToolConfig } from "@/core/tool-settings";
 import { WORKER_ROW } from "@/modules/autopilot/service";
 import { decryptSecret } from "@/modules/autopilot/crypto";
+import { isSimilarTitle } from "@/modules/autopilot/model";
 
 export const dynamic = "force-dynamic";
 
@@ -159,6 +160,8 @@ export async function POST(req: Request) {
           })),
           tasks: tasks.map((t) => ({ ...t, approvedAt: t.approvedAt?.getTime() ?? 0 })),
           accounts: accounts.map((a) => ({ ...a, limitedUntil: a.limitedUntil?.getTime() ?? 0 })),
+          // việc đã xong / lỗi / bị từ chối: chỉ để Claude biết mà không đề xuất lại khi quét
+          history: (await db.autopilotTask.findMany({ where: { status: { in: ["done", "failed", "rejected"] } }, select: { projectId: true, title: true, status: true }, orderBy: { updatedAt: "desc" }, take: 400 })),
           // việc worker đang chạy nhưng người dùng đã từ chối / xóa → worker dừng lại
           cancel: b.running?.filter((id) => running.find((r) => r.id === id)?.status !== "running") ?? [],
         });
@@ -226,9 +229,16 @@ export async function POST(req: Request) {
         if (!project) return json({ ok: true });
         let added = 0;
         if (b.report !== undefined) {
-          const open = await db.autopilotTask.findMany({ where: { projectId: b.projectId, status: { notIn: ["done", "rejected"] } }, select: { title: true } });
-          const have = new Set(open.map((o) => o.title.toLowerCase()));
-          const fresh = (b.tasks ?? []).filter((t) => t.title.trim() && !have.has(t.title.trim().toLowerCase()));
+          // so với MỌI việc của dự án (kể cả đã xong / bị từ chối): việc đã làm hoặc đã bị bỏ thì không đề xuất lại.
+          // Claude hay diễn đạt lại bằng chữ khác nên so theo độ giống, không chỉ trùng từng chữ.
+          const known = (await db.autopilotTask.findMany({ where: { projectId: b.projectId }, select: { title: true }, orderBy: { createdAt: "desc" }, take: 500 })).map((o) => o.title);
+          const fresh: NonNullable<typeof b.tasks> = [];
+          for (const t of b.tasks ?? []) {
+            const title = t.title.trim();
+            if (!title || known.some((k) => isSimilarTitle(k, title))) continue;
+            fresh.push(t);
+            known.push(title); // hai đề xuất giống nhau trong cùng lần quét cũng chỉ giữ một
+          }
           await db.$transaction([
             ...fresh.map((t) =>
               db.autopilotTask.create({

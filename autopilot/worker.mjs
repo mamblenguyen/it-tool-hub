@@ -331,6 +331,7 @@ async function tick() {
     update((s) => {
       s.projects = res.projects.filter((p) => p.state === "READY").map((p) => ({ ...p, maxParallel: 1 }));
       s.tasks = res.tasks.map((t) => ({ ...t, source: "user", updatedAt: now() }));
+      s.history = res.history ?? [];
       s.config.scanTime = okTime;
       s.config.maxParallel = Math.min(Math.max(Number(res.config.maxParallel) || 1, 1), 5);
       s.config.pausedUntil = Math.max(res.config.pausedUntil || 0, localPause);

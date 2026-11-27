@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNoneText, parseDiffStat, parseReport } from "./model";
+import { isNoneText, isSimilarTitle, parseDiffStat, parseReport } from "./model";
 
 describe("parseDiffStat", () => {
   const sample = ` backend/package-lock.json                  | 15 +++++++++++++++
@@ -49,5 +49,24 @@ describe("parseReport", () => {
     expect(isNoneText("Không có")).toBe(true);
     expect(isNoneText("- Không có.")).toBe(true);
     expect(isNoneText("- Chưa chạy thử 429")).toBe(false);
+  });
+});
+
+describe("isSimilarTitle", () => {
+  it("matches the same task worded differently", () => {
+    expect(isSimilarTitle("Giới hạn số lần thử đăng nhập/đăng ký", "giới hạn số lần thử đăng nhập và đăng ký")).toBe(true);
+    expect(isSimilarTitle("Bắt buộc JWT_SECRET, bỏ fallback 'dev-secret'", "Bỏ fallback dev-secret và bắt buộc JWT_SECRET")).toBe(true);
+    expect(isSimilarTitle("Add rate limit to login endpoint", "Add rate limit to the login endpoint")).toBe(true);
+  });
+
+  it("does not merge different tasks", () => {
+    expect(isSimilarTitle("Kiểm tra trạng thái đơn khi cập nhật paymentStatus", "Giới hạn số lần thử đăng nhập/đăng ký")).toBe(false);
+    expect(isSimilarTitle("Thêm validate email ở form đăng ký", "Thêm validate số điện thoại ở form đăng ký")).toBe(false);
+  });
+
+  it("is strict for very short titles", () => {
+    expect(isSimilarTitle("Fix lint", "Fix lint")).toBe(true);
+    expect(isSimilarTitle("Fix lint", "Fix tests")).toBe(false);
+    expect(isSimilarTitle("", "x")).toBe(false);
   });
 });
