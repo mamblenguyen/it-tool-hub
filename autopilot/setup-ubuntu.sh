@@ -14,7 +14,7 @@ APP_USER=autopilot
 APP=/opt/autopilot
 DATA=/var/lib/autopilot
 
-for f in server.mjs runner.mjs store.mjs ui.html worker.mjs; do
+for f in server.mjs runner.mjs store.mjs ui.html worker.mjs updater.mjs; do
   [ -f "$SRC/$f" ] || { echo "Thiếu $SRC/$f — hãy upload cả thư mục autopilot/"; exit 1; }
 done
 
@@ -67,7 +67,7 @@ fi
 
 echo "==> Cài mã Autopilot"
 mkdir -p "$APP" "$DATA"
-for f in server.mjs runner.mjs store.mjs ui.html worker.mjs; do cp "$SRC/$f" "$APP/$f"; done
+for f in server.mjs runner.mjs store.mjs ui.html worker.mjs updater.mjs; do cp "$SRC/$f" "$APP/$f"; done
 chown -R "$APP_USER":"$APP_USER" "$APP" "$DATA"
 
 if [ -n "${HUB_URL:-}" ] && [ -n "${HUB_WORKER_TOKEN:-}" ]; then
