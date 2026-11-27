@@ -243,3 +243,38 @@ describe("pause", () => {
     expect(snap(await setPause(0)).worker.pausedUntil).toBeNull();
   });
 });
+
+describe("scan does not propose work that already exists", () => {
+  it("skips tasks that are done / rejected / failed, even when Claude words them differently", async () => {
+    const mk = (title: string, status: string) => db.autopilotTask.create({ data: { projectId, title: `${tag} ${title}`, status } });
+    await mk("Giới hạn số lần thử đăng nhập/đăng ký", "done");
+    await mk("Kiểm tra trạng thái đơn khi cập nhật paymentStatus", "rejected");
+    await mk("Chống dùng vượt lượt coupon khi đặt đơn đồng thời", "failed");
+
+    const r = await worker({
+      op: "scan_done",
+      projectId,
+      markScanned: false,
+      date: "2026-11-28",
+      report: "Quét lại.",
+      tasks: [
+        { title: `${tag} giới hạn số lần thử đăng nhập và đăng ký` }, // đã xong, diễn đạt khác
+        { title: `${tag} Kiểm tra trạng thái đơn khi cập nhật paymentStatus` }, // đã bị từ chối
+        { title: `${tag} Chống dùng vượt lượt coupon khi đặt đơn đồng thời` }, // đã lỗi
+        { title: `${tag} Thêm chỉ mục cho bảng orders theo userId`, priority: "low" }, // thật sự mới
+        { title: `${tag} Thêm chỉ mục cho bảng orders theo userId` }, // trùng ngay trong lần quét này
+      ],
+    });
+    expect(r.json).toMatchObject({ ok: true, added: 1 });
+    const fresh = await db.autopilotTask.findMany({ where: { projectId, title: { contains: "chỉ mục cho bảng orders" } } });
+    expect(fresh).toHaveLength(1);
+    expect(fresh[0]).toMatchObject({ status: "proposed", source: "ai" });
+  });
+
+  it("sends the history of finished tasks to the worker so Claude can be told about them", async () => {
+    const sync = await worker({ op: "sync", running: [] });
+    const history = sync.json.history as { projectId: string; title: string; status: string }[];
+    expect(history).toContainEqual(expect.objectContaining({ projectId, title: `${tag} Giới hạn số lần thử đăng nhập/đăng ký`, status: "done" }));
+    expect(history.map((h) => h.status).every((s) => ["done", "failed", "rejected"].includes(s))).toBe(true);
+  });
+});
