@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/core/db";
 import { logger } from "@/core/logger";
-import { configNumber, configString, getToolConfig } from "@/core/tool-settings";
+import { configBool, configNumber, configString, getToolConfig } from "@/core/tool-settings";
 import { RUN_STALE_MS } from "@/modules/news/model";
 import { STATE_ROW, seedDefaultsIfEmpty } from "@/modules/news/service";
 
@@ -105,6 +105,7 @@ export async function POST(req: Request) {
         return json({
           now: now.getTime(),
           config: {
+            enabled: configBool(config, "NEWS_ENABLED"),
             time: configString(config, "NEWS_TIME"),
             perCategory: configNumber(config, "NEWS_ITEMS_PER_CATEGORY"),
             maxAgeHours: configNumber(config, "NEWS_MAX_AGE_HOURS"),

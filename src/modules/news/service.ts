@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { requireUser, toolRole, type HubUser } from "@/core/auth/session";
-import { configString, getToolConfig } from "@/core/tool-settings";
+import { configBool, configString, getToolConfig } from "@/core/tool-settings";
 import { DEFAULT_NEWS, RUN_STALE_MS, WORKER_ONLINE_MS, isDateKey, todayVN, type CategoryDTO, type FeedDTO, type NewsItemDTO, type NewsSource, type NewsView, type Region, type Lang } from "./model";
 
 export const STATE_ROW = "main";
@@ -93,6 +93,7 @@ export async function loadNews(dateParam: string | undefined, user: HubUser): Pr
       running: !!state?.runningSince && now - state.runningSince.getTime() < RUN_STALE_MS,
       workerOnline: !!state?.workerSeenAt && now - state.workerSeenAt.getTime() < WORKER_ONLINE_MS,
       scanTime: configString(config, "NEWS_TIME"),
+      autoEnabled: configBool(config, "NEWS_ENABLED"),
     },
     canManage,
   };

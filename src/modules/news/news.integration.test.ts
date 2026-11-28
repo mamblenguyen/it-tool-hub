@@ -117,7 +117,7 @@ describe("worker API", () => {
   it("hands the worker the enabled categories with their feeds and the settings", async () => {
     const r = await worker({ op: "sync" });
     expect(r.status).toBe(200);
-    expect(r.json.config).toEqual({ time: "07:00", perCategory: 6, maxAgeHours: 30 });
+    expect(r.json.config).toEqual({ enabled: true, time: "07:00", perCategory: 6, maxAgeHours: 30 });
     const mine = r.json.categories.find((c: Json) => c.id === catId);
     expect(mine.feeds).toEqual([{ id: feedId, publisher: "VnExpress", url: expect.stringContaining(tag), region: "vn", lang: "vi" }]);
     await db.newsCategory.update({ where: { id: catId }, data: { enabled: false } });

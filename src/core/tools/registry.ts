@@ -127,6 +127,7 @@ export const TOOLS = [
       { value: "READER", label: "Người đọc", description: "Đọc bản tin hằng ngày" },
     ],
     settings: [
+      { key: "NEWS_ENABLED", kind: "bool", default: "true", label: "Tự động cập nhật bản tin mỗi sáng", description: "Tắt để worker không tự gọi Claude nữa (không tốn hạn mức gói). Nút \"Cập nhật ngay\" của Quản lý vẫn chạy được." },
       { key: "NEWS_TIME", kind: "text", default: "07:00", label: "Giờ cập nhật bản tin mỗi ngày (HH:MM, giờ Việt Nam)", description: "Worker trên máy chủ tự thu thập tin và viết bản tin vào giờ này.", placeholder: "07:00" },
       { key: "NEWS_ITEMS_PER_CATEGORY", kind: "int", default: "6", min: 3, max: 12, label: "Số tin nổi bật mỗi chuyên ngành", description: "Claude chọn đúng chừng này tin quan trọng nhất của mỗi chuyên ngành." },
       { key: "NEWS_MAX_AGE_HOURS", kind: "int", default: "30", min: 6, max: 72, label: "Chỉ lấy bài đăng trong vòng (giờ)", description: "Bài cũ hơn mốc này bị bỏ qua để bản tin luôn là tin mới." },

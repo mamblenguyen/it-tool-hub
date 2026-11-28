@@ -252,7 +252,7 @@ export function startNews({ post, claude, workDir, log = console.log, intervalMs
       const now = Date.now();
       const today = vnDate(now);
       const timeOk = /^\d{2}:\d{2}$/.test(s.config.time) ? s.config.time : "07:00";
-      const due = s.lastRunDate !== today && vnClock(now) >= timeOk && now >= retryAt;
+      const due = s.config.enabled !== false && s.lastRunDate !== today && vnClock(now) >= timeOk && now >= retryAt;
       if (s.running || !(s.runRequested || due) || s.categories.length === 0) return;
       if (!(await post({ op: "run_start" })).ok) return;
 

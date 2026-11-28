@@ -139,3 +139,20 @@ test("startNews keeps old news and retries later when Claude fails", async () =>
   assert.ok(!calls.includes("category_done"), "không được ghi đè tin cũ khi lỗi");
   assert.ok(calls.includes("run_done"));
 });
+
+test("startNews does not run on its own when auto-update is off, but still runs when requested by hand", async () => {
+  const run = async (runRequested) => {
+    const calls = [];
+    const post = async (b) => {
+      calls.push(b.op);
+      if (b.op === "sync") return { config: { enabled: false, time: "00:00", perCategory: 3, maxAgeHours: 30 }, lastRunDate: "", runRequested, running: false, categories: [{ id: "c1", name: "X", feeds: [{ id: "f1", publisher: "P", url: "https://f1", lang: "vi" }] }] };
+      return { ok: true };
+    };
+    const n = startNews({ post, claude: async () => ({ ok: false, text: "x" }), workDir: fs.mkdtempSync(path.join(os.tmpdir(), "news-")), fetchText: async () => "<rss/>", log: () => {}, intervalMs: 3_600_000 });
+    await n.tick();
+    n.stop();
+    return calls;
+  };
+  assert.ok(!(await run(false)).includes("run_start"), "tắt thì không tự chạy");
+  assert.ok((await run(true)).includes("run_start"), "bấm tay vẫn chạy");
+});

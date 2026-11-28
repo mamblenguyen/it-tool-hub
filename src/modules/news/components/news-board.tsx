@@ -90,7 +90,7 @@ export function NewsBoard({ view }: { view: NewsView }) {
           </h1>
           <p className="text-xs text-muted-foreground">
             {total > 0 ? `${total} tin nổi bật` : "Chưa có tin"}
-            {state.lastRunAt > 0 && ` · cập nhật lần cuối ${stampVN(state.lastRunAt)}`} · tự cập nhật lúc {state.scanTime} mỗi ngày
+            {state.lastRunAt > 0 && ` · cập nhật lần cuối ${stampVN(state.lastRunAt)}`} · {state.autoEnabled ? `tự cập nhật lúc ${state.scanTime} mỗi ngày` : "tự động cập nhật đang tắt"}
           </p>
         </div>
         <nav className="flex items-center gap-1" aria-label="Chọn ngày">
@@ -160,7 +160,8 @@ export function NewsBoard({ view }: { view: NewsView }) {
             <div className="py-10 text-center text-sm text-muted-foreground">
               <Globe2 className="mx-auto mb-2 size-8 opacity-40" />
               <p>Chưa có tin {current ? `mục “${current.name}”` : ""} cho ngày {formatDateVN(view.date)}.</p>
-              {isToday && <p className="mt-1">Bản tin tự cập nhật lúc {state.scanTime} mỗi sáng.</p>}
+              {isToday && state.autoEnabled && <p className="mt-1">Bản tin tự cập nhật lúc {state.scanTime} mỗi sáng.</p>}
+              {isToday && !state.autoEnabled && <p className="mt-1">Tự động cập nhật đang tắt{view.canManage ? ", bấm “Cập nhật ngay” để lấy tin." : "."}</p>}
             </div>
           ) : (
             <div className="space-y-3">

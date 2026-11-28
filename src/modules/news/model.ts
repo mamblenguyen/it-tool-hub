@@ -62,6 +62,8 @@ export type NewsStateDTO = {
   running: boolean;
   workerOnline: boolean;
   scanTime: string;
+  /** Tự động cập nhật mỗi sáng đang bật (Super Admin chỉnh ở Cài đặt tool) */
+  autoEnabled: boolean;
 };
 
 export type NewsView = {
