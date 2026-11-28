@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Globe2, Loader2, Newspaper, RefreshCw, Settings2 } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Globe2, Loader2, Newspaper, RefreshCw, Settings2 } from "lucide-react";
 import { cn } from "@/core/utils";
 import { Button } from "@/components/ui/button";
-import { formatDateVN, shiftDate, type NewsItemDTO, type NewsView } from "../model";
-import { requestRun } from "../actions";
+import { NEWS_RUN_TIME, formatDateVN, shiftDate, type NewsItemDTO, type NewsView } from "../model";
+import { runNow } from "../actions";
 import { SourcesPanel } from "./sources-panel";
 
 const timeVN = (ms: number) => (ms ? new Date(ms).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }) : "");
@@ -32,9 +32,10 @@ function NewsCard({ item, index }: { item: NewsItemDTO; index: number }) {
         <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary tabular-nums">{index + 1}</span>
         <div className="min-w-0 flex-1 space-y-2">
           <h3 className="text-base font-bold leading-snug">{item.title}</h3>
-          <p className="text-sm leading-relaxed text-foreground/85">{item.summary}</p>
+          {item.summary && <p className="text-sm leading-relaxed text-foreground/85">{item.summary}</p>}
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
             <Confirmation n={item.sourceCount} />
+            {item.sources[0]?.lang && item.sources[0].lang !== "vi" && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">Bài {item.sources[0].lang === "ja" ? "tiếng Nhật" : "tiếng Anh"}</span>}
             {item.sources.map((s) => (
               <a
                 key={s.url}
@@ -60,6 +61,7 @@ export function NewsBoard({ view }: { view: NewsView }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const enabled = view.categories.filter((c) => c.enabled);
   const [tab, setTab] = useState<string>(enabled[0]?.id ?? "sources");
   const { state } = view;
@@ -70,16 +72,18 @@ export function NewsBoard({ view }: { view: NewsView }) {
 
   const run = () => {
     setError("");
+    setNotice("");
     startTransition(async () => {
-      const r = await requestRun();
-      if (!r.ok) setError(r.error.message);
-      else router.refresh();
+      const r = await runNow();
+      if (!r.ok) return setError(r.error.message);
+      setNotice(r.data.failures.length ? `Đã cập nhật ${r.data.saved} tin. Chưa lấy được: ${r.data.failures.join(" · ")}` : `Đã cập nhật ${r.data.saved} tin.`);
+      router.refresh();
     });
   };
 
   const current = view.categories.find((c) => c.id === tab);
   const showSources = view.canManage && tab === "sources";
-  const busy = state.running || state.runRequested;
+  const busy = pending || state.running;
 
   return (
     <div className="space-y-4">
@@ -90,7 +94,7 @@ export function NewsBoard({ view }: { view: NewsView }) {
           </h1>
           <p className="text-xs text-muted-foreground">
             {total > 0 ? `${total} tin nổi bật` : "Chưa có tin"}
-            {state.lastRunAt > 0 && ` · cập nhật lần cuối ${stampVN(state.lastRunAt)}`} · {state.autoEnabled ? `tự cập nhật lúc ${state.scanTime} mỗi ngày` : "tự động cập nhật đang tắt"}
+            {state.lastRunAt > 0 && ` · cập nhật lần cuối ${stampVN(state.lastRunAt)}`} · {state.autoEnabled ? `tự cập nhật khoảng ${NEWS_RUN_TIME} mỗi ngày` : "tự động cập nhật đang tắt"}
           </p>
         </div>
         <nav className="flex items-center gap-1" aria-label="Chọn ngày">
@@ -110,19 +114,15 @@ export function NewsBoard({ view }: { view: NewsView }) {
           </Link>
         </nav>
         {view.canManage && (
-          <Button size="sm" onClick={run} disabled={pending || busy}>
+          <Button size="sm" onClick={run} disabled={busy}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-            {state.running ? "Đang thu thập tin…" : state.runRequested ? "Đang chờ worker…" : "Cập nhật ngay"}
+            {busy ? "Đang thu thập tin…" : "Cập nhật ngay"}
           </Button>
         )}
       </header>
 
       {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-      {view.canManage && !state.workerOnline && (
-        <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" /> Worker trên máy chủ chưa kết nối nên bản tin chưa tự cập nhật được. Kiểm tra dịch vụ <code className="font-mono">autopilot-worker</code> trên VPS.
-        </p>
-      )}
+      {notice && <p role="status" className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{notice}</p>}
       {view.canManage && state.lastError && <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">Lần chạy gần nhất gặp lỗi: {state.lastError}</p>}
 
       <div className="overflow-hidden rounded-xl border bg-card/50">
@@ -160,7 +160,7 @@ export function NewsBoard({ view }: { view: NewsView }) {
             <div className="py-10 text-center text-sm text-muted-foreground">
               <Globe2 className="mx-auto mb-2 size-8 opacity-40" />
               <p>Chưa có tin {current ? `mục “${current.name}”` : ""} cho ngày {formatDateVN(view.date)}.</p>
-              {isToday && state.autoEnabled && <p className="mt-1">Bản tin tự cập nhật lúc {state.scanTime} mỗi sáng.</p>}
+              {isToday && state.autoEnabled && <p className="mt-1">Bản tin tự cập nhật khoảng {NEWS_RUN_TIME} mỗi sáng.</p>}
               {isToday && !state.autoEnabled && <p className="mt-1">Tự động cập nhật đang tắt{view.canManage ? ", bấm “Cập nhật ngay” để lấy tin." : "."}</p>}
             </div>
           ) : (
@@ -169,7 +169,7 @@ export function NewsBoard({ view }: { view: NewsView }) {
                 <NewsCard key={it.id} item={it} index={i} />
               ))}
               <p className="pt-1 text-center text-[11px] text-muted-foreground">
-                Tóm tắt do Claude viết từ nội dung các bài gốc ở trên, có thể thiếu chi tiết. Hãy mở bài gốc khi cần độ chính xác.
+                Tin được chọn tự động theo số báo cùng đưa tin; nội dung là tiêu đề và mô tả do chính báo viết, bài tiếng Anh chưa được dịch.
               </p>
             </div>
           )}

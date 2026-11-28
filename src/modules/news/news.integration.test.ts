@@ -20,18 +20,16 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
 
-const WORKER_TOKEN = "vitest-news-token-0123456789abcdefghij";
-process.env.AUTOPILOT_WORKER_TOKEN = WORKER_TOKEN;
-
 import { db } from "@/core/db";
 import { hashPassword } from "@/core/auth/password";
 import { resetRateLimits } from "@/core/rate-limit";
 import { login } from "@/core/actions/auth";
 import { getCurrentUser } from "@/core/auth/session";
-import { POST } from "@/app/api/news/worker/route";
-import { addCategory, addFeed, deleteCategory, requestRun, setCategoryEnabled } from "./actions";
+import { GET } from "@/app/api/news/cron/route";
+import { addCategory, addFeed, deleteCategory, runNow, setCategoryEnabled } from "./actions";
+import { collectIfDue, collectNews, isPublicHttpUrl } from "./collector";
 import { loadNews, STATE_ROW } from "./service";
-import { dateOfVN, shiftDate } from "./model";
+import { dateOfVN } from "./model";
 
 const tag = `nw${Date.now().toString(36)}`;
 const PASSWORD = "Correct-Horse-9";
@@ -45,18 +43,6 @@ async function loginAs(who: "admin" | "reader" | "outsider") {
   jar.clear();
   await resetRateLimits();
   await login(null, form({ email: email(who), password: PASSWORD })).catch(() => {});
-}
-
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-async function worker(body: unknown, token: string | null = WORKER_TOKEN): Promise<{ status: number; json: Json }> {
-  const res = await POST(
-    new Request("http://hub.test/api/news/worker", {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(body),
-    }),
-  );
-  return { status: res.status, json: (await res.json()) as Json };
 }
 
 const DATE = "2026-11-27";
@@ -87,7 +73,7 @@ describe("managing sources", () => {
     expect(await addCategory({ name: `${tag} x` })).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
     await loginAs("reader");
     expect(await addCategory({ name: `${tag} x` })).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
-    expect(await requestRun()).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+    expect(await runNow()).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
 
     await loginAs("admin");
     expect(await addCategory({ name: "  " })).toMatchObject({ ok: false, error: { code: "VALIDATION" } });
@@ -107,75 +93,107 @@ describe("managing sources", () => {
   });
 });
 
-describe("worker API", () => {
-  it("is closed without the right token", async () => {
-    expect((await worker({ op: "sync" }, null)).status).toBe(401);
-    expect((await worker({ op: "sync" }, "wrong-token-wrong-token-wrong-token")).status).toBe(401);
-    expect((await worker({ op: "nope" })).status).toBe(400);
+describe("collecting news on the hub", () => {
+  const rss = (items: [string, string, string?][]) =>
+    `<rss><channel>${items.map(([t, u, d]) => `<item><title>${t}</title><link>${u}</link><description>${d ?? ""}</description><pubDate>${new Date(Date.now() - 3_600_000).toUTCString()}</pubDate></item>`).join("")}</channel></rss>`;
+  const feedUrl = (host: string) => `https://${host}.example.com/${tag}.rss`;
+  let feed2 = "";
+  const fake = (broken: string[] = []) => async (url: string) => {
+    if (broken.includes(url)) throw new Error("HTTP 404");
+    if (url === feedUrl("vnexpress"))
+      return rss([["Moody's nâng xếp hạng tín nhiệm Việt Nam lên Ba1 ổn định", "https://vnexpress.net/a", "Ngày 27/11 Moody's nâng xếp hạng tín nhiệm của Việt Nam lên Ba1."], ["Thời tiết miền Bắc chuyển lạnh vào cuối tuần", "https://vnexpress.net/b"]]);
+    if (url === feed2) return rss([["Moody's nâng hạng tín nhiệm quốc gia Việt Nam lên Ba1 triển vọng ổn định", "https://tuoitre.vn/a"]]);
+    return rss([]);
+  };
+
+  beforeAll(async () => {
+    feed2 = feedUrl("tuoitre");
+    await db.newsFeed.update({ where: { id: feedId }, data: { url: feedUrl("vnexpress") } });
+    await db.newsFeed.create({ data: { categoryId: catId, publisher: "Tuổi Trẻ", url: feed2 } });
+    await db.newsState.upsert({ where: { id: STATE_ROW }, create: { id: STATE_ROW }, update: { lastRunDate: "", lastError: "", runningSince: null, lastRunAt: null } });
   });
 
-  it("hands the worker the enabled categories with their feeds and the settings", async () => {
-    const r = await worker({ op: "sync" });
-    expect(r.status).toBe(200);
-    expect(r.json.config).toEqual({ enabled: true, time: "07:00", perCategory: 6, maxAgeHours: 30 });
-    const mine = r.json.categories.find((c: Json) => c.id === catId);
-    expect(mine.feeds).toEqual([{ id: feedId, publisher: "VnExpress", url: expect.stringContaining(tag), region: "vn", lang: "vi" }]);
-    await db.newsCategory.update({ where: { id: catId }, data: { enabled: false } });
-    expect((await worker({ op: "sync" })).json.categories.some((c: Json) => c.id === catId)).toBe(false);
-    await db.newsCategory.update({ where: { id: catId }, data: { enabled: true } });
+  it("groups the same event across publishers, stores it for today and records feed health", async () => {
+    const r = await collectNews({ fetchText: fake() });
+    expect(r.ran).toBe(true);
+    const today = dateOfVN(Date.now());
+    const rows = await db.newsItem.findMany({ where: { categoryId: catId, date: today }, orderBy: { rank: "asc" } });
+    expect(rows[0]).toMatchObject({ sourceCount: 2 });
+    expect(rows[0].title).toMatch(/Moody/);
+    expect((rows[0].sources as { url: string }[]).map((x) => x.url).sort()).toEqual(["https://tuoitre.vn/a", "https://vnexpress.net/a"]);
+    expect(rows[1].sourceCount).toBe(1);
+    expect(await db.newsFeed.findUniqueOrThrow({ where: { id: feedId } })).toMatchObject({ lastOk: true, lastCount: 2, lastError: "" });
+    expect(await db.newsState.findUniqueOrThrow({ where: { id: STATE_ROW } })).toMatchObject({ lastRunDate: today, runningSince: null });
   });
 
-  it("lets only one run start at a time, and a manual request reaches the worker then clears", async () => {
-    const clean = { lastRunDate: "", lastError: "", lastSummary: "", runningSince: null, runRequestedAt: null };
-    await db.newsState.upsert({ where: { id: STATE_ROW }, create: { id: STATE_ROW }, update: clean });
-    await loginAs("admin");
-    expect((await requestRun()).ok).toBe(true);
-    expect((await worker({ op: "sync" })).json.runRequested).toBe(true);
+  it("replaces the day's news on a re-run (no duplicates) and keeps old news when every source fails", async () => {
+    const today = dateOfVN(Date.now());
+    await collectNews({ fetchText: fake() });
+    expect(await db.newsItem.count({ where: { categoryId: catId, date: today } })).toBe(rows2());
+    const before = await db.newsItem.count({ where: { categoryId: catId, date: today } });
 
-    expect((await worker({ op: "run_start" })).json.ok).toBe(true);
-    expect((await worker({ op: "run_start" })).json.ok).toBe(false);
-    expect((await worker({ op: "sync" })).json.running).toBe(true);
-
-    expect((await worker({ op: "run_done", date: DATE, markDone: false, error: "Tin: lỗi", summary: "0 tin mới" })).json.ok).toBe(true);
-    const s = await worker({ op: "sync" });
-    expect(s.json).toMatchObject({ running: false, runRequested: false, lastRunDate: "" });
-    expect((await db.newsState.findUniqueOrThrow({ where: { id: STATE_ROW } })).lastError).toBe("Tin: lỗi");
-
-    await worker({ op: "run_done", date: DATE, markDone: true });
-    expect((await worker({ op: "sync" })).json.lastRunDate).toBe(DATE);
+    const r = await collectNews({ fetchText: fake([feedUrl("vnexpress"), feed2]) });
+    expect(r.failures.join(" ")).toContain("giữ nguyên tin cũ");
+    expect(await db.newsItem.count({ where: { categoryId: catId, date: today } })).toBe(before);
+    expect(await db.newsFeed.findUniqueOrThrow({ where: { id: feedId } })).toMatchObject({ lastOk: false, lastError: "HTTP 404" });
+    const st = await db.newsState.findUniqueOrThrow({ where: { id: STATE_ROW } });
+    expect(st.lastError).toContain("giữ nguyên tin cũ");
+    expect(st.runningSince).toBeNull();
+    function rows2() {
+      return 2;
+    }
   });
 
-  it("records the health of each feed", async () => {
-    await worker({ op: "feed_report", feeds: [{ id: feedId, ok: false, count: 0, error: "HTTP 404" }] });
-    expect(await db.newsFeed.findUniqueOrThrow({ where: { id: feedId } })).toMatchObject({ lastOk: false, lastError: "HTTP 404", lastCount: 0 });
-    await worker({ op: "feed_report", feeds: [{ id: feedId, ok: true, count: 42 }] });
-    expect(await db.newsFeed.findUniqueOrThrow({ where: { id: feedId } })).toMatchObject({ lastOk: true, lastError: "", lastCount: 42 });
+  it("does not start while another run holds the lock, and a stale lock is ignored", async () => {
+    await db.newsState.update({ where: { id: STATE_ROW }, data: { runningSince: new Date() } });
+    expect(await collectNews({ fetchText: fake() })).toMatchObject({ ran: false });
+    await db.newsState.update({ where: { id: STATE_ROW }, data: { runningSince: new Date(Date.now() - 10 * 60_000) } });
+    expect((await collectNews({ fetchText: fake() })).ran).toBe(true);
   });
 
-  it("replaces a category's news for the day (no duplicates on re-run) and counts distinct publishers", async () => {
-    const items = [
-      { title: "Tin A", summary: "Tóm tắt A", sources: [src("VnExpress", "https://vnexpress.net/a"), src("Tuổi Trẻ", "https://tuoitre.vn/a"), src("Tuổi Trẻ", "https://tuoitre.vn/a2")] },
-      { title: "Tin B", summary: "Tóm tắt B", sources: [src("BBC", "https://bbc.com/b")] },
-    ];
-    expect((await worker({ op: "category_done", date: DATE, categoryId: catId, items })).json).toMatchObject({ ok: true, saved: 2 });
-    await worker({ op: "category_done", date: DATE, categoryId: catId, items: [items[1], items[0]] });
-    const rows = await db.newsItem.findMany({ where: { categoryId: catId, date: DATE }, orderBy: { rank: "asc" } });
-    expect(rows.map((r) => [r.title, r.rank, r.sourceCount])).toEqual([["Tin B", 0, 1], ["Tin A", 1, 2]]);
-
-    // một ngày khác không bị đụng tới
-    await worker({ op: "category_done", date: shiftDate(DATE, -1), categoryId: catId, items: [items[0]] });
-    expect(await db.newsItem.count({ where: { categoryId: catId } })).toBe(3);
+  it("collectIfDue respects the on/off switch and the 'already ran today' rule", async () => {
+    const at = Date.parse(dateOfVN(Date.now()) + "T01:00:00Z"); // 08:00 giờ Việt Nam hôm nay
+    await db.newsState.update({ where: { id: STATE_ROW }, data: { lastRunDate: dateOfVN(at), runningSince: null } });
+    expect(await collectIfDue(at)).toBeNull(); // hôm nay đã chạy
+    await db.newsState.update({ where: { id: STATE_ROW }, data: { lastRunDate: "2000-01-01", lastRunAt: null } });
+    await db.toolSetting.upsert({ where: { tool_key: { tool: "news", key: "NEWS_ENABLED" } }, create: { tool: "news", key: "NEWS_ENABLED", value: "false" }, update: { value: "false" } });
+    expect(await collectIfDue(at)).toBeNull(); // đã tắt tự động
+    await db.toolSetting.deleteMany({ where: { tool: "news", key: "NEWS_ENABLED" } });
   });
 
-  it("rejects links that are not http(s) and unknown categories are ignored", async () => {
-    const bad = { title: "x", summary: "y", sources: [src("Lạ", "javascript:alert(1)")] };
-    expect((await worker({ op: "category_done", date: DATE, categoryId: catId, items: [bad] })).status).toBe(400);
-    expect((await worker({ op: "category_done", date: DATE, categoryId: catId, items: [{ title: "x", summary: "y", sources: [] }] })).status).toBe(400);
-    expect((await worker({ op: "category_done", date: DATE, categoryId: "missing", items: [] })).json).toMatchObject({ ok: true, skipped: true });
+  it("blocks private and non-http addresses", () => {
+    for (const u of ["http://localhost/x", "http://127.0.0.1/x", "http://192.168.1.5/x", "http://10.0.0.1/x", "http://169.254.169.254/x", "http://172.16.0.1/x", "ftp://a.com/x", "file:///etc/passwd", "nope"]) expect(isPublicHttpUrl(u), u).toBe(false);
+    expect(isPublicHttpUrl("https://vnexpress.net/rss/thoi-su.rss")).toBe(true);
+  });
+});
+
+describe("cron route", () => {
+  const call = (auth?: string) => GET(new Request("http://hub.test/api/news/cron", { headers: auth ? { authorization: auth } : {} }));
+
+  it("requires CRON_SECRET when it is set, and reports 'not due' instead of running when nothing is due", async () => {
+    process.env.CRON_SECRET = "cron-secret-0123456789";
+    expect((await call()).status).toBe(401);
+    expect((await call("Bearer wrong")).status).toBe(401);
+    await db.newsState.update({ where: { id: STATE_ROW }, data: { lastRunDate: dateOfVN(Date.now()), runningSince: null } });
+    const ok = await call("Bearer cron-secret-0123456789");
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ ran: false });
+    delete process.env.CRON_SECRET;
   });
 });
 
 describe("reading the digest", () => {
+  beforeAll(async () => {
+    // tin của một ngày cố định, dùng để kiểm tra phần đọc (không phụ thuộc lần thu thập ở trên)
+    await db.newsItem.deleteMany({ where: { categoryId: catId, date: DATE } });
+    await db.newsItem.createMany({
+      data: [
+        { date: DATE, categoryId: catId, rank: 0, title: "Tin B", summary: "Tóm tắt B", sources: [src("BBC", "https://bbc.com/b")], sourceCount: 1 },
+        { date: DATE, categoryId: catId, rank: 1, title: "Tin A", summary: "Tóm tắt A", sources: [src("VnExpress", "https://vnexpress.net/a"), src("Tuổi Trẻ", "https://tuoitre.vn/a")], sourceCount: 2 },
+      ],
+    });
+  });
+
   it("shows readers the news but never the feed addresses; admins also get the sources", async () => {
     await loginAs("reader");
     const asReader = await loadNews(DATE, (await getCurrentUser())!);
@@ -189,7 +207,7 @@ describe("reading the digest", () => {
     await loginAs("admin");
     const asAdmin = await loadNews(DATE, (await getCurrentUser())!);
     expect(asAdmin.canManage).toBe(true);
-    expect(asAdmin.categories.find((c) => c.id === catId)!.feeds).toHaveLength(1);
+    expect(asAdmin.categories.find((c) => c.id === catId)!.feeds.length).toBeGreaterThanOrEqual(1);
   });
 
   it("hides disabled categories from readers, and falls back to today for a bad date", async () => {

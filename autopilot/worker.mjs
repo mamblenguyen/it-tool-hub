@@ -6,8 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyUpdate } from "./updater.mjs";
-import { get, update, now, DATA, LOGS, REPOS } from "./store.mjs";
-import { hooks, executeTask, runClaudeFailover, scanProject, detectProject, running, localDay, probeClaude, ghLogin, githubEnvFor } from "./runner.mjs";
+import { get, update, now, LOGS, REPOS } from "./store.mjs";
+import { hooks, executeTask, scanProject, detectProject, running, localDay, probeClaude, ghLogin, githubEnvFor } from "./runner.mjs";
 
 const HUB = (process.env.HUB_URL || "").replace(/\/+$/, "");
 const TOKEN = process.env.HUB_WORKER_TOKEN || "";
@@ -53,11 +53,11 @@ function redactDeep(v) {
   return v;
 }
 
-async function hub(body, tries = 1, endpoint = "/api/autopilot/worker") {
+async function hub(body, tries = 1) {
   let err;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(`${HUB}${endpoint}`, {
+      const res = await fetch(`${HUB}/api/autopilot/worker`, {
         method: "POST",
         headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
         body: JSON.stringify(redactDeep(body)),
@@ -379,11 +379,6 @@ async function checkUpdate() {
 console.log(`[worker] kết nối tới ${HUB}\n[worker] thư mục được phép: ${ROOTS.join(", ")}`);
 void tick();
 setInterval(tick, 5000);
-// Bản tin mỗi sáng (tool riêng trên hub): dùng chung worker, đăng nhập Claude và việc chuyển tài khoản khi hết hạn mức
-// Nạp động và chịu được thiếu file: worker bản cũ tự cập nhật sẽ lấy worker.mjs mới trước news.mjs; lần kiểm tra cập nhật kế tiếp tải nốt rồi khởi động lại.
-import("./news.mjs")
-  .then(({ startNews }) => startNews({ post: (b) => hub(b, 2, "/api/news/worker"), claude: runClaudeFailover, workDir: path.join(DATA, "news-work") }))
-  .catch((e) => console.log(`[worker] chưa dùng được Bản tin (${String(e?.message ?? e).slice(0, 120)}), chờ cập nhật tự động`));
 setTimeout(checkUpdate, 30_000);
 setInterval(checkUpdate, 10 * 60_000);
 
