@@ -121,3 +121,95 @@
 .callout-important { border-left-color: oklch(0.6 0.18 300); }
 .callout-warning { border-left-color: oklch(0.75 0.16 80); }
 .callout-caution { border-left-color: oklch(0.6 0.2 27); }
+
+/* ---- Dashboard kiểu hacker (chỉ trang chủ, bọc trong .hx; luôn tối dù đang chọn giao diện sáng) ---- */
+.hx {
+  --background: oklch(0.1 0.01 160);
+  --foreground: oklch(0.9 0.05 150);
+  --card: oklch(0.14 0.015 165 / 85%);
+  --card-foreground: oklch(0.9 0.05 150);
+  --muted: oklch(0.2 0.02 165);
+  --muted-foreground: oklch(0.68 0.06 160);
+  --border: oklch(0.78 0.2 150 / 22%);
+  --accent: oklch(0.28 0.06 160);
+  --accent-foreground: oklch(0.92 0.14 150);
+  --primary: oklch(0.84 0.22 150);
+  --ring: oklch(0.84 0.22 150);
+  --hx-green: oklch(0.84 0.22 150);
+  --hx-cyan: oklch(0.82 0.13 205);
+  --hx-amber: oklch(0.82 0.16 80);
+  --hx-red: oklch(0.7 0.22 25);
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  overflow: hidden;
+}
+/* lưới và quét dòng như màn hình CRT */
+.hx::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 30rem at 15% -10%, oklch(0.84 0.22 150 / 12%), transparent 60%),
+    radial-gradient(50rem 28rem at 100% 0%, oklch(0.82 0.13 205 / 10%), transparent 60%),
+    linear-gradient(oklch(0.84 0.22 150 / 5%) 1px, transparent 1px) 0 0 / 100% 2.5rem,
+    linear-gradient(90deg, oklch(0.84 0.22 150 / 5%) 1px, transparent 1px) 0 0 / 2.5rem 100%;
+}
+.hx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, oklch(0 0 0 / 14%) 2px 3px);
+  mix-blend-mode: multiply;
+}
+.hx-panel {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--card);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 0 0 1px oklch(0.84 0.22 150 / 4%) inset, 0 0 24px -12px oklch(0.84 0.22 150 / 45%);
+}
+/* góc khung kiểu HUD */
+.hx-panel::before, .hx-panel::after { content: ""; position: absolute; width: 0.6rem; height: 0.6rem; border: 2px solid var(--hx-green); pointer-events: none; }
+.hx-panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+.hx-panel::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+.hx-title { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hx-green); text-shadow: 0 0 8px oklch(0.84 0.22 150 / 60%); }
+.hx-glow { text-shadow: 0 0 10px oklch(0.84 0.22 150 / 55%); }
+.hx-num { font-variant-numeric: tabular-nums; text-shadow: 0 0 14px currentColor; }
+.hx-caret::after { content: "▍"; margin-left: 0.15em; animation: hx-blink 1s steps(1) infinite; color: var(--hx-green); }
+.hx-dot { animation: hx-pulse 1.6s ease-in-out infinite; }
+.hx-type { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; max-width: 100%; animation: hx-typing 1.6s steps(34, end) both; }
+.hx-sweep { position: absolute; inset: 0 auto 0 0; width: 20%; background: linear-gradient(90deg, transparent, oklch(0.84 0.22 150 / 18%), transparent); animation: hx-sweep 3.2s linear infinite; pointer-events: none; }
+@keyframes hx-blink { 50% { opacity: 0; } }
+@keyframes hx-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+@keyframes hx-typing { from { max-width: 0; } to { max-width: 100%; } }
+@keyframes hx-sweep { from { transform: translateX(-120%); } to { transform: translateX(560%); } }
+@media (prefers-reduced-motion: reduce) {
+  .hx-caret::after, .hx-dot, .hx-type, .hx-sweep { animation: none; }
+}
+
+/* ---- Dashboard hacker: hiệu ứng thêm ---- */
+.hx-glitch { position: relative; display: inline-block; }
+.hx-glitch::before, .hx-glitch::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; }
+.hx-glitch::before { color: var(--hx-cyan); animation: hx-glitch-a 4.5s infinite steps(1); }
+.hx-glitch::after { color: var(--hx-red); animation: hx-glitch-b 4.5s infinite steps(1); }
+@keyframes hx-glitch-a { 0%, 92%, 100% { clip-path: inset(0 0 100% 0); transform: none; } 93% { clip-path: inset(10% 0 55% 0); transform: translate(-3px, 0); } 96% { clip-path: inset(60% 0 8% 0); transform: translate(2px, 0); } }
+@keyframes hx-glitch-b { 0%, 93%, 100% { clip-path: inset(0 0 100% 0); transform: none; } 94% { clip-path: inset(45% 0 30% 0); transform: translate(3px, 0); } 97% { clip-path: inset(5% 0 75% 0); transform: translate(-2px, 0); } }
+.hx-marquee { display: flex; width: max-content; animation: hx-marquee 60s linear infinite; }
+.hx-marquee:hover { animation-play-state: paused; }
+@keyframes hx-marquee { to { transform: translateX(-50%); } }
+.hx-radar-sweep { position: absolute; inset: 0; border-radius: 9999px; background: conic-gradient(from 0deg, oklch(0.84 0.22 150 / 45%), transparent 28%); animation: hx-spin 4s linear infinite; }
+.hx-blip { animation: hx-ping 4s ease-out infinite; }
+@keyframes hx-spin { to { transform: rotate(360deg); } }
+@keyframes hx-ping { 0% { opacity: 1; transform: scale(1); } 70%, 100% { opacity: 0.25; transform: scale(1.5); } }
+.hx-cell { aspect-ratio: 1; border-radius: 2px; background: oklch(0.84 0.22 150); }
+@media (prefers-reduced-motion: reduce) {
+  .hx-glitch::before, .hx-glitch::after { display: none; }
+  .hx-marquee, .hx-radar-sweep, .hx-blip { animation: none; }
+}
