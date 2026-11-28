@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-export const UPDATE_FILES = ["worker.mjs", "runner.mjs", "store.mjs", "server.mjs", "ui.html", "updater.mjs"];
+export const UPDATE_FILES = ["worker.mjs", "runner.mjs", "store.mjs", "server.mjs", "ui.html", "updater.mjs", "news.mjs"];
 
 async function fetchWithGh(repo, branch, file) {
   const { stdout } = await run("gh", ["api", "-H", "Accept: application/vnd.github.raw", `repos/${repo}/contents/autopilot/${file}?ref=${branch}`], {

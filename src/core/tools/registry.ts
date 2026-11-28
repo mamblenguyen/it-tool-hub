@@ -1,4 +1,4 @@
-import { Anchor, AudioLines, Bot, BarChart3, BookOpen, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
+import { Anchor, AudioLines, Bot, BarChart3, BookOpen, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -110,6 +110,26 @@ export const TOOLS = [
     settings: [
       { key: "AUTOPILOT_SCAN_TIME", kind: "text", default: "08:00", label: "Giờ tự quét dự án mỗi ngày (HH:MM)", description: "Worker tự quét từng dự án, viết báo cáo và đề xuất việc vào giờ này (giờ của máy worker).", placeholder: "08:00" },
       { key: "AUTOPILOT_MAX_PARALLEL", kind: "int", default: "1", min: 1, max: 5, label: "Số việc chạy cùng lúc", description: "Mỗi lần chạy tốn hạn mức gói Claude và RAM của máy worker. Máy 4GB nên để 1." },
+    ],
+  },
+  {
+    key: "news",
+    category: "tool",
+    name: "Bản tin",
+    description: "Tin nổi bật mỗi sáng theo chuyên ngành, tổng hợp từ các báo chính thống trong nước và quốc tế, tóm tắt tiếng Việt kèm link bài gốc.",
+    href: "/news",
+    icon: Newspaper,
+    accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
+    thumbnail: "/thumbnails/news.svg",
+    badge: "Mới",
+    roles: [
+      { value: "ADMIN", label: "Quản lý", description: "Đọc bản tin, thêm/bớt chuyên ngành và nguồn tin, bấm cập nhật ngay" },
+      { value: "READER", label: "Người đọc", description: "Đọc bản tin hằng ngày" },
+    ],
+    settings: [
+      { key: "NEWS_TIME", kind: "text", default: "07:00", label: "Giờ cập nhật bản tin mỗi ngày (HH:MM, giờ Việt Nam)", description: "Worker trên máy chủ tự thu thập tin và viết bản tin vào giờ này.", placeholder: "07:00" },
+      { key: "NEWS_ITEMS_PER_CATEGORY", kind: "int", default: "6", min: 3, max: 12, label: "Số tin nổi bật mỗi chuyên ngành", description: "Claude chọn đúng chừng này tin quan trọng nhất của mỗi chuyên ngành." },
+      { key: "NEWS_MAX_AGE_HOURS", kind: "int", default: "30", min: 6, max: 72, label: "Chỉ lấy bài đăng trong vòng (giờ)", description: "Bài cũ hơn mốc này bị bỏ qua để bản tin luôn là tin mới." },
     ],
   },
   {

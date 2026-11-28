@@ -1,0 +1,70 @@
+// Tool: Bản tin. Mỗi sáng worker (VPS) đọc RSS của các báo trong danh sách nguồn, nhờ Claude gom tin cùng sự kiện, chọn tin nổi bật
+// và tóm tắt bằng tiếng Việt, rồi gửi lên /api/news/worker. Hub chỉ lưu và hiển thị; hub không bao giờ gọi vào worker.
+
+/// Một chuyên ngành (thẻ trên trang): Thời sự, Công nghệ…
+model NewsCategory {
+  id        String   @id @default(cuid())
+  name      String
+  position  Int      @default(0)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  feeds NewsFeed[]
+  items NewsItem[]
+}
+
+/// Một nguồn RSS thuộc một chuyên ngành. Chỉ những nguồn trong bảng này mới được đọc: tin phải đến từ danh sách bạn đã duyệt.
+model NewsFeed {
+  id            String       @id @default(cuid())
+  categoryId    String
+  category      NewsCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  /// Tên báo hiển thị (VnExpress, BBC…)
+  publisher     String
+  url           String
+  /// vn | intl
+  region        String       @default("vn")
+  /// Ngôn ngữ gốc của nguồn: vi | en | ja
+  lang          String       @default("vi")
+  enabled       Boolean      @default(true)
+  /// Kết quả lần đọc gần nhất, để thấy ngay nguồn nào hỏng
+  lastOk        Boolean?
+  lastCount     Int          @default(0)
+  lastError     String       @default("")
+  lastFetchedAt DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@unique([categoryId, url])
+}
+
+/// Một tin nổi bật của một ngày. `sources` là danh sách bài gốc [{publisher,title,url,publishedAt}] do worker lấy từ RSS (không do AI viết).
+model NewsItem {
+  id          String       @id @default(cuid())
+  /// yyyy-mm-dd theo giờ Việt Nam
+  date        String
+  categoryId  String
+  category    NewsCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  rank        Int          @default(0)
+  title       String
+  summary     String
+  sources     Json
+  /// Số báo khác nhau cùng đưa tin sự kiện này
+  sourceCount Int          @default(1)
+  createdAt   DateTime     @default(now())
+
+  @@index([date, categoryId, rank])
+}
+
+/// Một dòng duy nhất (id "main"): trạng thái chạy của worker cho bản tin.
+model NewsState {
+  id             String    @id
+  /// yyyy-mm-dd của lần chạy tự động đã hoàn tất gần nhất
+  lastRunDate    String    @default("")
+  lastRunAt      DateTime?
+  lastError      String    @default("")
+  lastSummary    String    @default("")
+  /// Người dùng bấm "Cập nhật ngay": worker thấy thì chạy rồi xóa mốc này
+  runRequestedAt DateTime?
+  /// Worker đang chạy (tự hết hiệu lực sau 40 phút phòng khi worker chết giữa chừng)
+  runningSince   DateTime?
+  workerSeenAt   DateTime?
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="BẢN TIN">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1503"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#fcd34d" stop-opacity=".35"/><stop offset="1" stop-color="#fcd34d" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".08"/></pattern>
+  </defs>
+  <rect width="400" height="200" fill="url(#bg)"/>
+  <rect width="400" height="200" fill="url(#dots)"/>
+  <rect width="400" height="200" fill="url(#glow)"/>
+  <rect x="70" y="30" width="260" height="140" rx="12" fill="#ffffff" opacity=".13"/>
+  <rect x="86" y="46" width="228" height="14" rx="4" fill="#fde68a" opacity=".95"/>
+  <rect x="86" y="72" width="104" height="62" rx="6" fill="#ffffff" opacity=".28"/>
+  <rect x="202" y="74" width="112" height="8" rx="4" fill="#ffffff" opacity=".85"/>
+  <rect x="202" y="92" width="96" height="8" rx="4" fill="#ffffff" opacity=".6"/>
+  <rect x="202" y="110" width="112" height="8" rx="4" fill="#ffffff" opacity=".6"/>
+  <rect x="202" y="128" width="70" height="8" rx="4" fill="#ffffff" opacity=".6"/>
+  <rect x="86" y="146" width="228" height="8" rx="4" fill="#ffffff" opacity=".4"/>
+</svg>
