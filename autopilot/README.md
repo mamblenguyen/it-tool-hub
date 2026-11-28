@@ -65,13 +65,3 @@ Thêm ở Hub → Autopilot → **Tài khoản Claude & GitHub** (không cần S
 Worker tự tải mã mới từ nhánh `main` của GitHub (mặc định repo `mamblenguyen/it-tool-hub`) sau 30 giây khi khởi động, rồi mỗi 10 phút. Chỉ cập nhật khi không có việc nào đang chạy; mọi file được tải và kiểm tra cú pháp trước, rồi mới thay, xong thì worker thoát để systemd chạy lại bằng mã mới. Dùng `gh` đã đăng nhập (repo riêng tư cũng được).
 
 Biến môi trường (tùy chọn): `AUTOPILOT_AUTOUPDATE=off` để tắt, `AUTOPILOT_UPDATE_REPO`, `AUTOPILOT_UPDATE_BRANCH`.
-
-## Bản tin (tool riêng trên hub)
-
-Cùng worker này còn chạy tool **Bản tin** (`/news` trên hub): mỗi sáng 07:00 giờ Việt Nam, worker đọc RSS của các báo trong danh sách nguồn (quản lý ngay trên hub, tab "Nguồn tin"), nhờ Claude gom các bài cùng sự kiện, chọn tin nổi bật và tóm tắt tiếng Việt rồi gửi lên hub.
-
-- Dùng chung worker, đăng nhập Claude, danh sách tài khoản dự phòng và token `AUTOPILOT_WORKER_TOKEN` với Autopilot; không cần cấu hình thêm trên VPS.
-- Link bài gốc luôn lấy từ RSS (Claude chỉ chọn số thứ tự bài), nên không có link bịa. Câu tóm tắt chứa con số không có trong bài nguồn bị loại.
-- Lỗi một chuyên ngành thì giữ nguyên tin cũ và thử lại sau 30 phút (chỉ chuyên ngành lỗi). Đến giờ mà worker đang tắt thì chạy bù ngay khi bật lại.
-- Giờ chạy, số tin mỗi chuyên ngành, tuổi tối đa của bài: Super Admin chỉnh ở Cài đặt tool (`NEWS_TIME`, `NEWS_ITEMS_PER_CATEGORY`, `NEWS_MAX_AGE_HOURS`).
-- Phân quyền: vai trò "Quản lý" (thêm/bớt nguồn, bấm Cập nhật ngay) và "Người đọc".

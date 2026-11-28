@@ -7,19 +7,22 @@ import { audit } from "@/core/audit";
 import { run } from "@/core/actions/_util";
 import { parseInput } from "@/core/validation";
 import { categoryInputSchema, feedInputSchema } from "./model";
-import { STATE_ROW, requireNewsAdmin, seedDefaultsIfEmpty } from "./service";
+import { collectNews } from "./collector";
+import { requireNewsAdmin, seedDefaultsIfEmpty } from "./service";
 
 /* Mọi thao tác đều cần vai trò ADMIN của Bản tin (kiểm lại ở server) và được ghi nhật ký. */
 
 const done = () => revalidatePath("/news");
 
-export async function requestRun(): Promise<ActionResult<undefined>> {
+/** Thu thập tin ngay (mất vài giây đến nửa phút). Trả về số tin mới và các chuyên ngành không lấy được. */
+export async function runNow(): Promise<ActionResult<{ saved: number; failures: string[] }>> {
   return run(async () => {
     const user = await requireNewsAdmin();
-    await db.newsState.upsert({ where: { id: STATE_ROW }, create: { id: STATE_ROW, runRequestedAt: new Date() }, update: { runRequestedAt: new Date() } });
-    await audit(user.id, "news.run.request", "NewsState", STATE_ROW);
+    const r = await collectNews();
+    if (!r.ran) throw new AppError("VALIDATION", r.reason ?? "Không chạy được");
+    await audit(user.id, "news.run", "NewsState", "main", { saved: r.saved, failures: r.failures.length });
     done();
-    return undefined;
+    return { saved: r.saved, failures: r.failures };
   });
 }
 

@@ -7,6 +7,14 @@ export const dateOfVN = (ms: number): string => new Date(ms + NEWS_TZ_OFFSET_MS)
 export const todayVN = (): string => dateOfVN(Date.now());
 export const isDateKey = (s: string | undefined | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
+/** Đã qua giờ cron của hôm nay (giờ Việt Nam) chưa */
+export const pastRunTime = (ms: number): boolean => new Date(ms + NEWS_TZ_OFFSET_MS).toISOString().slice(11, 16) >= NEWS_RUN_TIME;
+
+/** Có nên tự thu thập bù ngay bây giờ không (cron của Vercel có thể trễ hoặc không chạy) */
+export function isDueForAuto(s: { lastRunDate: string; lastRunAtMs: number; running: boolean }, now: number): boolean {
+  return !s.running && s.lastRunDate !== dateOfVN(now) && pastRunTime(now) && now - s.lastRunAtMs >= 30 * 60_000;
+}
+
 export function shiftDate(date: string, days: number): string {
   return new Date(Date.parse(date + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
 }
@@ -16,16 +24,17 @@ export function formatDateVN(date: string): string {
   return `${d}/${m}/${y}`;
 }
 
-/** Worker coi run là "đang chạy" trong tối đa chừng này; quá hạn thì coi như worker đã chết giữa chừng */
-export const RUN_STALE_MS = 40 * 60_000;
-export const WORKER_ONLINE_MS = 60_000;
+/** Một lần thu thập được coi là "đang chạy" tối đa chừng này; quá hạn thì coi như hàm đã bị Vercel dừng giữa chừng */
+export const RUN_STALE_MS = 5 * 60_000;
+/** Giờ cron của Vercel (vercel.json: 00:00 UTC = 07:00 giờ Việt Nam; gói Hobby có thể trễ tới 59 phút). Từ giờ này, trang tự thu thập bù nếu chưa có tin. */
+export const NEWS_RUN_TIME = "07:00";
 
 export type Region = "vn" | "intl";
 export type Lang = "vi" | "en" | "ja";
 export const REGION_LABEL: Record<Region, string> = { vn: "Trong nước", intl: "Quốc tế" };
 export const LANG_LABEL: Record<Lang, string> = { vi: "Tiếng Việt", en: "Tiếng Anh", ja: "Tiếng Nhật" };
 
-export type NewsSource = { publisher: string; title: string; url: string; publishedAt: number };
+export type NewsSource = { publisher: string; title: string; url: string; publishedAt: number; lang?: Lang };
 
 export type NewsItemDTO = {
   id: string;
@@ -58,10 +67,7 @@ export type NewsStateDTO = {
   lastRunAt: number;
   lastError: string;
   lastSummary: string;
-  runRequested: boolean;
   running: boolean;
-  workerOnline: boolean;
-  scanTime: string;
   /** Tự động cập nhật mỗi sáng đang bật (Super Admin chỉnh ở Cài đặt tool) */
   autoEnabled: boolean;
 };
@@ -74,6 +80,8 @@ export type NewsView = {
   categories: CategoryDTO[];
   state: NewsStateDTO;
   canManage: boolean;
+  /** Hôm nay chưa có lần thu thập thành công và đã qua giờ cron: trang sẽ kích hoạt thu thập bù ở nền */
+  autoDue: boolean;
 };
 
 /* ---------- đầu vào ---------- */

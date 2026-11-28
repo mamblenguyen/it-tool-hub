@@ -1,5 +1,5 @@
-// Tool: Bản tin. Mỗi sáng worker (VPS) đọc RSS của các báo trong danh sách nguồn, nhờ Claude gom tin cùng sự kiện, chọn tin nổi bật
-// và tóm tắt bằng tiếng Việt, rồi gửi lên /api/news/worker. Hub chỉ lưu và hiển thị; hub không bao giờ gọi vào worker.
+// Tool: Bản tin. Mỗi sáng hub (Vercel Cron) tự đọc RSS của các báo trong danh sách nguồn, gom bài cùng sự kiện và chọn tin nổi bật
+// theo số báo cùng đưa tin. Không dùng AI, không cần worker.
 
 /// Một chuyên ngành (thẻ trên trang): Thời sự, Công nghệ…
 model NewsCategory {
@@ -54,7 +54,7 @@ model NewsItem {
   @@index([date, categoryId, rank])
 }
 
-/// Một dòng duy nhất (id "main"): trạng thái chạy của worker cho bản tin.
+/// Một dòng duy nhất (id "main"): trạng thái lần thu thập gần nhất. runRequestedAt và workerSeenAt không còn dùng (từ thời có worker).
 model NewsState {
   id             String    @id
   /// yyyy-mm-dd của lần chạy tự động đã hoàn tất gần nhất
