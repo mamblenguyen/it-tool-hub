@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { createHash, randomBytes } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 
@@ -130,7 +131,8 @@ check("WordNet license shipped with the data", r.status === 200 && (await r.text
 r = await get("/games/word-quest/thumbnail.svg");
 check("word-quest thumbnail served", r.status === 200 && (r.headers.get("content-type") ?? "").includes("svg"), String(r.status));
 r = await get("/", admin);
-check("home lists 365 Word Quest with its thumbnail", (await r.text()).includes("/games/word-quest/thumbnail.svg"), String(r.status));
+const dash = await r.text();
+check("home is the dashboard and lists 365 Word Quest as a module", r.status === 200 && dash.includes("whoami") && dash.includes("365 Word Quest"), String(r.status));
 
 // ---------- PWA: cài được như ứng dụng (tài nguyên công khai, kể cả khi chưa đăng nhập) ----------
 r = await get("/manifest.webmanifest");
@@ -148,11 +150,9 @@ r = await get("/login");
 const loginHtml = await r.text();
 check("pages link the manifest, icons and theme colour", loginHtml.includes('rel="manifest"') && loginHtml.includes("apple-touch-icon") && loginHtml.includes("theme-color"), String(r.status));
 
-// ---------- Thumbnail của mọi công cụ trên trang chủ (file tĩnh, không qua proxy đăng nhập) ----------
-r = await get("/", admin);
-const homeHtml = await r.text();
-const thumbs = [...new Set([...homeHtml.matchAll(/src="(\/(?:thumbnails|games)\/[^"]+\.svg)"/g)].map((m) => m[1]))];
-check("home shows a thumbnail for every tool + admin card", thumbs.length >= 12, String(thumbs.length));
+// ---------- Thumbnail của mọi công cụ (file tĩnh trong public/thumbnails, không qua proxy đăng nhập) ----------
+const thumbs = readdirSync("public/thumbnails").filter((f) => f.endsWith(".svg")).map((f) => "/thumbnails/" + f);
+check("a thumbnail exists for every tool + admin card", thumbs.length >= 12, String(thumbs.length));
 for (const src of thumbs) {
   r = await get(src);
   check(`thumbnail ${src} served as SVG`, r.status === 200 && (r.headers.get("content-type") ?? "").includes("svg"), String(r.status));
