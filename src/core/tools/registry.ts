@@ -1,4 +1,4 @@
-import { Anchor, AudioLines, Bot, BarChart3, BookOpen, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
+import { Anchor, AudioLines, Bot, BarChart3, BookOpen, Box, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -246,6 +246,19 @@ export const TOOLS = [
       { key: "AI_STUDIO_MAX_OUTPUT_SIDE", kind: "int", default: "4096", min: 1024, max: 8192, label: "Cạnh dài tối đa của ảnh phóng to (px)" },
       { key: "AI_STUDIO_GALLERY_LIMIT", kind: "int", default: "300", min: 10, max: 2000, label: "Số ảnh tối đa trong thư viện mỗi người", description: "Thư viện lưu trên trình duyệt của từng người (không tốn dung lượng máy chủ)." },
     ],
+  },
+  {
+    key: "rolling-block",
+    category: "game",
+    name: "Rolling Block 3D",
+    description: "Giải đố không gian premium: lăn khối qua 50 màn nổi, chinh phục cầu, công tắc và ô dễ vỡ.",
+    href: "/rolling-block",
+    icon: Box,
+    accent: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300",
+    thumbnail: "/games/rolling-block/thumbnail.svg",
+    badge: "Mới",
+    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi 50 màn và lưu tiến trình trên trình duyệt" }],
+    settings: [],
   },
   {
     key: "speed-typing",

@@ -1,4 +1,4 @@
-import { Binary, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, Bot, type LucideIcon } from "lucide-react";
+import { Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, Bot, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 
 /**
@@ -80,6 +80,7 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
   "speed-typing": [
     { href: "/speed-typing", label: "Chơi ngay", icon: Keyboard, exact: true },
   ],
+  "rolling-block": [{ href: "/rolling-block", label: "Chơi ngay", icon: Box, exact: true }],
   "listen-fill": [
     { href: "/listen-fill", label: "Thư viện bài nghe", icon: Headphones, exact: true },
     { href: "/listen-fill/studio", label: "Quản lý nội dung", icon: SquarePen, roles: ["EDITOR"] },
@@ -118,6 +119,7 @@ export const NAV_ORDER: readonly ToolKey[] = [
   "translate-studio",
   "ai-image-studio",
   "docs",
+  "rolling-block",
   "speed-typing",
   "listen-fill",
   "word-quest",

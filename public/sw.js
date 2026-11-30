@@ -9,7 +9,7 @@
 //  - Không can thiệp request sang tên miền khác (mô hình AI trên huggingface.co / jsdelivr...): các thư viện đó tự cache.
 //  - Đổi CACHE_VERSION khi đổi chiến lược cache: bản cũ bị xoá khi service worker mới kích hoạt.
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const SHELL_CACHE = `hub-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `hub-static-${CACHE_VERSION}`;
 const ASSET_CACHE = `hub-assets-${CACHE_VERSION}`;
@@ -24,7 +24,7 @@ const ASSET_LIMIT = 400;
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_FILES)));
   // lần cài đầu tiên: kích hoạt ngay. Bản cập nhật: chờ người dùng bấm "Tải lại" (message SKIP_WAITING).
-  if (!self.registration.active) self.skipWaiting();
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
@@ -89,6 +89,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return; // Server Action, upload...: để trình duyệt xử lý bình thường
   const url = new URL(request.url);
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
   if (url.origin !== self.location.origin) return; // mô hình AI, CDN: thư viện tự cache
   if (request.headers.get("range")) return; // phát audio có tua (Range) → không qua cache
   if (url.pathname.startsWith("/api/") || url.searchParams.has("_rsc") || request.headers.get("RSC") === "1") return;

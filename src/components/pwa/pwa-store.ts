@@ -69,7 +69,12 @@ export function startPwa() {
   if (isStandalone()) void navigator.storage?.persist?.().catch(() => false);
 
   // Service worker chỉ ở bản production (tránh cache gây khó khi phát triển)
-  if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+  if (process.env.NODE_ENV !== "production") {
+    if ("serviceWorker" in navigator) void navigator.serviceWorker.getRegistrations().then((items) => Promise.all(items.map((item) => item.unregister()))).catch(() => undefined);
+    if ("caches" in window) void caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("hub-")).map((key) => caches.delete(key)))).catch(() => undefined);
+    return;
+  }
+  if (!("serviceWorker" in navigator)) return;
   void navigator.serviceWorker
     .register("/sw.js", { scope: "/", updateViaCache: "none" })
     .then((registration) => {

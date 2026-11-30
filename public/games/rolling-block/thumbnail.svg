@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
+  <defs>
+    <radialGradient id="b"><stop stop-color="#253c80"/><stop offset="1" stop-color="#050918"/></radialGradient>
+    <linearGradient id="c" x2="1" y2="1"><stop stop-color="#c9ffff"/><stop offset=".45" stop-color="#2dd4ef"/><stop offset="1" stop-color="#3730a3"/></linearGradient>
+  </defs>
+  <rect width="400" height="200" rx="18" fill="url(#b)"/>
+  <g fill="#233554" stroke="#5d789e" transform="translate(82 102) rotate(-25) skewX(40)"><rect width="55" height="55"/><rect x="59" width="55" height="55"/><rect x="118" width="55" height="55"/><rect x="177" width="55" height="55"/></g>
+  <rect x="180" y="34" width="48" height="92" rx="5" fill="url(#c)" stroke="#b9ffff" stroke-width="2"/>
+  <circle cx="204" cy="76" r="10" fill="#eaffff"/>
+  <text x="200" y="180" text-anchor="middle" fill="#dffaff" font-family="sans-serif" font-size="18" font-weight="800" letter-spacing="4">ROLLING BLOCK</text>
+</svg>
