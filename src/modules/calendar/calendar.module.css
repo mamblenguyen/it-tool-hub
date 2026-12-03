@@ -502,7 +502,7 @@
   border-radius: 4px;
   background: rgb(var(--green-rgb) / 0.06);
   color: var(--ink);
-  color-scheme: dark;
+  color-scheme: var(--scheme, dark);
 }
 .form {
   display: flex;
@@ -541,8 +541,8 @@
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.45);
-  color: var(--green);
+  background: rgb(var(--bg-rgb) / 0.55);
+  color: var(--ink);
   caret-color: var(--green);
 }
 .form > input::placeholder {
@@ -573,6 +573,52 @@
 .addBtn:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* ---- chủ đề giao diện thường (không phải terminal) ---- */
+.clean {
+  font-family: var(--font-sans), "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  text-shadow: none;
+}
+.clean::after {
+  display: none; /* scanline chỉ dành cho chủ đề terminal */
+}
+.clean .prompt {
+  font-size: 17px;
+  font-weight: 600;
+}
+.clean .prompt b {
+  text-shadow: none;
+}
+.clean .header,
+.clean .settings,
+.clean .panel,
+.clean .alert {
+  border-radius: 12px;
+}
+.clean .cell {
+  border-radius: 8px;
+}
+.clean .settings {
+  border-style: solid;
+}
+.clean .today {
+  animation: none;
+  box-shadow: 0 0 0 1px var(--green);
+}
+.clean .red,
+.clean .note b,
+.clean .catImportant.note {
+  text-shadow: none;
+}
+.clean .weekdays span {
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+.topicBtn {
+  padding: 3px 10px;
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {

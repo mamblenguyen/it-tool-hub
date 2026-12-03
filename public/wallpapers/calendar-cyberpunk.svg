@@ -14,7 +14,7 @@
   <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
   <filter id="glowSm" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
   <filter id="blurFar"><feGaussianBlur stdDeviation="1.1"/></filter>
-  <filter id="blurAur" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="blurAur" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2320" height="1200"><feGaussianBlur stdDeviation="22"/></filter>
   <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.4" fill="#000" opacity="0.2"/></pattern>
   <mask id="moonMask"><rect width="1920" height="1080" fill="#fff"/><rect x="700" y="446" width="520" height="2" fill="#000"/><rect x="700" y="471.2" width="520" height="3.7" fill="#000"/><rect x="700" y="498.8" width="520" height="5.4" fill="#000"/><rect x="700" y="528.8" width="520" height="7.1" fill="#000"/><rect x="700" y="561.2" width="520" height="8.8" fill="#000"/><rect x="700" y="596" width="520" height="10.5" fill="#000"/><rect x="700" y="633.2" width="520" height="12.2" fill="#000"/><rect x="700" y="672.8" width="520" height="13.9" fill="#000"/></mask>
 </defs>

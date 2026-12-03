@@ -43,11 +43,21 @@ Cài xong, bật **Khởi động cùng Windows** trong menu khay (chỉ bật �
 - Nút 🔔 trong lịch: bật thông báo. App desktop tự được cấp quyền thông báo; đến giờ nhắc Windows hiện thông báo như app thường.
 - Đóng cửa sổ = ẩn xuống khay (vẫn chạy để nhắc việc). Muốn tắt hẳn: menu khay → **Thoát**.
 
-## Theme
+## Chủ đề và theme
 
-Nút ⚙ → chọn theme: **Matrix**, **Cyberpunk**, **Synthwave**, **Amber CRT**, **Aurora**, **Crimson**. Đổi theme là đổi luôn bảng màu *và* ảnh nền đi kèm, nhớ lại cho lần mở sau.
-Tuỳ chọn `--wallpaper`: bỏ tick thì widget trở lại nền trong suốt (lộ hình nền của máy); ở trang `/calendar` thì thành nền đặc.
-Ảnh nền nằm ở `public/wallpapers/`; sinh lại bằng `node scripts/calendar/make-wallpaper.mjs [theme]`. Thêm theme: thêm vào `src/modules/calendar/themes.ts` và `scripts/calendar/make-wallpaper.mjs`.
+Nút ⚙ → chọn **chủ đề**, rồi chọn **theme** trong chủ đề đó. Đổi theme là đổi luôn bảng màu *và* ảnh nền, nhớ lại cho lần mở sau.
+
+| Chủ đề | Theme |
+|---|---|
+| Hacker (terminal) | Matrix, Cyberpunk, Synthwave, Amber CRT, Aurora, Crimson |
+| Vũ trụ | Tinh vân, Thiên hà, Nhật thực, Sao Hoả |
+| Thiên nhiên | Rừng sương, Hoàng hôn biển, Núi tuyết, Hoa anh đào |
+| Tối giản | Than chì, Giấy (nền sáng), Sóng biển, Pastel (nền sáng) |
+
+- `Hình nền`: bỏ tick thì widget trở lại nền trong suốt (lộ hình nền của máy); ở trang `/calendar` thì thành nền đặc.
+- `Đổi cả hình nền màn hình` (chỉ có trong app desktop, Windows): tick thì mỗi lần đổi theme, hình nền **Windows** đổi theo. Bỏ tick (hoặc menu khay → **Khôi phục hình nền màn hình cũ**) để trả lại hình nền cũ; app nhớ hình nền gốc của bạn ở lần đổi đầu tiên.
+  Ảnh được vẽ đúng độ phân giải màn hình chính rồi lưu trong thư mục dữ liệu của app, nên các lần sau đổi rất nhanh.
+- Ảnh nền nằm ở `public/wallpapers/`; sinh lại bằng `node scripts/calendar/make-wallpaper.mjs [theme]`. Thêm theme: `src/modules/calendar/themes.ts` + `scripts/calendar/make-wallpaper.mjs` (Hacker) hoặc `scripts/calendar/scenes.mjs` (các chủ đề khác).
 
 ## Hình nền hacker đi kèm
 

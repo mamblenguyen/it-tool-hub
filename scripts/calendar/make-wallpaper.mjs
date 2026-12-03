@@ -5,6 +5,7 @@
 // PNG 4K: chụp file SVG bằng Chrome headless (`--screenshot --window-size=3840,2160`).
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { buildScene, SCENE_THEMES } from "./scenes.mjs";
 
 const W = 1920;
 const H = 1080;
@@ -335,9 +336,9 @@ function build(theme) {
 }
 
 mkdirSync(outDir, { recursive: true });
-for (const theme of THEMES) {
+for (const theme of [...THEMES, ...SCENE_THEMES]) {
   if (only && only !== theme.id) continue;
-  const svg = build(theme);
+  const svg = theme.scene ? buildScene(theme) : build(theme);
   const file = path.join(outDir, theme.file);
   writeFileSync(file, svg);
   console.log(`${theme.id.padEnd(10)} → ${file} (${Math.round(svg.length / 1024)} KB)`);
