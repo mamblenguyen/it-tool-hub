@@ -5,16 +5,21 @@
 .root {
   --op: 0.72;
   --ink: #c8ffe3;
-  --ink-dim: rgba(170, 235, 205, 0.62);
+  --bg-rgb: 2 12 8;
+  --green-rgb: 0 255 156;
+  --cyan-rgb: 34 211 238;
+  --red-rgb: 255 77 109;
+  --wall: url("/wallpapers/hacker-calendar.svg");
+  --ink-dim: color-mix(in srgb, var(--ink) 62%, transparent);
   --green: #00ff9c;
   --cyan: #22d3ee;
   --amber: #ffb020;
   --red: #ff4d6d;
   --violet: #c084fc;
-  --line: rgba(0, 255, 156, 0.3);
-  --line-strong: rgba(0, 255, 156, 0.6);
-  --panel: rgba(2, 12, 8, var(--op));
-  --panel-strong: rgba(2, 12, 8, calc(var(--op) + 0.28));
+  --line: rgb(var(--green-rgb) / 0.3);
+  --line-strong: rgb(var(--green-rgb) / 0.6);
+  --panel: rgb(var(--bg-rgb) / var(--op));
+  --panel-strong: rgb(var(--bg-rgb) / calc(var(--op) + 0.28));
   --cat: var(--cyan);
   position: relative;
   display: flex;
@@ -23,20 +28,25 @@
   color: var(--ink);
   font-family: var(--font-mono), "JetBrains Mono", Consolas, "Courier New", monospace;
   font-size: 12.5px;
-  text-shadow: 0 0 6px rgba(0, 255, 156, 0.25), 0 1px 2px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 0 6px rgb(var(--green-rgb) / 0.25), 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 .hub {
   min-height: 700px;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: linear-gradient(rgba(1, 8, 5, 0.55), rgba(1, 8, 5, 0.75)), url("/wallpapers/hacker-calendar.svg") center / cover no-repeat, #010805;
-  box-shadow: 0 0 0 1px rgba(0, 255, 156, 0.08), 0 0 40px rgba(0, 255, 156, 0.12);
-  --panel: rgba(2, 12, 8, calc(var(--op) * 0.85));
+  background: rgb(var(--bg-rgb));
+  box-shadow: 0 0 0 1px rgb(var(--green-rgb) / 0.08), 0 0 40px rgb(var(--green-rgb) / 0.12);
+  --panel: rgb(var(--bg-rgb) / calc(var(--op) * 0.85));
   overflow: hidden;
 }
-/* scanline CRT, chỉ ở trang hub (widget trong suốt không được phủ lớp tối lên hình nền) */
-.hub::after {
+/* ảnh nền của theme (--wall do theme đặt) phủ một lớp tối nhẹ để chữ dễ đọc */
+.wall {
+  background: linear-gradient(rgb(var(--bg-rgb) / 0.55), rgb(var(--bg-rgb) / 0.75)), var(--wall) center / cover no-repeat, rgb(var(--bg-rgb));
+}
+/* scanline CRT: ở hub và ở widget khi có ảnh nền (widget trong suốt không được phủ lớp tối lên hình nền của máy) */
+.hub::after,
+.widget.wall::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -48,6 +58,10 @@
   padding: 8px;
   background: transparent;
   overflow: hidden;
+}
+.widget.wall {
+  border-radius: 12px;
+  background: linear-gradient(rgb(var(--bg-rgb) / 0.55), rgb(var(--bg-rgb) / 0.75)), var(--wall) center / cover no-repeat, rgb(var(--bg-rgb));
 }
 .root button,
 .root input {
@@ -105,7 +119,7 @@
 }
 .prompt b {
   color: var(--green);
-  text-shadow: 0 0 10px rgba(0, 255, 156, 0.8);
+  text-shadow: 0 0 10px rgb(var(--green-rgb) / 0.8);
 }
 .user {
   color: var(--green);
@@ -153,7 +167,7 @@
   padding: 0 6px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: rgba(0, 255, 156, 0.06);
+  background: rgb(var(--green-rgb) / 0.06);
   color: var(--ink);
   cursor: pointer;
 }
@@ -164,8 +178,8 @@
 .iconBtn:hover:not(:disabled),
 .todayBtn:hover {
   border-color: var(--line-strong);
-  background: rgba(0, 255, 156, 0.18);
-  box-shadow: 0 0 10px rgba(0, 255, 156, 0.3);
+  background: rgb(var(--green-rgb) / 0.18);
+  box-shadow: 0 0 10px rgb(var(--green-rgb) / 0.3);
 }
 .iconBtn:disabled {
   cursor: default;
@@ -173,7 +187,7 @@
 .on {
   color: var(--green);
   border-color: var(--line-strong);
-  box-shadow: 0 0 8px rgba(0, 255, 156, 0.35);
+  box-shadow: 0 0 8px rgb(var(--green-rgb) / 0.35);
 }
 
 .settings {
@@ -203,9 +217,45 @@
   padding: 4px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: rgba(0, 255, 156, 0.06);
+  background: rgb(var(--green-rgb) / 0.06);
   color: var(--ink);
   cursor: pointer;
+}
+
+.themes {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.themeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgb(var(--green-rgb) / 0.06);
+  color: var(--ink);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.themeBtn:hover {
+  border-color: var(--line-strong);
+}
+.themeBtn.themeOn {
+  border-color: var(--green);
+  background: rgb(var(--green-rgb) / 0.2);
+  box-shadow: 0 0 10px rgb(var(--green-rgb) / 0.4);
+}
+.swatch {
+  width: 26px;
+  height: 16px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 2px;
+}
+.settings .check {
+  color: var(--ink);
 }
 
 .alerts {
@@ -220,7 +270,7 @@
   padding: 6px 10px;
   border: 1px solid var(--cat);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--cat) 22%, rgba(2, 12, 8, 0.92));
+  background: color-mix(in srgb, var(--cat) 22%, rgb(var(--bg-rgb) / 0.92));
   color: var(--cat);
   box-shadow: 0 0 14px color-mix(in srgb, var(--cat) 45%, transparent);
 }
@@ -286,28 +336,28 @@
 }
 .cell:hover {
   border-color: var(--line-strong);
-  box-shadow: inset 0 0 12px rgba(0, 255, 156, 0.15);
+  box-shadow: inset 0 0 12px rgb(var(--green-rgb) / 0.15);
 }
 .out {
   opacity: 0.4;
 }
 .today {
   border-color: var(--green);
-  background: rgba(0, 255, 156, calc(var(--op) * 0.22 + 0.06));
+  background: rgb(var(--green-rgb) / calc(var(--op) * 0.22 + 0.06));
   animation: pulse 2.6s ease-in-out infinite;
 }
 @keyframes pulse {
   0%,
   100% {
-    box-shadow: 0 0 4px rgba(0, 255, 156, 0.4), inset 0 0 8px rgba(0, 255, 156, 0.2);
+    box-shadow: 0 0 4px rgb(var(--green-rgb) / 0.4), inset 0 0 8px rgb(var(--green-rgb) / 0.2);
   }
   50% {
-    box-shadow: 0 0 14px rgba(0, 255, 156, 0.85), inset 0 0 14px rgba(0, 255, 156, 0.35);
+    box-shadow: 0 0 14px rgb(var(--green-rgb) / 0.85), inset 0 0 14px rgb(var(--green-rgb) / 0.35);
   }
 }
 .sel {
   border-color: var(--cyan);
-  box-shadow: 0 0 0 1px var(--cyan), 0 0 14px rgba(34, 211, 238, 0.5);
+  box-shadow: 0 0 0 1px var(--cyan), 0 0 14px rgb(var(--cyan-rgb) / 0.5);
 }
 .dayTop {
   display: flex;
@@ -320,7 +370,7 @@
 }
 .red {
   color: var(--red);
-  text-shadow: 0 0 8px rgba(255, 77, 109, 0.6);
+  text-shadow: 0 0 8px rgb(var(--red-rgb) / 0.6);
 }
 .lunar {
   color: var(--ink-dim);
@@ -450,7 +500,7 @@
   padding: 2px 4px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: rgba(0, 255, 156, 0.06);
+  background: rgb(var(--green-rgb) / 0.06);
   color: var(--ink);
   color-scheme: dark;
 }
@@ -511,14 +561,14 @@
   padding: 5px 10px;
   border: 1px solid var(--green);
   border-radius: 4px;
-  background: rgba(0, 255, 156, 0.16);
+  background: rgb(var(--green-rgb) / 0.16);
   color: var(--green);
   font-weight: 700;
   cursor: pointer;
 }
 .addBtn:hover:not(:disabled) {
-  background: rgba(0, 255, 156, 0.32);
-  box-shadow: 0 0 12px rgba(0, 255, 156, 0.5);
+  background: rgb(var(--green-rgb) / 0.32);
+  box-shadow: 0 0 12px rgb(var(--green-rgb) / 0.5);
 }
 .addBtn:disabled {
   opacity: 0.4;
