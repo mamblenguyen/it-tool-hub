@@ -3,6 +3,7 @@
  * nên trang widget công khai không chứa dữ liệu riêng của ai.
  */
 import { keyOf } from "./grid";
+import { DEFAULT_THEME, isThemeId, type ThemeId } from "./themes";
 
 /** Thứ tự cũng là thứ tự ưu tiên khi xếp trong ngày: quan trọng lên đầu, hằng ngày xuống cuối */
 export const CATEGORIES = ["important", "work", "normal", "personal", "daily"] as const;
@@ -37,6 +38,10 @@ export type CalendarData = {
   fired: Record<string, true>;
   /** độ đậm của nền các ô lịch (widget trong suốt cần chỉnh được) */
   opacity: number;
+  /** theme màu + ảnh nền đi kèm */
+  theme: ThemeId;
+  /** hiện ảnh nền của theme (tắt: nền đặc ở hub, trong suốt ở widget để lộ hình nền của máy) */
+  wallpaper: boolean;
 };
 
 export const STORAGE_KEY = "calendar:v1";
@@ -47,7 +52,7 @@ export const REMIND_WINDOW_HOURS = 24;
 const MAX_DONE_DAYS = 120;
 const FIRED_KEEP_DAYS = 14;
 
-export const defaults = (): CalendarData => ({ version: 1, notes: [], fired: {}, opacity: 0.72 });
+export const defaults = (): CalendarData => ({ version: 1, notes: [], fired: {}, opacity: 0.72, theme: DEFAULT_THEME, wallpaper: true });
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -89,7 +94,7 @@ export function parseCalendar(raw: string | null, now: Date = new Date()): Calen
       }
     }
     const opacity = typeof value.opacity === "number" && value.opacity >= 0.1 && value.opacity <= 1 ? value.opacity : defaults().opacity;
-    return { version: 1, notes, fired, opacity };
+    return { version: 1, notes, fired, opacity, theme: isThemeId(value.theme) ? value.theme : DEFAULT_THEME, wallpaper: value.wallpaper !== false };
   } catch {
     return defaults();
   }

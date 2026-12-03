@@ -76,6 +76,13 @@ describe("parseCalendar", () => {
     expect(data.notes.map((n) => n.category)).toEqual(["normal", "normal", "important"]);
     expect(data.notes[0].doneOn).toEqual([]);
   });
+  it("keeps the saved theme, and falls back to the default for old or unknown values", () => {
+    const base = { version: 1, notes: [], fired: {}, opacity: 0.5 };
+    expect(parseCalendar(JSON.stringify(base)).theme).toBe("matrix");
+    expect(parseCalendar(JSON.stringify(base)).wallpaper).toBe(true);
+    expect(parseCalendar(JSON.stringify({ ...base, theme: "aurora", wallpaper: false }))).toMatchObject({ theme: "aurora", wallpaper: false });
+    expect(parseCalendar(JSON.stringify({ ...base, theme: "nope" })).theme).toBe("matrix");
+  });
   it("prunes stale per-day reminder markers", () => {
     const raw = JSON.stringify({ version: 1, notes: [note({ id: "d", category: "daily" })], fired: { "d@2026-12-03": true, "d@2026-10-01": true, "ghost@2026-12-03": true }, opacity: 0.5 });
     expect(Object.keys(parseCalendar(raw, new Date(2026, 11, 3)).fired)).toEqual(["d@2026-12-03"]);
@@ -120,5 +127,18 @@ describe("marksFor", () => {
     expect(at(2024, 4, 18)).toContain("Giỗ Tổ Hùng Vương");
     expect(at(2026, 2, 17)).toContain("Mùng 1 Tết");
     expect(at(2026, 2, 16)).toContain("Giao thừa");
+  });
+});
+
+describe("themes", () => {
+  it("every theme has a wallpaper file and valid colours", async () => {
+    const { THEMES, THEME_IDS } = await import("./themes");
+    const { existsSync } = await import("node:fs");
+    for (const id of THEME_IDS) {
+      const t = THEMES[id];
+      expect(t.id).toBe(id);
+      expect(existsSync(`public${t.wallpaper}`)).toBe(true);
+      for (const c of [t.primary, t.secondary, t.danger, t.warn, t.accent, t.ink, t.bg]) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
+    }
   });
 });

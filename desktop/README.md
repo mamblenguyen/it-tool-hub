@@ -43,12 +43,18 @@ Cài xong, bật **Khởi động cùng Windows** trong menu khay (chỉ bật �
 - Nút 🔔 trong lịch: bật thông báo. App desktop tự được cấp quyền thông báo; đến giờ nhắc Windows hiện thông báo như app thường.
 - Đóng cửa sổ = ẩn xuống khay (vẫn chạy để nhắc việc). Muốn tắt hẳn: menu khay → **Thoát**.
 
+## Theme
+
+Nút ⚙ → chọn theme: **Matrix**, **Cyberpunk**, **Synthwave**, **Amber CRT**, **Aurora**, **Crimson**. Đổi theme là đổi luôn bảng màu *và* ảnh nền đi kèm, nhớ lại cho lần mở sau.
+Tuỳ chọn `--wallpaper`: bỏ tick thì widget trở lại nền trong suốt (lộ hình nền của máy); ở trang `/calendar` thì thành nền đặc.
+Ảnh nền nằm ở `public/wallpapers/`; sinh lại bằng `node scripts/calendar/make-wallpaper.mjs [theme]`. Thêm theme: thêm vào `src/modules/calendar/themes.ts` và `scripts/calendar/make-wallpaper.mjs`.
+
 ## Hình nền hacker đi kèm
 
 Widget trong suốt nên đẹp nhất khi đặt lên hình nền tối. Có sẵn ảnh nền cùng phong cách (mưa ký tự, mặt trăng neon, thành phố, sàn lưới 3D):
 
 - Ảnh 4K (3840×2160): `https://<tên-miền>/wallpapers/hacker-calendar-4k.png` hoặc file `public/wallpapers/hacker-calendar-4k.png`. Chuột phải ảnh → **Set as desktop background**.
-- Bản vector `public/wallpapers/hacker-calendar.svg` (cũng là nền của trang `/calendar`).
+- Bản vector `public/wallpapers/hacker-calendar.svg` (theme Matrix; mỗi theme khác có `calendar-<theme>.svg` cùng thư mục).
 - Sinh lại ảnh: `node scripts/calendar/make-wallpaper.mjs` (ảnh cố định theo seed; sửa script để đổi cảnh).
 
 ## Phân loại ghi chú

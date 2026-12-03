@@ -25,6 +25,7 @@ import {
   type Category,
   type Note,
 } from "./notes";
+import { THEME_IDS, THEMES, themeVars } from "./themes";
 import styles from "./calendar.module.css";
 
 type Variant = "hub" | "widget";
@@ -68,6 +69,12 @@ export function CalendarView({ variant }: { variant: Variant }) {
     dataRef.current = data;
     saveCalendar(data);
   }, [data]);
+
+  // mở cài đặt thì tải sẵn ảnh nền các theme để đổi theme là đổi hình ngay, không chờ tải
+  useEffect(() => {
+    if (!showSettings) return;
+    for (const id of THEME_IDS) new Image().src = THEMES[id].wallpaper;
+  }, [showSettings]);
 
   // mỗi 15 giây: cập nhật "hôm nay" và nhắc những ghi chú đã đến giờ (thông báo hệ thống nếu được phép + banner trong trang)
   useEffect(() => {
@@ -168,10 +175,11 @@ export function CalendarView({ variant }: { variant: Variant }) {
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const rootStyle = { "--op": String(data.opacity) } as React.CSSProperties;
+  const theme = THEMES[data.theme];
+  const rootStyle = { "--op": String(data.opacity), ...themeVars(theme, data.wallpaper) } as React.CSSProperties;
 
   return (
-    <div className={`${styles.root} ${variant === "widget" ? styles.widget : styles.hub}`} style={rootStyle}>
+    <div className={`${styles.root} ${variant === "widget" ? styles.widget : styles.hub} ${data.wallpaper ? styles.wall : ""}`} style={rootStyle}>
       <header className={styles.header}>
         <div className={styles.title}>
           <div className={styles.prompt}>
@@ -213,6 +221,21 @@ export function CalendarView({ variant }: { variant: Variant }) {
 
       {showSettings && (
         <div className={styles.settings}>
+          <div className={styles.themes} role="radiogroup" aria-label="Theme">
+            {THEME_IDS.map((id) => {
+              const t = THEMES[id];
+              return (
+                <button key={id} type="button" role="radio" aria-checked={data.theme === id} title={t.hint} className={`${styles.themeBtn} ${data.theme === id ? styles.themeOn : ""}`} onClick={() => setData({ ...data, theme: id })}>
+                  <span className={styles.swatch} style={{ background: `linear-gradient(135deg, ${t.bg} 0%, ${t.primary} 55%, ${t.secondary} 100%)` }} />
+                  {t.name}
+                </button>
+              );
+            })}
+          </div>
+          <label className={styles.check}>
+            <input type="checkbox" checked={data.wallpaper} onChange={(e) => setData({ ...data, wallpaper: e.target.checked })} />
+            --wallpaper{variant === "widget" ? " (tắt = nền trong suốt)" : ""}
+          </label>
           <label>
             --opacity
             <input type="range" min={10} max={100} value={Math.round(data.opacity * 100)} onChange={(e) => setData({ ...data, opacity: Number(e.target.value) / 100 })} />
