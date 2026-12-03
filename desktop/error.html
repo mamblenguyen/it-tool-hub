@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lịch Desktop</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; font: 14px "Segoe UI", sans-serif; color: #f4f1ff; }
+  body { display: grid; place-items: center; -webkit-app-region: drag; }
+  main { max-width: 340px; padding: 20px 24px; border-radius: 14px; background: rgba(18, 20, 46, 0.85); text-align: center; }
+  h1 { margin: 0 0 8px; font-size: 16px; color: #fde68a; }
+  p { margin: 6px 0; color: rgba(244, 241, 255, 0.75); line-height: 1.5; }
+  code { word-break: break-all; color: #fde68a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chưa mở được lịch</h1>
+  <p>Không tải được trang lịch. Kiểm tra kết nối mạng và địa chỉ trong file cấu hình (menu khay hệ thống → Mở file cấu hình).</p>
+  <p>Địa chỉ hiện tại: <code id="url"></code></p>
+  <p>Tự thử lại sau 30 giây…</p>
+</main>
+<script>document.getElementById("url").textContent = new URLSearchParams(location.search).get("url") || "";</script>
+</body>
+</html>
