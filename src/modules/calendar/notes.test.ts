@@ -82,6 +82,8 @@ describe("parseCalendar", () => {
     expect(parseCalendar(JSON.stringify(base)).wallpaper).toBe(true);
     expect(parseCalendar(JSON.stringify({ ...base, theme: "aurora", wallpaper: false }))).toMatchObject({ theme: "aurora", wallpaper: false });
     expect(parseCalendar(JSON.stringify({ ...base, theme: "nope" })).theme).toBe("matrix");
+    expect(parseCalendar(JSON.stringify(base)).desktopWallpaper).toBe(false);
+    expect(parseCalendar(JSON.stringify({ ...base, desktopWallpaper: true })).desktopWallpaper).toBe(true);
   });
   it("prunes stale per-day reminder markers", () => {
     const raw = JSON.stringify({ version: 1, notes: [note({ id: "d", category: "daily" })], fired: { "d@2026-12-03": true, "d@2026-10-01": true, "ghost@2026-12-03": true }, opacity: 0.5 });
@@ -132,7 +134,8 @@ describe("marksFor", () => {
 
 describe("themes", () => {
   it("every theme has a wallpaper file and valid colours", async () => {
-    const { THEMES, THEME_IDS } = await import("./themes");
+    const { THEMES, THEME_IDS, TOPIC_IDS, themesOf } = await import("./themes");
+    for (const topic of TOPIC_IDS) expect(themesOf(topic).length).toBeGreaterThanOrEqual(4);
     const { existsSync } = await import("node:fs");
     for (const id of THEME_IDS) {
       const t = THEMES[id];

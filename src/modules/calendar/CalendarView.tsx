@@ -25,10 +25,18 @@ import {
   type Category,
   type Note,
 } from "./notes";
-import { THEME_IDS, THEMES, themeVars } from "./themes";
+import { THEMES, TOPIC_IDS, TOPICS, themesOf, themeVars, type ThemeId, type TopicId } from "./themes";
 import styles from "./calendar.module.css";
 
 type Variant = "hub" | "widget";
+
+/** Cầu nối do app Electron (desktop/preload.cjs) đưa vào trang: đổi hình nền màn hình Windows */
+type DesktopBridge = { setWallpaper: (path: string) => Promise<{ ok: boolean; error?: string }>; restoreWallpaper: () => Promise<{ ok: boolean; error?: string }> };
+declare global {
+  interface Window {
+    calendarDesktop?: DesktopBridge;
+  }
+}
 type Alert = { id: string; title: string; text: string; category: Category };
 
 const MAX_NOTES_PER_CELL = 2;
@@ -73,7 +81,7 @@ export function CalendarView({ variant }: { variant: Variant }) {
   // mở cài đặt thì tải sẵn ảnh nền các theme để đổi theme là đổi hình ngay, không chờ tải
   useEffect(() => {
     if (!showSettings) return;
-    for (const id of THEME_IDS) new Image().src = THEMES[id].wallpaper;
+    for (const t of themesOf(THEMES[dataRef.current.theme].topic)) new Image().src = t.wallpaper;
   }, [showSettings]);
 
   // mỗi 15 giây: cập nhật "hôm nay" và nhắc những ghi chú đã đến giờ (thông báo hệ thống nếu được phép + banner trong trang)
@@ -176,19 +184,50 @@ export function CalendarView({ variant }: { variant: Variant }) {
   };
 
   const theme = THEMES[data.theme];
+  const topic = TOPICS[theme.topic];
+  const terminal = topic.ui === "terminal";
+  const desktop = typeof window === "undefined" ? undefined : window.calendarDesktop;
+  const L = terminal
+    ? { today: "[hôm nay]", opacity: "--opacity", wallpaper: "--wallpaper", desktop: "--desktop-wallpaper", exportFile: "export.json", importFile: "import.json", add: "thêm", placeholder: "> nhập ghi chú cho ngày này…", empty: "// chưa có ghi chú cho ngày này", remind: "nhắc" }
+    : { today: "Hôm nay", opacity: "Độ đậm nền", wallpaper: "Hình nền", desktop: "Đổi cả hình nền màn hình", exportFile: "Xuất file", importFile: "Nhập file", add: "Thêm", placeholder: "Thêm ghi chú cho ngày này…", empty: "Chưa có ghi chú cho ngày này", remind: "Nhắc" };
+
+  /** Chọn theme: đổi màu + ảnh nền ngay; app desktop thì đổi luôn hình nền màn hình nếu đã bật */
+  const chooseTheme = (id: ThemeId, desktopOn = data.desktopWallpaper) => {
+    setData({ ...data, theme: id, desktopWallpaper: desktopOn });
+    if (!desktopOn || !desktop) return;
+    setMessage("Đang đổi hình nền màn hình…");
+    desktop
+      .setWallpaper(THEMES[id].wallpaper)
+      .then((r) => setMessage(r.ok ? "Đã đổi hình nền màn hình." : `Không đổi được hình nền màn hình: ${r.error ?? "lỗi không rõ"}`))
+      .catch(() => setMessage("Không đổi được hình nền màn hình."));
+  };
+  const chooseTopic = (id: TopicId) => {
+    if (id !== theme.topic) chooseTheme(themesOf(id)[0].id);
+  };
+  const toggleDesktopWallpaper = (on: boolean) => {
+    if (on) return chooseTheme(data.theme, true);
+    setData({ ...data, desktopWallpaper: false });
+    void desktop?.restoreWallpaper().then((r) => setMessage(r.ok ? "Đã khôi phục hình nền cũ." : `Không khôi phục được: ${r.error ?? "lỗi không rõ"}`));
+  };
   const rootStyle = { "--op": String(data.opacity), ...themeVars(theme, data.wallpaper) } as React.CSSProperties;
 
   return (
-    <div className={`${styles.root} ${variant === "widget" ? styles.widget : styles.hub} ${data.wallpaper ? styles.wall : ""}`} style={rootStyle}>
+    <div className={`${styles.root} ${variant === "widget" ? styles.widget : styles.hub} ${data.wallpaper ? styles.wall : ""} ${terminal ? "" : styles.clean}`} style={rootStyle}>
       <header className={styles.header}>
         <div className={styles.title}>
-          <div className={styles.prompt}>
-            <span className={styles.user}>root@calendar</span>
-            <span className={styles.sep}>:</span>
-            <span className={styles.path}>~</span>
-            <span className={styles.sep}>$</span> cal <b>{pad(view.m)}/{view.y}</b>
-            <span className={styles.cursor} aria-hidden="true" />
-          </div>
+          {terminal ? (
+            <div className={styles.prompt}>
+              <span className={styles.user}>root@calendar</span>
+              <span className={styles.sep}>:</span>
+              <span className={styles.path}>~</span>
+              <span className={styles.sep}>$</span> cal <b>{pad(view.m)}/{view.y}</b>
+              <span className={styles.cursor} aria-hidden="true" />
+            </div>
+          ) : (
+            <div className={styles.prompt}>
+              Tháng <b>{pad(view.m)}/{view.y}</b>
+            </div>
+          )}
           <span className={styles.sub}>
             năm {canChiYear(centerLunar.year)} · hôm nay {weekdayName(now.getFullYear(), now.getMonth() + 1, now.getDate())} {pad(now.getDate())}/{pad(now.getMonth() + 1)} · âm {todayLunar.day}/{todayLunar.month} · {pad(now.getHours())}:{pad(now.getMinutes())}
           </span>
@@ -198,7 +237,7 @@ export function CalendarView({ variant }: { variant: Variant }) {
             <ChevronLeft size={16} />
           </button>
           <button type="button" className={styles.todayBtn} onClick={goToday}>
-            [hôm nay]
+            {L.today}
           </button>
           <button type="button" className={styles.iconBtn} onClick={() => go(1)} aria-label="Tháng sau">
             <ChevronRight size={16} />
@@ -221,30 +260,41 @@ export function CalendarView({ variant }: { variant: Variant }) {
 
       {showSettings && (
         <div className={styles.settings}>
+          <div className={styles.themes} role="radiogroup" aria-label="Chủ đề">
+            {TOPIC_IDS.map((id) => (
+              <button key={id} type="button" role="radio" aria-checked={theme.topic === id} title={TOPICS[id].hint} className={`${styles.themeBtn} ${styles.topicBtn} ${theme.topic === id ? styles.themeOn : ""}`} onClick={() => chooseTopic(id)}>
+                {TOPICS[id].name}
+              </button>
+            ))}
+          </div>
           <div className={styles.themes} role="radiogroup" aria-label="Theme">
-            {THEME_IDS.map((id) => {
-              const t = THEMES[id];
-              return (
-                <button key={id} type="button" role="radio" aria-checked={data.theme === id} title={t.hint} className={`${styles.themeBtn} ${data.theme === id ? styles.themeOn : ""}`} onClick={() => setData({ ...data, theme: id })}>
-                  <span className={styles.swatch} style={{ background: `linear-gradient(135deg, ${t.bg} 0%, ${t.primary} 55%, ${t.secondary} 100%)` }} />
-                  {t.name}
-                </button>
-              );
-            })}
+            {themesOf(theme.topic).map((t) => (
+              <button key={t.id} type="button" role="radio" aria-checked={data.theme === t.id} title={t.hint} className={`${styles.themeBtn} ${data.theme === t.id ? styles.themeOn : ""}`} onClick={() => chooseTheme(t.id)}>
+                <span className={styles.swatch} style={{ background: `linear-gradient(135deg, ${t.bg} 0%, ${t.primary} 55%, ${t.secondary} 100%)` }} />
+                {t.name}
+              </button>
+            ))}
           </div>
           <label className={styles.check}>
             <input type="checkbox" checked={data.wallpaper} onChange={(e) => setData({ ...data, wallpaper: e.target.checked })} />
-            --wallpaper{variant === "widget" ? " (tắt = nền trong suốt)" : ""}
+            {L.wallpaper}
+            {variant === "widget" ? " (tắt = nền trong suốt)" : ""}
           </label>
+          {desktop && (
+            <label className={styles.check} title="Đổi theme là đổi luôn hình nền màn hình Windows. Bỏ chọn để khôi phục hình nền cũ.">
+              <input type="checkbox" checked={data.desktopWallpaper} onChange={(e) => toggleDesktopWallpaper(e.target.checked)} />
+              {L.desktop}
+            </label>
+          )}
           <label>
-            --opacity
+            {L.opacity}
             <input type="range" min={10} max={100} value={Math.round(data.opacity * 100)} onChange={(e) => setData({ ...data, opacity: Number(e.target.value) / 100 })} />
           </label>
           <button type="button" onClick={exportData}>
-            <Download size={13} /> export.json
+            <Download size={13} /> {L.exportFile}
           </button>
           <button type="button" onClick={() => fileRef.current?.click()}>
-            <Upload size={13} /> import.json
+            <Upload size={13} /> {L.importFile}
           </button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => void importData(e.target.files?.[0])} />
           {message && <span role="status">{message}</span>}
@@ -313,7 +363,13 @@ export function CalendarView({ variant }: { variant: Variant }) {
       <section className={styles.panel} aria-label="Ghi chú trong ngày">
         <div className={styles.panelHead}>
           <strong>
-            <span className={styles.sep}>$</span> cat {selected}.md
+            {terminal ? (
+              <>
+                <span className={styles.sep}>$</span> cat {selected}.md
+              </>
+            ) : (
+              `Ngày ${selected.split("-").reverse().join("/")}`
+            )}
           </strong>
           <span>
             {weekdayName(sy, sm, sd)} · âm {selLunar.day}/{selLunar.month}
@@ -322,7 +378,7 @@ export function CalendarView({ variant }: { variant: Variant }) {
           </span>
         </div>
         <ul className={styles.noteList}>
-          {dayNotes.length === 0 && <li className={styles.empty}>{"// chưa có ghi chú cho ngày này"}</li>}
+          {dayNotes.length === 0 && <li className={styles.empty}>{L.empty}</li>}
           {dayNotes.map((n) => {
             const done = isDone(n, selected);
             return (
@@ -351,14 +407,14 @@ export function CalendarView({ variant }: { variant: Variant }) {
               </button>
             ))}
           </div>
-          <input value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder="> nhập ghi chú cho ngày này…" maxLength={MAX_NOTE_LENGTH} aria-label="Nội dung ghi chú" />
+          <input value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder={L.placeholder} maxLength={MAX_NOTE_LENGTH} aria-label="Nội dung ghi chú" />
           <input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Giờ nhắc (tuỳ chọn)" className={styles.timeInput} />
           <label className={styles.check} title="Nhắc bằng thông báo khi đến giờ (không đặt giờ thì nhắc lúc 08:00)">
             <input type="checkbox" checked={draft.notify} onChange={(e) => setDraft({ ...draft, notify: e.target.checked })} />
-            nhắc
+            {L.remind}
           </label>
           <button type="submit" className={styles.addBtn} disabled={!draft.text.trim()}>
-            <Plus size={15} /> thêm
+            <Plus size={15} /> {L.add}
           </button>
         </form>
       </section>
