@@ -5,20 +5,36 @@ import { Bell, BellOff, ChevronLeft, ChevronRight, Download, Plus, Settings, Tra
 import { keyOf, monthGrid, WEEKDAYS, weekdayName } from "./grid";
 import { marksFor, type Mark } from "./holidays";
 import { canChiYear, solarToLunar, type LunarDate } from "./lunar";
-import { dueReminders, loadCalendar, MAX_NOTE_LENGTH, mergeNotes, newId, notesOn, parseCalendar, saveCalendar, STORAGE_KEY, type CalendarData } from "./notes";
+import {
+  CATEGORIES,
+  CATEGORY_META,
+  doneChange,
+  dueReminders,
+  isDaily,
+  isDone,
+  loadCalendar,
+  MAX_NOTE_LENGTH,
+  mergeNotes,
+  newId,
+  notesOn,
+  parseCalendar,
+  saveCalendar,
+  STORAGE_KEY,
+  withoutFired,
+  type CalendarData,
+  type Category,
+  type Note,
+} from "./notes";
 import styles from "./calendar.module.css";
 
 type Variant = "hub" | "widget";
-type Alert = { id: string; title: string; text: string };
+type Alert = { id: string; title: string; text: string; category: Category };
 
-const MAX_NOTES_PER_CELL = 3;
+const MAX_NOTES_PER_CELL = 2;
 const MARK_CLASS: Record<Mark["kind"], string> = { holiday: styles.kindHoliday, lunar: styles.kindLunar, memo: styles.kindMemo };
+const CAT_CLASS: Record<Category, string> = { important: styles.catImportant, work: styles.catWork, normal: styles.catNormal, personal: styles.catPersonal, daily: styles.catDaily };
 
-function withoutFired(fired: CalendarData["fired"], id: string): CalendarData["fired"] {
-  const next = { ...fired };
-  delete next[id];
-  return next;
-}
+const pad = (n: number) => String(n).padStart(2, "0");
 
 function showSystemNotification(title: string, body: string, tag: string) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -43,7 +59,7 @@ export function CalendarView({ variant }: { variant: Variant }) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
   const [showSettings, setShowSettings] = useState(false);
-  const [draft, setDraft] = useState({ text: "", time: "", notify: true });
+  const [draft, setDraft] = useState<{ text: string; time: string; notify: boolean; category: Category }>({ text: "", time: "", notify: true, category: "normal" });
   const [message, setMessage] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const dataRef = useRef(data);
@@ -61,10 +77,11 @@ export function CalendarView({ variant }: { variant: Variant }) {
       const current = dataRef.current;
       const due = dueReminders(current.notes, current.fired, t);
       if (!due.length) return;
-      const fired = { ...current.fired, ...Object.fromEntries(due.map((n) => [n.id, true as const])) };
+      const fired = { ...current.fired, ...Object.fromEntries(due.map((r) => [r.key, true as const])) };
       dataRef.current = { ...current, fired };
-      for (const n of due) showSystemNotification(`Nhắc lịch${n.time ? ` · ${n.time}` : ""}`, n.text, n.id);
-      setAlerts((prev) => [...prev, ...due.map((n) => ({ id: n.id, title: `Nhắc lịch${n.time ? ` · ${n.time}` : ""}`, text: n.text }))]);
+      const titleOf = (n: Note) => `${CATEGORY_META[n.category].label}${n.time ? ` · ${n.time}` : ""}`;
+      for (const r of due) showSystemNotification(`Nhắc lịch · ${titleOf(r.note)}`, r.note.text, r.key);
+      setAlerts((prev) => [...prev, ...due.map((r) => ({ id: r.key, title: titleOf(r.note), text: r.note.text, category: r.note.category }))]);
       setData((d) => ({ ...d, fired: { ...d.fired, ...fired } }));
     };
     const first = setTimeout(check, 1000);
@@ -91,11 +108,13 @@ export function CalendarView({ variant }: { variant: Variant }) {
   }, [view]);
 
   const todayKey = keyOf(now);
+  const todayLunar = solarToLunar(now.getDate(), now.getMonth() + 1, now.getFullYear());
   const centerLunar = solarToLunar(15, view.m, view.y);
   const [sy, sm, sd] = selected.split("-").map(Number);
   const selLunar = solarToLunar(sd, sm, sy);
   const selCell = cells.find((c) => c.key === selected);
   const dayNotes = notesOn(data.notes, selected);
+  const pending = dayNotes.filter((n) => !isDone(n, selected)).length;
 
   const go = (delta: number) => setView((v) => ({ y: v.y + Math.floor((v.m - 1 + delta) / 12), m: (((v.m - 1 + delta) % 12) + 12) % 12 + 1 }));
   const goToday = () => {
@@ -107,18 +126,18 @@ export function CalendarView({ variant }: { variant: Variant }) {
     e.preventDefault();
     const text = draft.text.trim();
     if (!text) return;
-    setData({ ...data, notes: [...data.notes, { id: newId(), date: selected, text: text.slice(0, MAX_NOTE_LENGTH), time: draft.time || null, notify: draft.notify, done: false }] });
-    setDraft({ text: "", time: "", notify: draft.notify });
+    const note: Note = { id: newId(), date: selected, text: text.slice(0, MAX_NOTE_LENGTH), time: draft.time || null, notify: draft.notify, done: false, category: draft.category, doneOn: [] };
+    setData({ ...data, notes: [...data.notes, note] });
+    setDraft({ ...draft, text: "", time: "" });
     if (draft.notify && permission === "default") void askPermission();
   };
 
-  const patchNote = (id: string, patch: Partial<CalendarData["notes"][number]>) => {
-    // sửa giờ, đánh dấu xong hoặc bật/tắt nhắc → cho phép nhắc lại theo trạng thái mới
-    setData({ ...data, notes: data.notes.map((n) => (n.id === id ? { ...n, ...patch } : n)), fired: withoutFired(data.fired, id) });
+  /** resetsReminder: sửa giờ / bật lại nhắc / đổi loại → cho phép nhắc lại theo trạng thái mới */
+  const patchNote = (id: string, patch: Partial<Note>, resetsReminder = true) => {
+    setData({ ...data, notes: data.notes.map((n) => (n.id === id ? { ...n, ...patch } : n)), fired: resetsReminder ? withoutFired(data.fired, id) : data.fired });
   };
-  const removeNote = (id: string) => {
-    setData({ ...data, notes: data.notes.filter((n) => n.id !== id), fired: withoutFired(data.fired, id) });
-  };
+  const removeNote = (id: string) => setData({ ...data, notes: data.notes.filter((n) => n.id !== id), fired: withoutFired(data.fired, id) });
+  const nextCategory = (c: Category) => CATEGORIES[(CATEGORIES.indexOf(c) + 1) % CATEGORIES.length];
 
   async function askPermission() {
     if (typeof Notification === "undefined") return;
@@ -155,11 +174,15 @@ export function CalendarView({ variant }: { variant: Variant }) {
     <div className={`${styles.root} ${variant === "widget" ? styles.widget : styles.hub}`} style={rootStyle}>
       <header className={styles.header}>
         <div className={styles.title}>
-          <strong>
-            Tháng {view.m} / {view.y}
-          </strong>
-          <span>
-            Năm {canChiYear(centerLunar.year)} · hôm nay {weekdayName(now.getFullYear(), now.getMonth() + 1, now.getDate())} {now.getDate()}/{now.getMonth() + 1} (âm {solarToLunar(now.getDate(), now.getMonth() + 1, now.getFullYear()).day}/{solarToLunar(now.getDate(), now.getMonth() + 1, now.getFullYear()).month})
+          <div className={styles.prompt}>
+            <span className={styles.user}>root@calendar</span>
+            <span className={styles.sep}>:</span>
+            <span className={styles.path}>~</span>
+            <span className={styles.sep}>$</span> cal <b>{pad(view.m)}/{view.y}</b>
+            <span className={styles.cursor} aria-hidden="true" />
+          </div>
+          <span className={styles.sub}>
+            năm {canChiYear(centerLunar.year)} · hôm nay {weekdayName(now.getFullYear(), now.getMonth() + 1, now.getDate())} {pad(now.getDate())}/{pad(now.getMonth() + 1)} · âm {todayLunar.day}/{todayLunar.month} · {pad(now.getHours())}:{pad(now.getMinutes())}
           </span>
         </div>
         <div className={styles.actions}>
@@ -167,7 +190,7 @@ export function CalendarView({ variant }: { variant: Variant }) {
             <ChevronLeft size={16} />
           </button>
           <button type="button" className={styles.todayBtn} onClick={goToday}>
-            Hôm nay
+            [hôm nay]
           </button>
           <button type="button" className={styles.iconBtn} onClick={() => go(1)} aria-label="Tháng sau">
             <ChevronRight size={16} />
@@ -191,14 +214,14 @@ export function CalendarView({ variant }: { variant: Variant }) {
       {showSettings && (
         <div className={styles.settings}>
           <label>
-            Độ đậm nền ô lịch
+            --opacity
             <input type="range" min={10} max={100} value={Math.round(data.opacity * 100)} onChange={(e) => setData({ ...data, opacity: Number(e.target.value) / 100 })} />
           </label>
           <button type="button" onClick={exportData}>
-            <Download size={13} /> Xuất ghi chú
+            <Download size={13} /> export.json
           </button>
           <button type="button" onClick={() => fileRef.current?.click()}>
-            <Upload size={13} /> Nhập ghi chú
+            <Upload size={13} /> import.json
           </button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => void importData(e.target.files?.[0])} />
           {message && <span role="status">{message}</span>}
@@ -208,10 +231,10 @@ export function CalendarView({ variant }: { variant: Variant }) {
       {alerts.length > 0 && (
         <div className={styles.alerts} role="alert">
           {alerts.map((a) => (
-            <div key={a.id} className={styles.alert}>
+            <div key={a.id} className={`${styles.alert} ${CAT_CLASS[a.category]}`}>
               <Bell size={14} />
               <span>
-                <b>{a.title}:</b> {a.text}
+                <b>[{a.title}]</b> {a.text}
               </span>
               <button type="button" onClick={() => setAlerts((list) => list.filter((x) => x.id !== a.id))} aria-label="Đóng nhắc">
                 <X size={14} />
@@ -231,12 +254,14 @@ export function CalendarView({ variant }: { variant: Variant }) {
       <div className={styles.grid}>
         {cells.map((c) => {
           const list = notesOn(data.notes, c.key);
+          const oneOff = list.filter((n) => !isDaily(n));
+          const dailyCount = list.length - oneOff.length;
           const holiday = c.marks.some((m) => m.kind === "holiday");
           const cls = [styles.cell, !c.inMonth && styles.out, c.key === todayKey && styles.today, c.key === selected && styles.sel].filter(Boolean).join(" ");
           return (
             <button key={c.key} type="button" className={cls} onClick={() => setSelected(c.key)} aria-label={`${c.d}/${c.m}/${c.y}`} aria-pressed={c.key === selected}>
               <span className={styles.dayTop}>
-                <span className={`${styles.solar} ${c.dow === 6 || holiday ? styles.red : ""}`}>{c.d}</span>
+                <span className={`${styles.solar} ${c.dow === 6 || holiday ? styles.red : ""}`}>{pad(c.d)}</span>
                 <span className={`${styles.lunar} ${c.lunar.day === 1 ? styles.lunarFirst : ""}`}>{c.lunar.day === 1 ? `${c.lunar.day}/${c.lunar.month}${c.lunar.leap ? "n" : ""}` : c.lunar.day}</span>
               </span>
               {c.marks.map((m) => (
@@ -244,13 +269,19 @@ export function CalendarView({ variant }: { variant: Variant }) {
                   {m.label}
                 </span>
               ))}
-              {list.slice(0, MAX_NOTES_PER_CELL).map((n) => (
-                <span key={n.id} className={`${styles.note} ${n.done ? styles.noteDone : ""}`}>
+              {oneOff.slice(0, MAX_NOTES_PER_CELL).map((n) => (
+                <span key={n.id} className={`${styles.note} ${CAT_CLASS[n.category]} ${isDone(n, c.key) ? styles.noteDone : ""}`}>
+                  <b>{CATEGORY_META[n.category].icon}</b>
                   {n.time && <i>{n.time}</i>}
                   {n.text}
                 </span>
               ))}
-              {list.length > MAX_NOTES_PER_CELL && <span className={styles.more}>+{list.length - MAX_NOTES_PER_CELL} ghi chú</span>}
+              {oneOff.length > MAX_NOTES_PER_CELL && <span className={styles.more}>+{oneOff.length - MAX_NOTES_PER_CELL} nữa</span>}
+              {dailyCount > 0 && (
+                <span className={`${styles.note} ${styles.catDaily}`} title={`${dailyCount} việc hằng ngày`}>
+                  <b>~</b>×{dailyCount}
+                </span>
+              )}
             </button>
           );
         })}
@@ -259,39 +290,52 @@ export function CalendarView({ variant }: { variant: Variant }) {
       <section className={styles.panel} aria-label="Ghi chú trong ngày">
         <div className={styles.panelHead}>
           <strong>
-            {weekdayName(sy, sm, sd)}, {sd}/{sm}/{sy}
+            <span className={styles.sep}>$</span> cat {selected}.md
           </strong>
           <span>
-            Âm lịch {selLunar.day}/{selLunar.month}
+            {weekdayName(sy, sm, sd)} · âm {selLunar.day}/{selLunar.month}
             {selLunar.leap ? " nhuận" : ""} · {canChiYear(selLunar.year)}
-            {selCell?.marks.length ? ` · ${selCell.marks.map((m) => m.label).join(", ")}` : ""}
+            {selCell?.marks.length ? ` · ${selCell.marks.map((m) => m.label).join(", ")}` : ""} · còn {pending}/{dayNotes.length} việc
           </span>
         </div>
         <ul className={styles.noteList}>
-          {dayNotes.length === 0 && <li className={styles.empty}>Chưa có ghi chú cho ngày này.</li>}
-          {dayNotes.map((n) => (
-            <li key={n.id} className={n.done ? styles.noteDone : undefined}>
-              <input type="checkbox" checked={n.done} onChange={(e) => patchNote(n.id, { done: e.target.checked })} aria-label="Đã xong" />
-              <input type="time" value={n.time ?? ""} onChange={(e) => patchNote(n.id, { time: e.target.value || null })} aria-label="Giờ nhắc" className={styles.timeInput} />
-              <span className={styles.noteText}>{n.text}</span>
-              <button type="button" className={`${styles.iconBtn} ${n.notify ? styles.on : ""}`} onClick={() => patchNote(n.id, { notify: !n.notify })} aria-label={n.notify ? "Tắt nhắc" : "Bật nhắc"} title={n.notify ? "Đang nhắc — bấm để tắt" : "Không nhắc — bấm để bật"}>
-                {n.notify ? <Bell size={14} /> : <BellOff size={14} />}
-              </button>
-              <button type="button" className={styles.iconBtn} onClick={() => removeNote(n.id)} aria-label="Xoá ghi chú">
-                <Trash2 size={14} />
-              </button>
-            </li>
-          ))}
+          {dayNotes.length === 0 && <li className={styles.empty}>{"// chưa có ghi chú cho ngày này"}</li>}
+          {dayNotes.map((n) => {
+            const done = isDone(n, selected);
+            return (
+              <li key={n.id} className={`${CAT_CLASS[n.category]} ${done ? styles.noteDone : ""}`}>
+                <input type="checkbox" checked={done} onChange={(e) => patchNote(n.id, doneChange(n, selected, e.target.checked), !isDaily(n))} aria-label="Đã xong" />
+                <button type="button" className={styles.chip} onClick={() => patchNote(n.id, { category: nextCategory(n.category) })} title={`${CATEGORY_META[n.category].label} — bấm để đổi loại`}>
+                  {CATEGORY_META[n.category].icon} {CATEGORY_META[n.category].label}
+                </button>
+                <input type="time" value={n.time ?? ""} onChange={(e) => patchNote(n.id, { time: e.target.value || null })} aria-label="Giờ nhắc" className={styles.timeInput} />
+                <span className={styles.noteText}>{n.text}</span>
+                <button type="button" className={`${styles.iconBtn} ${n.notify ? styles.on : ""}`} onClick={() => patchNote(n.id, { notify: !n.notify })} aria-label={n.notify ? "Tắt nhắc" : "Bật nhắc"} title={n.notify ? "Đang nhắc — bấm để tắt" : "Không nhắc — bấm để bật"}>
+                  {n.notify ? <Bell size={14} /> : <BellOff size={14} />}
+                </button>
+                <button type="button" className={styles.iconBtn} onClick={() => removeNote(n.id)} aria-label="Xoá ghi chú">
+                  <Trash2 size={14} />
+                </button>
+              </li>
+            );
+          })}
         </ul>
         <form className={styles.form} onSubmit={addNote}>
-          <input value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder="Thêm ghi chú cho ngày này…" maxLength={MAX_NOTE_LENGTH} aria-label="Nội dung ghi chú" />
+          <div className={styles.cats} role="radiogroup" aria-label="Loại ghi chú">
+            {CATEGORIES.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={draft.category === c} className={`${styles.catBtn} ${CAT_CLASS[c]} ${draft.category === c ? styles.catActive : ""}`} onClick={() => setDraft({ ...draft, category: c })} title={CATEGORY_META[c].hint}>
+                {CATEGORY_META[c].icon} {CATEGORY_META[c].label}
+              </button>
+            ))}
+          </div>
+          <input value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder="> nhập ghi chú cho ngày này…" maxLength={MAX_NOTE_LENGTH} aria-label="Nội dung ghi chú" />
           <input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Giờ nhắc (tuỳ chọn)" className={styles.timeInput} />
           <label className={styles.check} title="Nhắc bằng thông báo khi đến giờ (không đặt giờ thì nhắc lúc 08:00)">
             <input type="checkbox" checked={draft.notify} onChange={(e) => setDraft({ ...draft, notify: e.target.checked })} />
-            Nhắc
+            nhắc
           </label>
           <button type="submit" className={styles.addBtn} disabled={!draft.text.trim()}>
-            <Plus size={15} /> Thêm
+            <Plus size={15} /> thêm
           </button>
         </form>
       </section>

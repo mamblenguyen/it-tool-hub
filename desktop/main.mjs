@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ICON = path.join(here, "icon.png");
 const DEFAULT_URL = "http://localhost:3000/calendar-widget";
-const SIZES = { small: [420, 540], medium: [560, 700], large: [760, 900] };
+const SIZES = { small: [440, 600], medium: [560, 780], large: [760, 940] };
 const RETRY_MS = 30_000;
 
 // Windows cần AppUserModelID để thông báo hiển thị đúng tên app

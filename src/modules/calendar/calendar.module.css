@@ -1,26 +1,47 @@
-/* Lịch: giao diện kính mờ tối màu, dùng chung cho trang hub (nền hoàng hôn) và widget desktop (nền trong suốt).
-   --op = độ đậm nền các ô, người dùng chỉnh được trong phần cài đặt. */
+/* Lịch phong cách terminal / hacker: nền đen, chữ xanh neon, font monospace, viền phát sáng.
+   Dùng chung cho trang hub (có ảnh nền + scanline) và widget desktop (nền trong suốt, đặt lên hình nền của máy).
+   --op = độ đậm nền các ô, người dùng chỉnh được trong phần cài đặt.
+   --cat = màu của loại ghi chú, được đặt bởi các class cat* bên dưới. */
 .root {
-  --op: 0.55;
-  --ink: #f4f1ff;
-  --ink-dim: rgba(244, 241, 255, 0.62);
-  --gold: #fde68a;
-  --line: rgba(251, 146, 180, 0.28);
-  --panel: rgba(18, 20, 46, var(--op));
-  --panel-strong: rgba(18, 20, 46, calc(var(--op) + 0.25));
+  --op: 0.72;
+  --ink: #c8ffe3;
+  --ink-dim: rgba(170, 235, 205, 0.62);
+  --green: #00ff9c;
+  --cyan: #22d3ee;
+  --amber: #ffb020;
+  --red: #ff4d6d;
+  --violet: #c084fc;
+  --line: rgba(0, 255, 156, 0.3);
+  --line-strong: rgba(0, 255, 156, 0.6);
+  --panel: rgba(2, 12, 8, var(--op));
+  --panel-strong: rgba(2, 12, 8, calc(var(--op) + 0.28));
+  --cat: var(--cyan);
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   color: var(--ink);
-  font-size: 13px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  font-family: var(--font-mono), "JetBrains Mono", Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  text-shadow: 0 0 6px rgba(0, 255, 156, 0.25), 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 .hub {
-  min-height: 680px;
+  min-height: 700px;
   padding: 14px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #4a3d7a 0%, #6b4d7d 38%, #b9627a 72%, #e08a6a 100%);
-  --panel: rgba(20, 22, 52, calc(var(--op) * 0.8));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(rgba(1, 8, 5, 0.55), rgba(1, 8, 5, 0.75)), url("/wallpapers/hacker-calendar.svg") center / cover no-repeat, #010805;
+  box-shadow: 0 0 0 1px rgba(0, 255, 156, 0.08), 0 0 40px rgba(0, 255, 156, 0.12);
+  --panel: rgba(2, 12, 8, calc(var(--op) * 0.85));
+  overflow: hidden;
+}
+/* scanline CRT, chỉ ở trang hub (widget trong suốt không được phủ lớp tối lên hình nền) */
+.hub::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.16) 3px);
 }
 .widget {
   height: 100vh;
@@ -32,14 +53,37 @@
 .root input {
   font: inherit;
 }
+.root :focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
 
+/* ---- loại ghi chú: mỗi loại một màu ---- */
+.catImportant {
+  --cat: var(--red);
+}
+.catWork {
+  --cat: var(--amber);
+}
+.catNormal {
+  --cat: var(--cyan);
+}
+.catPersonal {
+  --cat: var(--violet);
+}
+.catDaily {
+  --cat: var(--green);
+}
+
+/* ---- thanh tiêu đề ---- */
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   background: var(--panel-strong);
 }
 .widget .header {
@@ -52,13 +96,42 @@
 .title {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
-.title strong {
-  color: var(--gold);
+.prompt {
   font-size: 15px;
+  white-space: nowrap;
 }
-.title span {
+.prompt b {
+  color: var(--green);
+  text-shadow: 0 0 10px rgba(0, 255, 156, 0.8);
+}
+.user {
+  color: var(--green);
+}
+.path {
+  color: var(--cyan);
+}
+.sep {
+  color: var(--ink-dim);
+}
+.cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 4px;
+  vertical-align: text-bottom;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.sub {
   color: var(--ink-dim);
   font-size: 11px;
   white-space: nowrap;
@@ -78,29 +151,29 @@
   height: 28px;
   min-width: 28px;
   padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(0, 255, 156, 0.06);
   color: var(--ink);
   cursor: pointer;
 }
 .todayBtn {
-  padding: 0 10px;
+  padding: 0 9px;
+  color: var(--green);
 }
 .iconBtn:hover:not(:disabled),
 .todayBtn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  border-color: var(--line-strong);
+  background: rgba(0, 255, 156, 0.18);
+  box-shadow: 0 0 10px rgba(0, 255, 156, 0.3);
 }
 .iconBtn:disabled {
   cursor: default;
 }
 .on {
-  color: var(--gold);
-  border-color: rgba(253, 230, 138, 0.45);
-}
-.root :focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
+  color: var(--green);
+  border-color: var(--line-strong);
+  box-shadow: 0 0 8px rgba(0, 255, 156, 0.35);
 }
 
 .settings {
@@ -109,7 +182,8 @@
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
-  border-radius: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
   background: var(--panel-strong);
   font-size: 12px;
 }
@@ -117,6 +191,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--cyan);
+}
+.settings input[type="range"] {
+  accent-color: var(--green);
 }
 .settings button {
   display: inline-flex;
@@ -124,8 +202,8 @@
   gap: 4px;
   padding: 4px 8px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  background: rgba(0, 255, 156, 0.06);
   color: var(--ink);
   cursor: pointer;
 }
@@ -140,13 +218,18 @@
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: rgba(250, 204, 21, 0.9);
-  color: #3b2a00;
-  text-shadow: none;
+  border: 1px solid var(--cat);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cat) 22%, rgba(2, 12, 8, 0.92));
+  color: var(--cat);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cat) 45%, transparent);
 }
 .alert span {
   flex: 1;
+  color: var(--ink);
+}
+.alert b {
+  color: var(--cat);
 }
 .alert button {
   display: grid;
@@ -157,28 +240,31 @@
   cursor: pointer;
 }
 
+/* ---- lưới tháng ---- */
 .weekdays,
 .grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: 3px;
 }
 .weekdays span {
   padding: 3px 0;
-  border-radius: 6px;
+  border-bottom: 1px solid var(--line);
   background: var(--panel-strong);
-  color: var(--gold);
+  color: var(--green);
   text-align: center;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .weekdays .sun {
-  color: #fca5a5;
+  color: var(--red);
 }
 .grid {
   flex: 1;
   grid-template-rows: repeat(6, minmax(0, 1fr));
-  min-height: 300px;
+  min-height: 320px;
 }
 .cell {
   display: flex;
@@ -189,26 +275,39 @@
   padding: 3px 5px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--panel);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
+.cell > * {
+  flex-shrink: 0; /* ô thấp thì cắt bớt dòng, không nén các dòng chồng lên nhau */
+}
 .cell:hover {
-  border-color: rgba(253, 230, 138, 0.6);
+  border-color: var(--line-strong);
+  box-shadow: inset 0 0 12px rgba(0, 255, 156, 0.15);
 }
 .out {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 .today {
-  /* nền sẫm + viền vàng thay vì tô sáng: chữ trắng vẫn đọc được trên mọi hình nền */
-  background: rgba(88, 66, 12, calc(var(--op) + 0.25));
-  border-color: rgba(253, 230, 138, 0.75);
+  border-color: var(--green);
+  background: rgba(0, 255, 156, calc(var(--op) * 0.22 + 0.06));
+  animation: pulse 2.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 4px rgba(0, 255, 156, 0.4), inset 0 0 8px rgba(0, 255, 156, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(0, 255, 156, 0.85), inset 0 0 14px rgba(0, 255, 156, 0.35);
+  }
 }
 .sel {
-  border-color: var(--gold);
-  box-shadow: inset 0 0 0 1px var(--gold);
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan), 0 0 14px rgba(34, 211, 238, 0.5);
 }
 .dayTop {
   display: flex;
@@ -220,15 +319,16 @@
   font-size: 13px;
 }
 .red {
-  color: #fca5a5;
+  color: var(--red);
+  text-shadow: 0 0 8px rgba(255, 77, 109, 0.6);
 }
 .lunar {
   color: var(--ink-dim);
   font-size: 10px;
 }
 .lunarFirst {
-  color: #fbbf24;
-  font-weight: 600;
+  color: var(--amber);
+  font-weight: 700;
 }
 .mark,
 .note,
@@ -238,48 +338,65 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 10.5px;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 .kindHoliday {
-  color: #fca5a5;
-  font-weight: 600;
+  color: var(--red);
+  font-weight: 700;
 }
 .kindLunar {
-  color: #6ee7b7;
+  color: var(--green);
 }
 .kindMemo {
-  color: #fde68a;
+  color: var(--amber);
+}
+.note {
+  padding-left: 3px;
+  border-left: 2px solid var(--cat);
+  background: color-mix(in srgb, var(--cat) 14%, transparent);
+  color: var(--cat);
+}
+.note b {
+  margin-right: 3px;
 }
 .note i {
   margin-right: 3px;
-  color: var(--gold);
+  color: var(--ink);
   font-style: normal;
   font-size: 10px;
+  opacity: 0.85;
+}
+.catImportant.note {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--cat) 70%, transparent);
 }
 .noteDone {
   text-decoration: line-through;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 .more {
   color: var(--ink-dim);
 }
 
+/* ---- khung ghi chú trong ngày (giống cửa sổ terminal) ---- */
 .panel {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   background: var(--panel-strong);
 }
 .panelHead {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 2px 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--line);
 }
 .panelHead strong {
-  color: var(--gold);
+  color: var(--green);
 }
 .panelHead span {
   color: var(--ink-dim);
@@ -289,7 +406,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  max-height: 120px;
+  max-height: 100px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -299,23 +416,41 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 2px 4px;
+  border-left: 2px solid var(--cat);
+  background: color-mix(in srgb, var(--cat) 8%, transparent);
 }
 .noteList li.empty,
 .empty {
+  border-left-color: transparent;
+  background: none;
   color: var(--ink-dim);
-  font-size: 12px;
+}
+.noteList input[type="checkbox"],
+.check input {
+  accent-color: var(--cat, var(--green));
 }
 .noteText {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.chip {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--cat);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--cat) 16%, transparent);
+  color: var(--cat);
+  font-size: 10.5px;
+  cursor: pointer;
+}
 .timeInput {
-  width: 86px;
+  width: 106px; /* đủ chỗ cho AM/PM ở máy dùng giờ 12h */
   padding: 2px 4px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  background: rgba(0, 255, 156, 0.06);
   color: var(--ink);
   color-scheme: dark;
 }
@@ -325,16 +460,42 @@
   align-items: center;
   gap: 6px;
 }
-.form > input:first-child {
+.cats {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.catBtn {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--cat) 45%, transparent);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--cat);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.catBtn:hover {
+  opacity: 1;
+}
+.catActive {
+  border-color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 24%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--cat) 50%, transparent);
+  opacity: 1;
+}
+.form > input[placeholder] {
   flex: 1 1 160px;
   min-width: 0;
   padding: 5px 8px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ink);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--green);
+  caret-color: var(--green);
 }
-.form > input:first-child::placeholder {
+.form > input::placeholder {
   color: var(--ink-dim);
 }
 .check {
@@ -348,19 +509,28 @@
   align-items: center;
   gap: 4px;
   padding: 5px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--gold);
-  color: #3b2a00;
-  font-weight: 600;
-  text-shadow: none;
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  background: rgba(0, 255, 156, 0.16);
+  color: var(--green);
+  font-weight: 700;
   cursor: pointer;
 }
+.addBtn:hover:not(:disabled) {
+  background: rgba(0, 255, 156, 0.32);
+  box-shadow: 0 0 12px rgba(0, 255, 156, 0.5);
+}
 .addBtn:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: default;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .today {
+    animation: none;
+  }
+}
 @media (max-width: 640px) {
   .hub {
     min-height: 0;
