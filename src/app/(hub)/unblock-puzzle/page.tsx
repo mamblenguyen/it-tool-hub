@@ -1,0 +1,1 @@
+import{requireToolPage}from"@/core/auth/session";import{UnblockPuzzleLoader}from"@/modules/unblock-puzzle/UnblockPuzzleLoader";export default async function UnblockPuzzlePage(){const{user}=await requireToolPage("unblock-puzzle","/unblock-puzzle");return <UnblockPuzzleLoader userId={user.id}/>}

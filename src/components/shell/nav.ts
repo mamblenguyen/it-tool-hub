@@ -82,6 +82,7 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
   ],
   "rolling-block": [{ href: "/rolling-block", label: "Chơi ngay", icon: Box, exact: true }],
   calendar: [{ href: "/calendar", label: "Lịch", icon: CalendarDays, exact: true }],
+  "unblock-puzzle": [{ href: "/unblock-puzzle", label: "Chơi ngay", icon: Boxes, exact: true }],
   "listen-fill": [
     { href: "/listen-fill", label: "Thư viện bài nghe", icon: Headphones, exact: true },
     { href: "/listen-fill/studio", label: "Quản lý nội dung", icon: SquarePen, roles: ["EDITOR"] },
@@ -121,6 +122,7 @@ export const NAV_ORDER: readonly ToolKey[] = [
   "ai-image-studio",
   "docs",
   "calendar",
+  "unblock-puzzle",
   "rolling-block",
   "speed-typing",
   "listen-fill",

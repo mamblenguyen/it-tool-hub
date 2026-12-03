@@ -1,0 +1,1 @@
+"use client";import dynamic from"next/dynamic";const Game=dynamic(()=>import("./UnblockPuzzleGame").then(module=>module.UnblockPuzzleGame),{ssr:false,loading:()=> <div style={{minHeight:650,display:"grid",placeItems:"center"}}>Đang mở hộp puzzle…</div>});export function UnblockPuzzleLoader({userId}:{userId:string}){return <Game userId={userId}/>}
