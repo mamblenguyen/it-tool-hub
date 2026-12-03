@@ -43,6 +43,18 @@ Cài xong, bật **Khởi động cùng Windows** trong menu khay (chỉ bật �
 - Nút 🔔 trong lịch: bật thông báo. App desktop tự được cấp quyền thông báo; đến giờ nhắc Windows hiện thông báo như app thường.
 - Đóng cửa sổ = ẩn xuống khay (vẫn chạy để nhắc việc). Muốn tắt hẳn: menu khay → **Thoát**.
 
+## Hình nền hacker đi kèm
+
+Widget trong suốt nên đẹp nhất khi đặt lên hình nền tối. Có sẵn ảnh nền cùng phong cách (mưa ký tự, mặt trăng neon, thành phố, sàn lưới 3D):
+
+- Ảnh 4K (3840×2160): `https://<tên-miền>/wallpapers/hacker-calendar-4k.png` hoặc file `public/wallpapers/hacker-calendar-4k.png`. Chuột phải ảnh → **Set as desktop background**.
+- Bản vector `public/wallpapers/hacker-calendar.svg` (cũng là nền của trang `/calendar`).
+- Sinh lại ảnh: `node scripts/calendar/make-wallpaper.mjs` (ảnh cố định theo seed; sửa script để đổi cảnh).
+
+## Phân loại ghi chú
+
+Mỗi ghi chú có một loại, mỗi loại một màu: **Quan trọng** (đỏ), **Công việc** (vàng), **Thường** (xanh dương), **Cá nhân** (tím), **Hằng ngày** (xanh lá). Việc *Hằng ngày* tự lặp lại mỗi ngày kể từ ngày tạo, tick xong riêng từng ngày. Bấm vào nhãn loại của một ghi chú để đổi loại.
+
 ## Giới hạn
 
 - **Không ghim được xuống lớp hình nền** (nằm dưới mọi cửa sổ như Rainmeter): Electron không có API cho việc này trên Windows. Widget là cửa sổ bình thường, tuỳ chọn thêm "luôn nổi trên cùng".

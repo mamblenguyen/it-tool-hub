@@ -1,7 +1,7 @@
 {
   "name": "it-tool-hub-calendar-desktop",
   "productName": "Lịch Desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Widget lịch âm dương + ghi chú nhắc việc gắn trên màn hình desktop (bọc trang /calendar-widget của IT Tool Hub)",
   "type": "module",
