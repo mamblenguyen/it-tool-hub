@@ -1,0 +1,300 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bell, BellOff, ChevronLeft, ChevronRight, Download, Plus, Settings, Trash2, Upload, X } from "lucide-react";
+import { keyOf, monthGrid, WEEKDAYS, weekdayName } from "./grid";
+import { marksFor, type Mark } from "./holidays";
+import { canChiYear, solarToLunar, type LunarDate } from "./lunar";
+import { dueReminders, loadCalendar, MAX_NOTE_LENGTH, mergeNotes, newId, notesOn, parseCalendar, saveCalendar, STORAGE_KEY, type CalendarData } from "./notes";
+import styles from "./calendar.module.css";
+
+type Variant = "hub" | "widget";
+type Alert = { id: string; title: string; text: string };
+
+const MAX_NOTES_PER_CELL = 3;
+const MARK_CLASS: Record<Mark["kind"], string> = { holiday: styles.kindHoliday, lunar: styles.kindLunar, memo: styles.kindMemo };
+
+function withoutFired(fired: CalendarData["fired"], id: string): CalendarData["fired"] {
+  const next = { ...fired };
+  delete next[id];
+  return next;
+}
+
+function showSystemNotification(title: string, body: string, tag: string) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    new Notification(title, { body, tag });
+  } catch {
+    /* một số trình duyệt (Android) chỉ cho phép qua service worker — vẫn còn banner trong trang */
+  }
+}
+
+function initialView() {
+  const t = new Date();
+  return { y: t.getFullYear(), m: t.getMonth() + 1 };
+}
+
+/** Chỉ render ở trình duyệt (CalendarLoader dùng ssr:false): ngày giờ và localStorage không có trên máy chủ. */
+export function CalendarView({ variant }: { variant: Variant }) {
+  const [now, setNow] = useState(() => new Date());
+  const [data, setData] = useState<CalendarData>(() => loadCalendar());
+  const [view, setView] = useState(initialView);
+  const [selected, setSelected] = useState(() => keyOf(new Date()));
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [permission, setPermission] = useState<NotificationPermission | "unsupported">(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
+  const [showSettings, setShowSettings] = useState(false);
+  const [draft, setDraft] = useState({ text: "", time: "", notify: true });
+  const [message, setMessage] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const dataRef = useRef(data);
+
+  useEffect(() => {
+    dataRef.current = data;
+    saveCalendar(data);
+  }, [data]);
+
+  // mỗi 15 giây: cập nhật "hôm nay" và nhắc những ghi chú đã đến giờ (thông báo hệ thống nếu được phép + banner trong trang)
+  useEffect(() => {
+    const check = () => {
+      const t = new Date();
+      setNow(t);
+      const current = dataRef.current;
+      const due = dueReminders(current.notes, current.fired, t);
+      if (!due.length) return;
+      const fired = { ...current.fired, ...Object.fromEntries(due.map((n) => [n.id, true as const])) };
+      dataRef.current = { ...current, fired };
+      for (const n of due) showSystemNotification(`Nhắc lịch${n.time ? ` · ${n.time}` : ""}`, n.text, n.id);
+      setAlerts((prev) => [...prev, ...due.map((n) => ({ id: n.id, title: `Nhắc lịch${n.time ? ` · ${n.time}` : ""}`, text: n.text }))]);
+      setData((d) => ({ ...d, fired: { ...d.fired, ...fired } }));
+    };
+    const first = setTimeout(check, 1000);
+    const tick = setInterval(check, 15_000);
+    // hub mở ở nhiều tab: ghi chú sửa ở tab khác hiện ngay ở đây
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) setData(parseCalendar(e.newValue));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      clearTimeout(first);
+      clearInterval(tick);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  const cells = useMemo(() => {
+    const grid = monthGrid(view.y, view.m);
+    const lunars: LunarDate[] = grid.map((c) => solarToLunar(c.d, c.m, c.y));
+    const last = grid[grid.length - 1];
+    const after = new Date(last.y, last.m - 1, last.d + 1);
+    lunars.push(solarToLunar(after.getDate(), after.getMonth() + 1, after.getFullYear()));
+    return grid.map((c, i) => ({ ...c, lunar: lunars[i], marks: marksFor(c.m, c.d, lunars[i], lunars[i + 1]) as Mark[] }));
+  }, [view]);
+
+  const todayKey = keyOf(now);
+  const centerLunar = solarToLunar(15, view.m, view.y);
+  const [sy, sm, sd] = selected.split("-").map(Number);
+  const selLunar = solarToLunar(sd, sm, sy);
+  const selCell = cells.find((c) => c.key === selected);
+  const dayNotes = notesOn(data.notes, selected);
+
+  const go = (delta: number) => setView((v) => ({ y: v.y + Math.floor((v.m - 1 + delta) / 12), m: (((v.m - 1 + delta) % 12) + 12) % 12 + 1 }));
+  const goToday = () => {
+    setView({ y: now.getFullYear(), m: now.getMonth() + 1 });
+    setSelected(todayKey);
+  };
+
+  const addNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = draft.text.trim();
+    if (!text) return;
+    setData({ ...data, notes: [...data.notes, { id: newId(), date: selected, text: text.slice(0, MAX_NOTE_LENGTH), time: draft.time || null, notify: draft.notify, done: false }] });
+    setDraft({ text: "", time: "", notify: draft.notify });
+    if (draft.notify && permission === "default") void askPermission();
+  };
+
+  const patchNote = (id: string, patch: Partial<CalendarData["notes"][number]>) => {
+    // sửa giờ, đánh dấu xong hoặc bật/tắt nhắc → cho phép nhắc lại theo trạng thái mới
+    setData({ ...data, notes: data.notes.map((n) => (n.id === id ? { ...n, ...patch } : n)), fired: withoutFired(data.fired, id) });
+  };
+  const removeNote = (id: string) => {
+    setData({ ...data, notes: data.notes.filter((n) => n.id !== id), fired: withoutFired(data.fired, id) });
+  };
+
+  async function askPermission() {
+    if (typeof Notification === "undefined") return;
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    if (result === "granted") showSystemNotification("Đã bật thông báo", "Lịch sẽ nhắc bạn đúng giờ khi trang này còn mở.", "calendar-test");
+  }
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `lich-ghi-chu-${todayKey}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const importData = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const imported = parseCalendar(await file.text());
+      if (!imported.notes.length) return setMessage("File không có ghi chú hợp lệ.");
+      setData(mergeNotes(data, imported));
+      setMessage(`Đã nhập ${imported.notes.length} ghi chú.`);
+    } catch {
+      setMessage("Không đọc được file.");
+    }
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const rootStyle = { "--op": String(data.opacity) } as React.CSSProperties;
+
+  return (
+    <div className={`${styles.root} ${variant === "widget" ? styles.widget : styles.hub}`} style={rootStyle}>
+      <header className={styles.header}>
+        <div className={styles.title}>
+          <strong>
+            Tháng {view.m} / {view.y}
+          </strong>
+          <span>
+            Năm {canChiYear(centerLunar.year)} · hôm nay {weekdayName(now.getFullYear(), now.getMonth() + 1, now.getDate())} {now.getDate()}/{now.getMonth() + 1} (âm {solarToLunar(now.getDate(), now.getMonth() + 1, now.getFullYear()).day}/{solarToLunar(now.getDate(), now.getMonth() + 1, now.getFullYear()).month})
+          </span>
+        </div>
+        <div className={styles.actions}>
+          <button type="button" className={styles.iconBtn} onClick={() => go(-1)} aria-label="Tháng trước">
+            <ChevronLeft size={16} />
+          </button>
+          <button type="button" className={styles.todayBtn} onClick={goToday}>
+            Hôm nay
+          </button>
+          <button type="button" className={styles.iconBtn} onClick={() => go(1)} aria-label="Tháng sau">
+            <ChevronRight size={16} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.iconBtn} ${permission === "granted" ? styles.on : ""}`}
+            onClick={() => void askPermission()}
+            disabled={permission === "granted" || permission === "unsupported"}
+            aria-label={permission === "granted" ? "Thông báo đã bật" : "Bật thông báo"}
+            title={permission === "granted" ? "Thông báo đã bật" : permission === "denied" ? "Thông báo đang bị chặn — mở cài đặt trình duyệt để cho phép" : permission === "unsupported" ? "Trình duyệt không hỗ trợ thông báo" : "Bật thông báo nhắc việc"}
+          >
+            {permission === "granted" ? <Bell size={15} /> : <BellOff size={15} />}
+          </button>
+          <button type="button" className={`${styles.iconBtn} ${showSettings ? styles.on : ""}`} onClick={() => setShowSettings((v) => !v)} aria-label="Cài đặt" aria-expanded={showSettings}>
+            <Settings size={15} />
+          </button>
+        </div>
+      </header>
+
+      {showSettings && (
+        <div className={styles.settings}>
+          <label>
+            Độ đậm nền ô lịch
+            <input type="range" min={10} max={100} value={Math.round(data.opacity * 100)} onChange={(e) => setData({ ...data, opacity: Number(e.target.value) / 100 })} />
+          </label>
+          <button type="button" onClick={exportData}>
+            <Download size={13} /> Xuất ghi chú
+          </button>
+          <button type="button" onClick={() => fileRef.current?.click()}>
+            <Upload size={13} /> Nhập ghi chú
+          </button>
+          <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => void importData(e.target.files?.[0])} />
+          {message && <span role="status">{message}</span>}
+        </div>
+      )}
+
+      {alerts.length > 0 && (
+        <div className={styles.alerts} role="alert">
+          {alerts.map((a) => (
+            <div key={a.id} className={styles.alert}>
+              <Bell size={14} />
+              <span>
+                <b>{a.title}:</b> {a.text}
+              </span>
+              <button type="button" onClick={() => setAlerts((list) => list.filter((x) => x.id !== a.id))} aria-label="Đóng nhắc">
+                <X size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className={styles.weekdays}>
+        {WEEKDAYS.map((w, i) => (
+          <span key={w} className={i === 6 ? styles.sun : undefined}>
+            {w}
+          </span>
+        ))}
+      </div>
+      <div className={styles.grid}>
+        {cells.map((c) => {
+          const list = notesOn(data.notes, c.key);
+          const holiday = c.marks.some((m) => m.kind === "holiday");
+          const cls = [styles.cell, !c.inMonth && styles.out, c.key === todayKey && styles.today, c.key === selected && styles.sel].filter(Boolean).join(" ");
+          return (
+            <button key={c.key} type="button" className={cls} onClick={() => setSelected(c.key)} aria-label={`${c.d}/${c.m}/${c.y}`} aria-pressed={c.key === selected}>
+              <span className={styles.dayTop}>
+                <span className={`${styles.solar} ${c.dow === 6 || holiday ? styles.red : ""}`}>{c.d}</span>
+                <span className={`${styles.lunar} ${c.lunar.day === 1 ? styles.lunarFirst : ""}`}>{c.lunar.day === 1 ? `${c.lunar.day}/${c.lunar.month}${c.lunar.leap ? "n" : ""}` : c.lunar.day}</span>
+              </span>
+              {c.marks.map((m) => (
+                <span key={m.label} className={`${styles.mark} ${MARK_CLASS[m.kind]}`}>
+                  {m.label}
+                </span>
+              ))}
+              {list.slice(0, MAX_NOTES_PER_CELL).map((n) => (
+                <span key={n.id} className={`${styles.note} ${n.done ? styles.noteDone : ""}`}>
+                  {n.time && <i>{n.time}</i>}
+                  {n.text}
+                </span>
+              ))}
+              {list.length > MAX_NOTES_PER_CELL && <span className={styles.more}>+{list.length - MAX_NOTES_PER_CELL} ghi chú</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <section className={styles.panel} aria-label="Ghi chú trong ngày">
+        <div className={styles.panelHead}>
+          <strong>
+            {weekdayName(sy, sm, sd)}, {sd}/{sm}/{sy}
+          </strong>
+          <span>
+            Âm lịch {selLunar.day}/{selLunar.month}
+            {selLunar.leap ? " nhuận" : ""} · {canChiYear(selLunar.year)}
+            {selCell?.marks.length ? ` · ${selCell.marks.map((m) => m.label).join(", ")}` : ""}
+          </span>
+        </div>
+        <ul className={styles.noteList}>
+          {dayNotes.length === 0 && <li className={styles.empty}>Chưa có ghi chú cho ngày này.</li>}
+          {dayNotes.map((n) => (
+            <li key={n.id} className={n.done ? styles.noteDone : undefined}>
+              <input type="checkbox" checked={n.done} onChange={(e) => patchNote(n.id, { done: e.target.checked })} aria-label="Đã xong" />
+              <input type="time" value={n.time ?? ""} onChange={(e) => patchNote(n.id, { time: e.target.value || null })} aria-label="Giờ nhắc" className={styles.timeInput} />
+              <span className={styles.noteText}>{n.text}</span>
+              <button type="button" className={`${styles.iconBtn} ${n.notify ? styles.on : ""}`} onClick={() => patchNote(n.id, { notify: !n.notify })} aria-label={n.notify ? "Tắt nhắc" : "Bật nhắc"} title={n.notify ? "Đang nhắc — bấm để tắt" : "Không nhắc — bấm để bật"}>
+                {n.notify ? <Bell size={14} /> : <BellOff size={14} />}
+              </button>
+              <button type="button" className={styles.iconBtn} onClick={() => removeNote(n.id)} aria-label="Xoá ghi chú">
+                <Trash2 size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <form className={styles.form} onSubmit={addNote}>
+          <input value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder="Thêm ghi chú cho ngày này…" maxLength={MAX_NOTE_LENGTH} aria-label="Nội dung ghi chú" />
+          <input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Giờ nhắc (tuỳ chọn)" className={styles.timeInput} />
+          <label className={styles.check} title="Nhắc bằng thông báo khi đến giờ (không đặt giờ thì nhắc lúc 08:00)">
+            <input type="checkbox" checked={draft.notify} onChange={(e) => setDraft({ ...draft, notify: e.target.checked })} />
+            Nhắc
+          </label>
+          <button type="submit" className={styles.addBtn} disabled={!draft.text.trim()}>
+            <Plus size={15} /> Thêm
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}

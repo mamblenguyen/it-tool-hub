@@ -1,4 +1,4 @@
-import { Anchor, AudioLines, Bot, BarChart3, BookOpen, Box, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
+import { Anchor, AudioLines, Bot, BarChart3, BookOpen, Box, CalendarDays, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -246,6 +246,19 @@ export const TOOLS = [
       { key: "AI_STUDIO_MAX_OUTPUT_SIDE", kind: "int", default: "4096", min: 1024, max: 8192, label: "Cạnh dài tối đa của ảnh phóng to (px)" },
       { key: "AI_STUDIO_GALLERY_LIMIT", kind: "int", default: "300", min: 10, max: 2000, label: "Số ảnh tối đa trong thư viện mỗi người", description: "Thư viện lưu trên trình duyệt của từng người (không tốn dung lượng máy chủ)." },
     ],
+  },
+  {
+    key: "calendar",
+    category: "tool",
+    name: "Lịch & Nhắc việc",
+    description: "Lịch dương – âm Việt Nam, ghi chú theo ngày, nhắc giờ; có widget gắn ngay trên desktop (app Electron).",
+    href: "/calendar",
+    icon: CalendarDays,
+    accent: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    thumbnail: "/thumbnails/calendar.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Xem lịch âm dương, ghi chú và nhắc việc (lưu trên trình duyệt)" }],
+    settings: [],
   },
   {
     key: "rolling-block",
