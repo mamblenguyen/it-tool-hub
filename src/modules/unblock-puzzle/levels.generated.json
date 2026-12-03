@@ -1,0 +1,8576 @@
+[
+  {
+    "id": 1,
+    "chapter": 1,
+    "name": "Warm Logic 1",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 2,
+    "chapter": 1,
+    "name": "Warm Logic 2",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 3,
+    "chapter": 1,
+    "name": "Warm Logic 3",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 4,
+    "chapter": 1,
+    "name": "Warm Logic 4",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 5,
+    "chapter": 1,
+    "name": "Warm Logic 5",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 6,
+    "chapter": 1,
+    "name": "Warm Logic 6",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 7,
+    "chapter": 1,
+    "name": "Warm Logic 7",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 8,
+    "chapter": 1,
+    "name": "Warm Logic 8",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 9,
+    "chapter": 1,
+    "name": "Warm Logic 9",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 10,
+    "chapter": 1,
+    "name": "Warm Logic 10",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 11,
+    "chapter": 1,
+    "name": "Warm Logic 11",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 12,
+    "chapter": 1,
+    "name": "Warm Logic 12",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 13,
+    "chapter": 1,
+    "name": "Warm Logic 13",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 14,
+    "chapter": 1,
+    "name": "Warm Logic 14",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 15,
+    "chapter": 1,
+    "name": "Warm Logic 15",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 16,
+    "chapter": 1,
+    "name": "Warm Logic 16",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 17,
+    "chapter": 1,
+    "name": "Warm Logic 17",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 18,
+    "chapter": 1,
+    "name": "Warm Logic 18",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 19,
+    "chapter": 1,
+    "name": "Warm Logic 19",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 20,
+    "chapter": 1,
+    "name": "Warm Logic 20",
+    "difficulty": "beginner",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 21,
+    "chapter": 2,
+    "name": "Double Lock 1",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 22,
+    "chapter": 2,
+    "name": "Double Lock 2",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 23,
+    "chapter": 2,
+    "name": "Double Lock 3",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 24,
+    "chapter": 2,
+    "name": "Double Lock 4",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 25,
+    "chapter": 2,
+    "name": "Double Lock 5",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 26,
+    "chapter": 2,
+    "name": "Double Lock 6",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 27,
+    "chapter": 2,
+    "name": "Double Lock 7",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 5
+  },
+  {
+    "id": 28,
+    "chapter": 2,
+    "name": "Double Lock 8",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 29,
+    "chapter": 2,
+    "name": "Double Lock 9",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 30,
+    "chapter": 2,
+    "name": "Double Lock 10",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 31,
+    "chapter": 2,
+    "name": "Double Lock 11",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 32,
+    "chapter": 2,
+    "name": "Double Lock 12",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 33,
+    "chapter": 2,
+    "name": "Double Lock 13",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 34,
+    "chapter": 2,
+    "name": "Double Lock 14",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 3
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 35,
+    "chapter": 2,
+    "name": "Double Lock 15",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 36,
+    "chapter": 2,
+    "name": "Double Lock 16",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 37,
+    "chapter": 2,
+    "name": "Double Lock 17",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 38,
+    "chapter": 2,
+    "name": "Double Lock 18",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 39,
+    "chapter": 2,
+    "name": "Double Lock 19",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 40,
+    "chapter": 2,
+    "name": "Double Lock 20",
+    "difficulty": "easy",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 41,
+    "chapter": 3,
+    "name": "Chain Reaction 1",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 42,
+    "chapter": 3,
+    "name": "Chain Reaction 2",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 43,
+    "chapter": 3,
+    "name": "Chain Reaction 3",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 44,
+    "chapter": 3,
+    "name": "Chain Reaction 4",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 45,
+    "chapter": 3,
+    "name": "Chain Reaction 5",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 46,
+    "chapter": 3,
+    "name": "Chain Reaction 6",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 47,
+    "chapter": 3,
+    "name": "Chain Reaction 7",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 48,
+    "chapter": 3,
+    "name": "Chain Reaction 8",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 49,
+    "chapter": 3,
+    "name": "Chain Reaction 9",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 50,
+    "chapter": 3,
+    "name": "Chain Reaction 10",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 51,
+    "chapter": 3,
+    "name": "Chain Reaction 11",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 52,
+    "chapter": 3,
+    "name": "Chain Reaction 12",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 53,
+    "chapter": 3,
+    "name": "Chain Reaction 13",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 6
+  },
+  {
+    "id": 54,
+    "chapter": 3,
+    "name": "Chain Reaction 14",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 55,
+    "chapter": 3,
+    "name": "Chain Reaction 15",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 56,
+    "chapter": 3,
+    "name": "Chain Reaction 16",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 57,
+    "chapter": 3,
+    "name": "Chain Reaction 17",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 58,
+    "chapter": 3,
+    "name": "Chain Reaction 18",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 59,
+    "chapter": 3,
+    "name": "Chain Reaction 19",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 60,
+    "chapter": 3,
+    "name": "Chain Reaction 20",
+    "difficulty": "medium",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 61,
+    "chapter": 4,
+    "name": "Deep Lock 1",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 62,
+    "chapter": 4,
+    "name": "Deep Lock 2",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 63,
+    "chapter": 4,
+    "name": "Deep Lock 3",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 64,
+    "chapter": 4,
+    "name": "Deep Lock 4",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 65,
+    "chapter": 4,
+    "name": "Deep Lock 5",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 66,
+    "chapter": 4,
+    "name": "Deep Lock 6",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 67,
+    "chapter": 4,
+    "name": "Deep Lock 7",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 68,
+    "chapter": 4,
+    "name": "Deep Lock 8",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 69,
+    "chapter": 4,
+    "name": "Deep Lock 9",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 70,
+    "chapter": 4,
+    "name": "Deep Lock 10",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 71,
+    "chapter": 4,
+    "name": "Deep Lock 11",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 72,
+    "chapter": 4,
+    "name": "Deep Lock 12",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 7
+  },
+  {
+    "id": 73,
+    "chapter": 4,
+    "name": "Deep Lock 13",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 74,
+    "chapter": 4,
+    "name": "Deep Lock 14",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 75,
+    "chapter": 4,
+    "name": "Deep Lock 15",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 76,
+    "chapter": 4,
+    "name": "Deep Lock 16",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 77,
+    "chapter": 4,
+    "name": "Deep Lock 17",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 78,
+    "chapter": 4,
+    "name": "Deep Lock 18",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 79,
+    "chapter": 4,
+    "name": "Deep Lock 19",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 80,
+    "chapter": 4,
+    "name": "Deep Lock 20",
+    "difficulty": "hard",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 81,
+    "chapter": 5,
+    "name": "Grandmaster 1",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 82,
+    "chapter": 5,
+    "name": "Grandmaster 2",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 83,
+    "chapter": 5,
+    "name": "Grandmaster 3",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 84,
+    "chapter": 5,
+    "name": "Grandmaster 4",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 85,
+    "chapter": 5,
+    "name": "Grandmaster 5",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 8
+  },
+  {
+    "id": 86,
+    "chapter": 5,
+    "name": "Grandmaster 6",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 9
+  },
+  {
+    "id": 87,
+    "chapter": 5,
+    "name": "Grandmaster 7",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 3
+      }
+    ],
+    "optimal": 9
+  },
+  {
+    "id": 88,
+    "chapter": 5,
+    "name": "Grandmaster 8",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 9
+  },
+  {
+    "id": 89,
+    "chapter": 5,
+    "name": "Grandmaster 9",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 9
+  },
+  {
+    "id": 90,
+    "chapter": 5,
+    "name": "Grandmaster 10",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 10
+  },
+  {
+    "id": 91,
+    "chapter": 5,
+    "name": "Grandmaster 11",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      }
+    ],
+    "optimal": 10
+  },
+  {
+    "id": 92,
+    "chapter": 5,
+    "name": "Grandmaster 12",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 10
+  },
+  {
+    "id": 93,
+    "chapter": 5,
+    "name": "Grandmaster 13",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 11
+  },
+  {
+    "id": 94,
+    "chapter": 5,
+    "name": "Grandmaster 14",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      }
+    ],
+    "optimal": 11
+  },
+  {
+    "id": 95,
+    "chapter": 5,
+    "name": "Grandmaster 15",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-11",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 12
+  },
+  {
+    "id": 96,
+    "chapter": 5,
+    "name": "Grandmaster 16",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 13
+  },
+  {
+    "id": 97,
+    "chapter": 5,
+    "name": "Grandmaster 17",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 2,
+        "length": 3
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      }
+    ],
+    "optimal": 14
+  },
+  {
+    "id": 98,
+    "chapter": 5,
+    "name": "Grandmaster 18",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 3,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 3,
+        "length": 3
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 15
+  },
+  {
+    "id": 99,
+    "chapter": 5,
+    "name": "Grandmaster 19",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 0,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 4,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 3,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 5,
+        "col": 1,
+        "length": 3
+      },
+      {
+        "id": "block-11",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 0,
+        "length": 2
+      }
+    ],
+    "optimal": 17
+  },
+  {
+    "id": 100,
+    "chapter": 5,
+    "name": "Grandmaster 20",
+    "difficulty": "expert",
+    "blocks": [
+      {
+        "id": "target",
+        "orientation": "horizontal",
+        "row": 2,
+        "col": 1,
+        "length": 2,
+        "isTarget": true
+      },
+      {
+        "id": "block-1",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-2",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 4,
+        "length": 3
+      },
+      {
+        "id": "block-3",
+        "orientation": "vertical",
+        "row": 2,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-4",
+        "orientation": "horizontal",
+        "row": 0,
+        "col": 0,
+        "length": 3
+      },
+      {
+        "id": "block-5",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 3,
+        "length": 2
+      },
+      {
+        "id": "block-6",
+        "orientation": "vertical",
+        "row": 1,
+        "col": 0,
+        "length": 2
+      },
+      {
+        "id": "block-7",
+        "orientation": "vertical",
+        "row": 4,
+        "col": 2,
+        "length": 2
+      },
+      {
+        "id": "block-8",
+        "orientation": "vertical",
+        "row": 0,
+        "col": 5,
+        "length": 2
+      },
+      {
+        "id": "block-9",
+        "orientation": "horizontal",
+        "row": 1,
+        "col": 1,
+        "length": 2
+      },
+      {
+        "id": "block-10",
+        "orientation": "horizontal",
+        "row": 4,
+        "col": 4,
+        "length": 2
+      }
+    ],
+    "optimal": 26
+  }
+]

@@ -65,7 +65,7 @@ beforeEach(async () => {
 describe("sign-in", () => {
   it("resolves tool roles: Super Admin gets the top role everywhere, others only what was granted", async () => {
     await loginAs("super");
-    expect((await getCurrentUser())?.tools).toEqual({ docs: "ADMIN", tasks: "ADMIN", autopilot: "ADMIN", news: "ADMIN", voice: "USER", "project-analyzer": "USER", "dev-studio": "USER", "db-studio": "USER", "image-studio": "USER", "pdf-to-word": "USER", "doc-compare": "USER", "translate-studio": "USER", "ai-image-studio": "USER", calendar: "USER", "rolling-block": "PLAYER", "speed-typing": "USER", "listen-fill": "EDITOR", "word-quest": "PLAYER", battleship: "PLAYER", chess: "PLAYER", xiangqi: "PLAYER" });
+    expect((await getCurrentUser())?.tools).toEqual({ docs: "ADMIN", tasks: "ADMIN", autopilot: "ADMIN", news: "ADMIN", voice: "USER", "project-analyzer": "USER", "dev-studio": "USER", "db-studio": "USER", "image-studio": "USER", "pdf-to-word": "USER", "doc-compare": "USER", "translate-studio": "USER", "ai-image-studio": "USER", calendar: "USER", "unblock-puzzle": "PLAYER", "rolling-block": "PLAYER", "speed-typing": "USER", "listen-fill": "EDITOR", "word-quest": "PLAYER", battleship: "PLAYER", chess: "PLAYER", xiangqi: "PLAYER" });
     await loginAs("user");
     expect((await getCurrentUser())?.tools).toEqual({ tasks: "MEMBER" });
   });
