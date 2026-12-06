@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Bot, FolderGit2, KeyRound, Loader2, Pause, Play, Plus } from "lucide-react";
 import { cn } from "@/core/utils";
 import { Button } from "@/components/ui/button";
@@ -37,14 +37,30 @@ export function AutopilotBoard({ initial }: { initial: Snapshot }) {
     });
   }, []);
 
-  // Cập nhật gần thời gian thực: hỏi lại mỗi 4 giây khi tab đang mở
+  // Cập nhật gần thời gian thực khi tab đang mở: 4 giây nếu có việc đang chạy / chờ chạy / đang quét, rảnh thì 20 giây.
+  // Mỗi lần là một loạt truy vấn database, mà tab này thường để mở cả ngày.
+  const snapRef = useRef(snap);
   useEffect(() => {
-    const t = setInterval(async () => {
-      if (document.hidden) return;
-      const r = await refreshSnapshot();
-      if (r.ok) setSnap(r.data);
-    }, 4000);
-    return () => clearInterval(t);
+    snapRef.current = snap;
+  }, [snap]);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const loop = async () => {
+      if (!document.hidden) {
+        const r = await refreshSnapshot();
+        if (r.ok && !stopped) setSnap(r.data);
+      }
+      if (stopped) return;
+      const s = snapRef.current;
+      const busy = s.tasks.some((t) => t.status === "running" || t.status === "approved") || s.projects.some((p) => p.scanPending || p.state === "PENDING");
+      timer = setTimeout(loop, busy ? 4000 : 20_000);
+    };
+    timer = setTimeout(loop, 4000);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   // Dự án đang xem bị xóa → về dự án đầu tiên

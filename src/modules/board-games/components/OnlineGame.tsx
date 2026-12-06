@@ -60,7 +60,7 @@ export function OnlineGame({ kind, userId, onBack }: { kind: Kind; userId: strin
     if (!matchId || !topic) return;
     // Realtime (Supabase, nếu có cấu hình) báo ngay; hỏi lại máy chủ mỗi 4 giây để không phụ thuộc realtime.
     const stop = subscribeBoardGame(topic, () => void load(matchId));
-    const poll = window.setInterval(() => void load(matchId), 4000);
+    const poll = window.setInterval(() => { if (!document.hidden) void load(matchId); }, 4000);
     return () => { stop(); window.clearInterval(poll); };
   }, [load, matchId, topic]);
   useEffect(() => {

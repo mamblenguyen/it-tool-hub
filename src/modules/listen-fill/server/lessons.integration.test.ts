@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/core/db";
 import { getUserToolData, isUserDataKey, putUserToolData } from "@/core/user-data";
+import { readAudioSlice } from "@/modules/listen-fill/server/audio-slice";
 import { getDbLesson, listDbSummaries, publishLesson, sniffAudio, unpublishLesson } from "@/modules/listen-fill/server/lessons";
 import { SCHEMA_VERSION, type Lesson } from "@/modules/listen-fill/types/lesson";
 
@@ -85,5 +86,19 @@ describe("per-account game data", () => {
     await putUserToolData(userId, "speed-typing", "progress", { unlocked: 4, updatedAt: "2026-11-13T00:00:00.000Z" });
     expect(JSON.parse((await getUserToolData(userId, "speed-typing", "progress"))!)).toMatchObject({ unlocked: 4 });
     expect(await getUserToolData(userId, "listen-fill", "progress")).toBeNull();
+  });
+
+  it("reads just a byte range of an audio file from the database", async () => {
+    const bytes = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
+    const saved = await db.listenAudio.create({ data: { mime: "audio/mpeg", size: bytes.length, data: bytes, uploadedById: userId }, select: { id: true } });
+    try {
+      expect(Array.from((await readAudioSlice(saved.id, 0, 4))!)).toEqual([0, 1, 2, 3]);
+      expect(Array.from((await readAudioSlice(saved.id, 250, 4))!)).toEqual([250, 0, 1, 2]);
+      expect((await readAudioSlice(saved.id, 990, 10))!.length).toBe(10);
+      expect((await readAudioSlice(saved.id, 0, 1000))!.length).toBe(1000);
+      expect(await readAudioSlice("does-not-exist", 0, 10)).toBeNull();
+    } finally {
+      await db.listenAudio.delete({ where: { id: saved.id } });
+    }
   });
 });
