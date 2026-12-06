@@ -322,6 +322,13 @@ async function pump() {
   }
 }
 
+// Nhịp hỏi hub: 5 giây khi có việc đang chạy / chờ chạy / dự án đang kiểm tra; rảnh thì thưa ra (mặc định 30 giây).
+// Mỗi lần hỏi là cả loạt truy vấn database nên hỏi dày lúc rảnh vừa tốn lưu lượng vừa không cho database (Neon) ngủ.
+const BUSY_POLL_MS = 5000;
+const IDLE_POLL_MS = Math.max(BUSY_POLL_MS, Number(process.env.AUTOPILOT_IDLE_POLL_MS) || 30_000);
+const ERROR_POLL_MS = 15_000;
+let nextPollMs = BUSY_POLL_MS;
+
 let ticking = false;
 async function tick() {
   if (ticking) return;
@@ -348,7 +355,10 @@ async function tick() {
     for (const p of pending) void checkProject(p);
     for (const a of accounts) if (a.enabled && a.status === "pending") void verifyAccount(a);
     await pump();
+    const busyNow = activeTasks.size > 0 || scanning.size > 0 || pending.length > 0 || res.tasks.some((t) => t.status === "approved" || t.status === "running") || accounts.some((a) => a.enabled && a.status === "pending");
+    nextPollMs = busyNow ? BUSY_POLL_MS : IDLE_POLL_MS;
   } catch (e) {
+    nextPollMs = ERROR_POLL_MS; // hub/database không với tới được: đừng dồn dập
     reportError(e);
   } finally {
     ticking = false;
@@ -377,8 +387,10 @@ async function checkUpdate() {
 }
 
 console.log(`[worker] kết nối tới ${HUB}\n[worker] thư mục được phép: ${ROOTS.join(", ")}`);
-void tick();
-setInterval(tick, 5000);
+(async function pollLoop() {
+  await tick();
+  setTimeout(pollLoop, nextPollMs);
+})();
 setTimeout(checkUpdate, 30_000);
 setInterval(checkUpdate, 10 * 60_000);
 

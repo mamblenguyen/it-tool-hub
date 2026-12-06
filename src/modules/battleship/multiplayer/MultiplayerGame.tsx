@@ -62,7 +62,7 @@ export function MultiplayerGame({ userId, onBack }: { userId: string; onBack: ()
   useEffect(() => {
     if (!match?.realtimeTopic) return;
     const unsubscribe = subscribeToMatch(match.realtimeTopic, () => void refresh(match.id), setConnection);
-    const fallback = window.setInterval(() => void refresh(match.id), 5_000);
+    const fallback = window.setInterval(() => { if (!document.hidden) void refresh(match.id); }, 5_000);
     return () => { unsubscribe(); window.clearInterval(fallback); };
   }, [match?.id, match?.realtimeTopic, refresh]);
 
