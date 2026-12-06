@@ -114,10 +114,6 @@ function threat(d: DashboardData) {
     score += 8;
     why.push("database không phản hồi");
   }
-  if (d.autopilot && !d.autopilot.online) {
-    score += 1;
-    why.push("worker Autopilot offline");
-  }
   const lvl = score === 0 ? 5 : score <= 2 ? 4 : score <= 5 ? 3 : score <= 9 ? 2 : 1;
   const name = { 5: "AN TOÀN", 4: "ỔN ĐỊNH", 3: "CHÚ Ý", 2: "CAO", 1: "NGHIÊM TRỌNG" }[lvl];
   const tone = lvl >= 4 ? GREEN : lvl === 3 ? AMBER : RED;
@@ -329,8 +325,8 @@ function Row({ k, v, tone, dot }: { k: string; v: string; tone?: string; dot?: b
 }
 
 function SystemPanels({ d }: { d: DashboardData }) {
-  const { system: s, autopilot: ap, news } = d;
-  if (!s && !ap && !news) return null;
+  const { system: s, news } = d;
+  if (!s && !news) return null;
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-3">
       {s && (
@@ -352,18 +348,6 @@ function SystemPanels({ d }: { d: DashboardData }) {
               </li>
             ))}
           </ul>
-        </Panel>
-      )}
-
-      {ap && (
-        <Panel title="AUTOPILOT" tag="worker vps" href="/autopilot">
-          <dl className="space-y-1.5 text-xs">
-            <Row k="worker" v={ap.online ? (ap.paused ? "ONLINE · TẠM DỪNG" : "ONLINE") : "OFFLINE"} tone={ap.online ? (ap.paused ? AMBER : GREEN) : RED} dot />
-            <Row k="đang chạy" v={String(ap.running)} tone={ap.running ? AMBER : undefined} />
-            <Row k="chờ chạy / duyệt" v={String(ap.waiting)} />
-            <Row k="phiên bản" v={ap.version || "—"} />
-            <Row k="lần thấy cuối" v={ap.seenAt ? formatRelative(ap.seenAt) : "chưa từng"} />
-          </dl>
         </Panel>
       )}
 
@@ -404,7 +388,6 @@ export function HackerDashboard({ user, data, hrefs, denied }: { user: HubUser; 
     { tag: "INFO", text: `hub kernel · ${host}@it-tool-hub` },
     { tag: "OK", text: `xác thực: ${user.systemRole === "SUPER_ADMIN" ? "root (super admin)" : "người dùng thường"}` },
     ...(data.system ? [{ tag: (data.system.dbMs === null ? "FAIL" : "OK") as Tag, text: data.system.dbMs === null ? "database không phản hồi" : `database online · ${data.system.dbMs} ms` }] : []),
-    ...(data.autopilot ? [{ tag: (data.autopilot.online ? "OK" : "WARN") as Tag, text: data.autopilot.online ? "worker autopilot online" : "worker autopilot offline" }] : []),
     ...(data.tasks ? [{ tag: (data.tasks.overdue ? "WARN" : "OK") as Tag, text: data.tasks.overdue ? `${data.tasks.overdue} việc quá hạn cần xử lý` : `${data.tasks.total} việc, không có việc trễ` }] : []),
     { tag: "OK", text: `${available.length} module sẵn sàng` },
   ];
