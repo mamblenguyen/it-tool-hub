@@ -38,12 +38,11 @@ afterAll(async () => {
 describe("loadDashboard", () => {
   it("only loads the blocks the account is allowed to see", async () => {
     const none = await loadDashboard(hubUser({}));
-    expect(none).toEqual({ tasks: null, system: null, autopilot: null, news: null });
+    expect(none).toEqual({ tasks: null, system: null, news: null });
 
     const some = await loadDashboard(hubUser({ tools: { tasks: "MEMBER" } }));
     expect(some.tasks).not.toBeNull();
     expect(some.system).toBeNull();
-    expect(some.autopilot).toBeNull();
     expect(some.news).toBeNull();
   });
 

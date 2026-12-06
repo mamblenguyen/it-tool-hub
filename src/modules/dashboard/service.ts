@@ -2,7 +2,6 @@ import "server-only";
 import { db } from "@/core/db";
 import type { HubUser } from "@/core/auth/session";
 import { STATE_ROW } from "@/modules/news/service";
-import { WORKER_ONLINE_MS } from "@/modules/autopilot/model";
 import { STATUS_ORDER, type TaskPriority, type TaskStatus } from "@/modules/tasks/model";
 
 /** Số liệu cho trang chủ. Mỗi khối chỉ được nạp khi tài khoản có quyền tương ứng; khối không có quyền là null. */
@@ -27,7 +26,6 @@ export type DashboardData = {
     audit24h: number;
     audit: { id: string; who: string; tool: string; action: string; at: string }[];
   };
-  autopilot: null | { online: boolean; seenAt: string | null; paused: boolean; version: string; running: number; waiting: number };
   news: null | { date: string | null; items: { id: string; title: string; sourceCount: number; publisher: string }[]; lastRunAt: string | null };
 };
 
@@ -101,22 +99,6 @@ async function loadSystem(): Promise<DashboardData["system"]> {
   return { dbMs, users, audit24h, audit: audit.map((a) => ({ id: a.id, who: a.user?.name ?? "hệ thống", tool: a.tool, action: a.action, at: a.createdAt.toISOString() })) };
 }
 
-async function loadAutopilot(): Promise<DashboardData["autopilot"]> {
-  const [w, running, waiting] = await Promise.all([
-    db.autopilotWorker.findUnique({ where: { id: "main" } }),
-    db.autopilotTask.count({ where: { status: "running" } }),
-    db.autopilotTask.count({ where: { status: { in: ["approved", "review"] } } }),
-  ]);
-  return {
-    online: !!w?.seenAt && Date.now() - w.seenAt.getTime() < WORKER_ONLINE_MS,
-    seenAt: w?.seenAt?.toISOString() ?? null,
-    paused: !!w?.pausedUntil && w.pausedUntil.getTime() > Date.now(),
-    version: w?.version ?? "",
-    running,
-    waiting,
-  };
-}
-
 async function loadNewsBrief(): Promise<DashboardData["news"]> {
   const [latest, state] = await Promise.all([
     db.newsItem.findFirst({ orderBy: { date: "desc" }, select: { date: true } }),
@@ -135,11 +117,10 @@ async function loadNewsBrief(): Promise<DashboardData["news"]> {
 }
 
 export async function loadDashboard(user: HubUser): Promise<DashboardData> {
-  const [tasks, system, autopilot, news] = await Promise.all([
+  const [tasks, system, news] = await Promise.all([
     user.tools.tasks ? loadTasks(user) : null,
     user.systemRole === "SUPER_ADMIN" ? loadSystem() : null,
-    user.tools.autopilot ? loadAutopilot() : null,
     user.tools.news ? loadNewsBrief() : null,
   ]);
-  return { tasks, system, autopilot, news };
+  return { tasks, system, news };
 }
