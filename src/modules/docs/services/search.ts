@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/core/db";
 import type { DocStatus, HttpMethod, Prisma } from "@/generated/prisma/client";
+import { INTERNAL_WORKSPACE_ID } from "@/core/workspace";
 
 export type SearchHit =
   | { kind: "doc"; id: string; title: string; excerpt: string; href: string; group: string; status: DocStatus; project: string }
@@ -8,7 +9,7 @@ export type SearchHit =
 
 export type SearchResults = { docs: Extract<SearchHit, { kind: "doc" }>[]; endpoints: Extract<SearchHit, { kind: "endpoint" }>[] };
 
-/** Which non-public content the caller may see: every project ("all"), or only the listed ones. */
+/** Which non-public content the caller may see: every project of the workspace ("all"), or only the listed ones. */
 export type SearchScope = string[] | "all";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
@@ -44,30 +45,35 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
  * Everyone sees published content of public projects; members additionally see unpublished
  * documents and hidden endpoints of the projects in `scope`. Archived documents are never returned.
  */
-export async function search(rawQuery: string, opts: { scope: SearchScope; limit?: number }): Promise<SearchResults> {
+export async function search(rawQuery: string, opts: { scope: SearchScope; limit?: number; workspaceId?: string }): Promise<SearchResults> {
   const q = rawQuery.trim().slice(0, 100);
   if (q.length < 2) return { docs: [], endpoints: [] };
   const limit = opts.limit ?? 8;
+  // "public" content that may show up in search is limited to one workspace (the internal one for anonymous visitors)
+  const workspaceId = opts.workspaceId ?? INTERNAL_WORKSPACE_ID;
+  const publicSpace = { isPublic: true, workspaceId };
   // Prisma's `contains` does not escape LIKE wildcards, so user-typed % and _ would match everything
   // (backslash is the default escape character of LIKE / ILIKE in PostgreSQL).
   const like = escapeLike(q);
 
   // Candidates matched without diacritics on both sides ("sap xep" finds "Sắp xếp"), through hub_fold() and its trigram
   // indexes. Tags live in a JSON column and are matched on the serialised array. Visibility is applied by the Prisma
-  // query below, not here.
+  // query below, not here; the workspace filter is repeated here so other workspaces cannot fill up the LIMIT.
   const pattern = `%${like}%`;
+  const scoped = opts.scope === "all" ? [] : opts.scope;
   const docRows = await db.$queryRaw<{ id: string }[]>`
-    SELECT d.id FROM "Document" d
-    WHERE hub_fold(d.title) LIKE hub_fold(${pattern})
+    SELECT d.id FROM "Document" d JOIN "Space" s ON s.id = d."spaceId"
+    WHERE (s."workspaceId" = ${workspaceId} OR s.id = ANY(${scoped}::text[]))
+      AND (hub_fold(d.title) LIKE hub_fold(${pattern})
        OR hub_fold(coalesce(d.summary, '')) LIKE hub_fold(${pattern})
        OR hub_fold(d.content) LIKE hub_fold(${pattern})
-       OR hub_fold(d.tags::text) LIKE hub_fold(${pattern})
+       OR hub_fold(d.tags::text) LIKE hub_fold(${pattern}))
     LIMIT 200`;
 
   const docVisibility: Prisma.DocumentWhereInput =
     opts.scope === "all"
-      ? { status: { in: MEMBER_STATUSES } }
-      : { OR: [{ status: "PUBLISHED", space: { isPublic: true } }, { spaceId: { in: opts.scope }, status: { in: MEMBER_STATUSES } }] };
+      ? { status: { in: MEMBER_STATUSES }, space: { workspaceId } }
+      : { OR: [{ status: "PUBLISHED", space: publicSpace }, { spaceId: { in: opts.scope }, status: { in: MEMBER_STATUSES } }] };
 
   const docs = await db.document.findMany({
     where: {
@@ -90,16 +96,18 @@ export async function search(rawQuery: string, opts: { scope: SearchScope; limit
   const pathTerm = methodMatch ? q.slice(methodMatch.length).trim() : q;
   const endpointVisibility: Prisma.EndpointWhereInput =
     opts.scope === "all"
-      ? {}
-      : { OR: [{ published: true, group: { version: { space: { isPublic: true } } } }, { group: { version: { spaceId: { in: opts.scope } } } }] };
+      ? { group: { version: { space: { workspaceId } } } }
+      : { OR: [{ published: true, group: { version: { space: publicSpace } } }, { group: { version: { spaceId: { in: opts.scope } } } }] };
 
   const endpointRows = methodMatch
     ? []
     : await db.$queryRaw<{ id: string }[]>`
         SELECT e.id FROM "Endpoint" e
-        WHERE hub_fold(e.path) LIKE hub_fold(${pattern})
+        JOIN "ApiGroup" g ON g.id = e."groupId" JOIN "ApiVersion" v ON v.id = g."versionId" JOIN "Space" s ON s.id = v."spaceId"
+        WHERE (s."workspaceId" = ${workspaceId} OR s.id = ANY(${scoped}::text[]))
+          AND (hub_fold(e.path) LIKE hub_fold(${pattern})
            OR hub_fold(e.summary) LIKE hub_fold(${pattern})
-           OR hub_fold(coalesce(e."operationId", '')) LIKE hub_fold(${pattern})
+           OR hub_fold(coalesce(e."operationId", '')) LIKE hub_fold(${pattern}))
         LIMIT 200`;
 
   const endpoints = await db.endpoint.findMany({

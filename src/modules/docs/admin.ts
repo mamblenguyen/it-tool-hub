@@ -18,11 +18,11 @@ export async function requireStaff(permission: Permission = "content:read"): Pro
   return user;
 }
 
-/** Projects the user works in (all of them for a global administrator). */
+/** Projects the user works in (every project of the workspace for a Docs administrator). */
 export async function myProjects(user: CurrentUser) {
   const ids = await memberSpaceIds(user);
   return db.space.findMany({
-    where: ids === "all" ? {} : { id: { in: ids } },
+    where: { id: { in: ids } },
     orderBy: [{ position: "asc" }, { createdAt: "asc" }],
   });
 }

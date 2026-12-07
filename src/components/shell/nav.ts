@@ -128,10 +128,34 @@ export const NAV_ORDER: readonly ToolKey[] = [
   "xiangqi",
 ];
 
-export const ADMIN_NAV: readonly NavLink[] = [
-  { href: "/admin/users", label: "Người dùng & phân quyền", icon: Users },
-  { href: "/admin/tool-settings", label: "Cài đặt theo tool", icon: Server },
-  { href: "/admin/audit", label: "Nhật ký hoạt động", icon: History },
+/** Khu quản trị chia nhóm: mỗi nhóm là một mục riêng trong sidebar. */
+export const ADMIN_NAV_GROUPS: readonly { key: string; name: string; links: readonly NavLink[] }[] = [
+  {
+    key: "business",
+    name: "Kinh doanh",
+    links: [
+      { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true },
+      { href: "/admin/orders", label: "Đơn hàng", icon: ClipboardCheck },
+      { href: "/admin/customers", label: "Khách hàng", icon: Briefcase },
+      { href: "/admin/plans", label: "Gói dịch vụ", icon: Layers },
+      { href: "/admin/payment", label: "Thanh toán & đăng ký", icon: KeyRound },
+    ],
+  },
+  { key: "tool-settings", name: "Cấu hình tool", links: [{ href: "/admin/tool-settings", label: "Cài đặt theo tool", icon: Server }] },
+  {
+    key: "system",
+    name: "Hệ thống",
+    links: [
+      { href: "/admin/users", label: "Tài khoản nội bộ", icon: Users },
+      { href: "/admin/audit", label: "Nhật ký hoạt động", icon: History },
+    ],
+  },
+];
+
+/** Menu của khách mua gói (chủ không gian thấy thêm quản lý thành viên). */
+export const customerNav = (isOwner: boolean): NavLink[] => [
+  { href: "/billing", label: "Gói & thanh toán", icon: Layers },
+  ...(isOwner ? [{ href: "/team", label: "Thành viên", icon: Users }] : []),
 ];
 
 export function isActive(pathname: string, link: Pick<NavLink, "href" | "exact">) {

@@ -29,6 +29,10 @@ model User {
   lastLoginAt        DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
+  /// Không gian của tài khoản ("internal" = chủ nền tảng), xem billing.prisma
+  workspaceId        String        @default("internal")
+  workspace          Workspace     @relation(fields: [workspaceId], references: [id])
+  workspaceRole      WorkspaceRole @default(MEMBER)
 
   sessions     Session[]
   toolAccess   ToolAccess[] @relation("ToolAccessUser")
@@ -66,6 +70,8 @@ model User {
   hostedBoardGameMatches BoardGameMatch[] @relation("BoardGameHost")
   joinedBoardGameMatches BoardGameMatch[] @relation("BoardGameGuest")
   wonBoardGameMatches    BoardGameMatch[] @relation("BoardGameWinner")
+
+  @@index([workspaceId])
 }
 
 model Session {

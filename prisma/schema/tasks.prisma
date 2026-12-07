@@ -46,8 +46,12 @@ model TaskProject {
   legacyId    String?             @unique
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+  /// Công việc và lịch sử thuộc không gian của dự án chứa nó
+  workspaceId String              @default("internal")
+  workspace   Workspace           @relation(fields: [workspaceId], references: [id])
 
   @@index([createdAt])
+  @@index([workspaceId])
 }
 
 model TaskProjectMember {

@@ -143,7 +143,7 @@ describe("project-scoped RBAC", () => {
     expect(await removeDocument(id)).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
     expect(await saveCategory(null, form({ spaceId, title: "C", slug: "c" }))).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
     expect(await importOpenApi(form({ versionId: "nope" }))).toMatchObject({ ok: false });
-    expect(await getSpaceRole({ id: users.OUTSIDER.id, email: "", name: "", role: "EDITOR" }, spaceId)).toBeNull();
+    expect(await getSpaceRole({ id: users.OUTSIDER.id, email: "", name: "", role: "EDITOR", workspaceId: "internal" }, spaceId)).toBeNull();
   });
 
   it("the project of an existing document comes from the database, not from the client", async () => {
@@ -194,8 +194,8 @@ describe("project-scoped RBAC", () => {
 
   it("a project role is capped by the account role", async () => {
     await db.spaceMember.create({ data: { spaceId: otherSpaceId, userId: users.REVIEWER.id, role: "EDITOR" } });
-    expect(await getSpaceRole({ id: users.REVIEWER.id, email: "", name: "", role: "REVIEWER" }, otherSpaceId)).toBe("REVIEWER");
-    expect(await getSpaceRole({ id: users.ADMIN.id, email: "", name: "", role: "ADMIN" }, privateSpaceId)).toBe("ADMIN");
+    expect(await getSpaceRole({ id: users.REVIEWER.id, email: "", name: "", role: "REVIEWER", workspaceId: "internal" }, otherSpaceId)).toBe("REVIEWER");
+    expect(await getSpaceRole({ id: users.ADMIN.id, email: "", name: "", role: "ADMIN", workspaceId: "internal" }, privateSpaceId)).toBe("ADMIN");
   });
 
 });

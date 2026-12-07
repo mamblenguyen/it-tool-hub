@@ -6,6 +6,7 @@ import { cache } from "react";
 import { db } from "../db";
 import { AppError } from "../errors";
 import { TOOLS, isValidToolRole, topRole, type ToolKey } from "../tools/registry";
+import type { WorkspaceRole } from "../workspace";
 
 export const SESSION_COOKIE = "hub_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
@@ -21,6 +22,11 @@ export type HubUser = {
   mustChangePassword: boolean;
   /** tool key → role; tools missing here are not available to the user */
   tools: Partial<Record<ToolKey, string>>;
+  /** Data of "Công việc" and "Tài liệu API" is only visible inside the same workspace */
+  workspaceId: string;
+  workspaceRole: WorkspaceRole;
+  /** true: an account of a paying customer (its tools come from the plan) */
+  isCustomer: boolean;
 };
 
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -71,17 +77,30 @@ export const getCurrentUser = cache(async (): Promise<HubUser | null> => {
   if (!token) return null;
   const session = await db.session.findUnique({
     where: { tokenHash: sha256(token) },
-    include: { user: { include: { toolAccess: { select: { tool: true, role: true } } } } },
+    include: { user: { include: { toolAccess: { select: { tool: true, role: true } }, workspace: { select: { kind: true, subscription: { select: { endsAt: true } } } } } } },
   });
   if (!session || session.expiresAt < new Date() || !session.user.active) return null;
   const u = session.user;
+  const isCustomer = u.workspace.kind === "CUSTOMER";
+  // A customer without a running subscription keeps the account and the data, but no tool.
+  const expired = isCustomer && !(u.workspace.subscription && u.workspace.subscription.endsAt > new Date());
   const tools: HubUser["tools"] = {};
-  if (u.systemRole === "SUPER_ADMIN") {
+  if (u.systemRole === "SUPER_ADMIN" && !isCustomer) {
     for (const t of TOOLS) tools[t.key] = topRole(t.key);
-  } else {
+  } else if (!expired) {
     for (const a of u.toolAccess) if (isValidToolRole(a.tool, a.role)) tools[a.tool as ToolKey] = a.role;
   }
-  return { id: u.id, email: u.email, name: u.name, systemRole: u.systemRole, mustChangePassword: u.mustChangePassword, tools };
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    systemRole: isCustomer ? "USER" : u.systemRole,
+    mustChangePassword: u.mustChangePassword,
+    tools,
+    workspaceId: u.workspaceId,
+    workspaceRole: u.workspaceRole,
+    isCustomer,
+  };
 });
 
 export async function requireUser(): Promise<HubUser> {

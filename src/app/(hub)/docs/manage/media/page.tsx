@@ -6,8 +6,8 @@ import { formatDate } from "@/core/utils";
 export const metadata = { title: "Hình ảnh" };
 
 export default async function MediaPage() {
-  await requireStaff("content:write");
-  const items = await db.media.findMany({ orderBy: { createdAt: "desc" }, take: 60, select: { id: true, filename: true, size: true, createdAt: true } });
+  const user = await requireStaff("content:write");
+  const items = await db.media.findMany({ where: { workspaceId: user.workspaceId }, orderBy: { createdAt: "desc" },take: 60, select: { id: true, filename: true, size: true, createdAt: true } });
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Hình ảnh</h1>

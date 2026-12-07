@@ -6,11 +6,11 @@ import { getCurrentUser, requireUser } from "@/core/auth/session";
 import { canUseProject, type ApiEndpointOption, type PersonDTO, type ProjectDTO, type Snapshot, type TaskDTO, type TasksRole, type Viewer } from "./model";
 
 /** The signed-in account as seen by the tool; throws when it has no access to "Công việc". */
-export async function requireViewer(): Promise<Viewer> {
+export async function requireViewer(): Promise<Viewer & { workspaceId: string }> {
   const user = await requireUser();
   const role = user.tools.tasks as TasksRole | undefined;
   if (!role) throw new AppError("FORBIDDEN", "Tài khoản của bạn chưa được cấp quyền dùng tool Công việc");
-  return { id: user.id, name: user.name, role };
+  return { id: user.id, name: user.name, role, workspaceId: user.workspaceId };
 }
 
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -29,7 +29,8 @@ export async function loadVisibleApiEndpoints(): Promise<ApiEndpointOption[]> {
   const endpoints = await db.endpoint.findMany({
     where: {
       published: true,
-      group: { version: { space: user.systemRole === "SUPER_ADMIN" ? {} : { OR: [{ isPublic: true }, ...(docsRole ? [{ id: { in: memberSpaces } }] : [])] } } },
+      // only the Docs projects of the account's own workspace
+      group: { version: { space: { workspaceId: user.workspaceId, ...(user.systemRole === "SUPER_ADMIN" || docsRole === "ADMIN" ? {} : { OR: [{ isPublic: true }, ...(docsRole ? [{ id: { in: memberSpaces } }] : [])] }) } } },
     },
     select: { id: true, method: true, path: true, summary: true, slug: true, deprecated: true, changeKind: true, breaking: true, versionLabel: true, changedAt: true, group: { select: { id: true, slug: true, title: true, version: { select: { label: true, space: { select: { id: true, slug: true, title: true } } } } } } },
     orderBy: [{ group: { version: { space: { position: "asc" } } } }, { group: { version: { position: "asc" } } }, { group: { position: "asc" } }, { position: "asc" }],
@@ -44,10 +45,11 @@ export async function loadVisibleApiEndpoints(): Promise<ApiEndpointOption[]> {
 }
 
 export async function loadSnapshot(): Promise<Snapshot> {
+  const { workspaceId } = await requireViewer();
   const [tasks, projects, people, apiEndpoints] = await Promise.all([
-    db.task.findMany({ include: taskInclude, orderBy: [{ position: "asc" }, { createdAt: "desc" }] }),
-    db.taskProject.findMany({ include: { members: { select: { userId: true, state: true } } }, orderBy: { createdAt: "desc" } }),
-    loadPeople(),
+    db.task.findMany({ where: { project: { workspaceId } }, include: taskInclude, orderBy: [{ position: "asc" }, { createdAt: "desc" }] }),
+    db.taskProject.findMany({ where: { workspaceId }, include: { members: { select: { userId: true, state: true } } }, orderBy: { createdAt: "desc" } }),
+    loadPeople(workspaceId),
     loadVisibleApiEndpoints(),
   ]);
   const visibleIds = new Set(apiEndpoints.map((e) => e.id));
@@ -98,9 +100,9 @@ export async function loadSnapshot(): Promise<Snapshot> {
 }
 
 /** Active accounts that may use the tool: Super Admins (as ADMIN) and everyone with a ToolAccess row. */
-export async function loadPeople(): Promise<PersonDTO[]> {
+export async function loadPeople(workspaceId: string): Promise<PersonDTO[]> {
   const users = await db.user.findMany({
-    where: { active: true, OR: [{ systemRole: "SUPER_ADMIN" }, { toolAccess: { some: { tool: "tasks" } } }] },
+    where: { workspaceId, active: true, OR: [{ systemRole: "SUPER_ADMIN" }, { toolAccess: { some: { tool: "tasks" } } }] },
     select: { id: true, name: true, email: true, systemRole: true, toolAccess: { where: { tool: "tasks" }, select: { role: true } } },
     orderBy: { name: "asc" },
   });
@@ -113,18 +115,18 @@ export async function loadPeople(): Promise<PersonDTO[]> {
 }
 
 /** An assignee must be an active account with access to the tool. */
-export async function assertAssignable(userId: string | null) {
+export async function assertAssignable(userId: string | null, workspaceId: string) {
   if (!userId) return;
   const ok = await db.user.count({
-    where: { id: userId, active: true, OR: [{ systemRole: "SUPER_ADMIN" }, { toolAccess: { some: { tool: "tasks" } } }] },
+    where: { id: userId, workspaceId, active: true, OR: [{ systemRole: "SUPER_ADMIN" }, { toolAccess: { some: { tool: "tasks" } } }] },
   });
   if (!ok) throw new AppError("VALIDATION", "Người phụ trách không có quyền dùng tool Công việc", { assigneeId: "Không hợp lệ" });
 }
 
 /** Chỉ xếp được công việc vào dự án mình được dùng (xem canUseProject) */
-export async function assertProjectUsable(v: Viewer, projectId: string | undefined) {
+export async function assertProjectUsable(v: Viewer & { workspaceId: string }, projectId: string | undefined) {
   if (!projectId) throw new AppError("VALIDATION", "Chọn dự án cho công việc", { projectId: "Bắt buộc" });
-  const p = await db.taskProject.findUnique({ where: { id: projectId }, include: { members: { select: { userId: true, state: true } } } });
+  const p = await db.taskProject.findFirst({ where: { id: projectId, workspaceId: v.workspaceId }, include: { members: { select: { userId: true, state: true } } } });
   if (!p) throw new AppError("VALIDATION", "Dự án không tồn tại", { projectId: "Không hợp lệ" });
   if (!canUseProject(v, p)) throw new AppError("FORBIDDEN", "Bạn cần là thành viên của dự án để xếp công việc vào đó");
 }

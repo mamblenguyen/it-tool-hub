@@ -6,9 +6,10 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const [spaces, docs, groups] = await Promise.all([
-    db.space.findMany({ where: { isPublic: true }, select: { slug: true, updatedAt: true } }),
-    db.document.findMany({ where: { status: "PUBLISHED", space: { isPublic: true } }, select: { slug: true, updatedAt: true, space: { select: { slug: true } } } }),
-    db.apiGroup.findMany({ where: { version: { space: { isPublic: true } } }, select: { slug: true, version: { select: { label: true, space: { select: { slug: true } } } } } }),
+    // only the platform owner's public documentation is advertised to search engines
+    db.space.findMany({ where: { isPublic: true, workspaceId: "internal" }, select: { slug: true, updatedAt: true } }),
+    db.document.findMany({ where: { status: "PUBLISHED", space: { isPublic: true, workspaceId: "internal" } }, select: { slug: true, updatedAt: true, space: { select: { slug: true } } } }),
+    db.apiGroup.findMany({ where: { version: { space: { isPublic: true, workspaceId: "internal" } } }, select: { slug: true, version: { select: { label: true, space: { select: { slug: true } } } } } }),
   ]);
   return [
     ...spaces.map((s) => ({ url: `${base}/docs/${s.slug}`, lastModified: s.updatedAt })),

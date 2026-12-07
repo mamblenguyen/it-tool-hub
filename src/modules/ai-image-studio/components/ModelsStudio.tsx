@@ -1,6 +1,7 @@
 "use client";
 // Mô hình & dịch vụ: FLUX trên Cloudflare Workers AI (tạo / sửa ảnh) + mô hình chạy trên trình duyệt (xoá nền, phóng to):
 // dung lượng, giấy phép, nguồn, trạng thái trên máy này, xoá khỏi bộ nhớ đệm, hướng dẫn kết nối Cloudflare.
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Boxes, Cloud, ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -122,7 +123,7 @@ export function ModelsStudio({ config, isAdmin, quota }: { config: StudioConfig;
           {isAdmin && (
             <Notice tone="info" title="Cài đặt">
               <p>
-                Mô hình mặc định, số ảnh mỗi người mỗi ngày, mô hình xoá nền… ở <a href="/admin/tool-settings">Cài đặt tool → AI Image Studio</a>.
+                Mô hình mặc định, số ảnh mỗi người mỗi ngày, mô hình xoá nền… ở <Link href="/admin/tool-settings/ai-image-studio">Cài đặt tool → AI Image Studio</Link>.
               </p>
             </Notice>
           )}

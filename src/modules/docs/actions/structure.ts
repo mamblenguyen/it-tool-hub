@@ -11,13 +11,21 @@ import { categoryInput, errorCodeInput, navItemInput, parseInput, slugSchema, sp
 import { spaceIdOf } from "@/modules/docs/services/space-lookup";
 import { bool, int, revalidatePublic, run, str } from "@/modules/docs/actions/_util";
 
-// ---------- Spaces (global administrators only) ----------
+/** "space:manage" on one project. The project must belong to the administrator's own workspace. */
+async function requireSpaceAdmin(spaceId: string) {
+  await requirePermission("space:manage");
+  return (await requireSpacePermission(spaceId, "space:manage")).user;
+}
+
+const serverSpaceId = async (id: string) => (await db.apiServer.findUnique({ where: { id }, select: { spaceId: true } }))?.spaceId ?? "";
+
+// ---------- Spaces (Docs administrators, inside their workspace) ----------
 export async function saveSpace(id: string | null, fd: FormData) {
   return run(async () => {
-    const user = await requirePermission("space:manage");
+    const user = id ? await requireSpaceAdmin(id) : await requirePermission("space:manage");
     const data = parseInput(spaceInput, { title: str(fd, "title"), slug: str(fd, "slug"), description: str(fd, "description"), isPublic: bool(fd, "isPublic") });
     try {
-      const space = id ? await db.space.update({ where: { id }, data }) : await db.space.create({ data });
+      const space = id ? await db.space.update({ where: { id }, data }) : await db.space.create({ data: { ...data, workspaceId: user.workspaceId } });
       await audit(user.id, id ? "space.update" : "space.create", "Space", space.id, { isPublic: data.isPublic });
     } catch (e) {
       mapDbError(e);
@@ -28,7 +36,7 @@ export async function saveSpace(id: string | null, fd: FormData) {
 
 export async function deleteSpace(id: string) {
   return run(async () => {
-    const user = await requirePermission("space:manage");
+    const user = await requireSpaceAdmin(id);
     try {
       await db.space.delete({ where: { id } });
     } catch (e) {
@@ -42,11 +50,12 @@ export async function deleteSpace(id: string) {
 // ---------- Project members ----------
 export async function addSpaceMember(fd: FormData) {
   return run(async () => {
-    const actor = await requirePermission("space:manage");
+    await requirePermission("space:manage");
     const data = parseInput(z.object({ spaceId: z.string().min(1), userId: z.string().min(1), role: z.enum(["EDITOR", "REVIEWER"]) }), {
       spaceId: str(fd, "spaceId"), userId: str(fd, "userId"), role: str(fd, "role"),
     });
-    const access = await db.toolAccess.findUnique({ where: { userId_tool: { userId: data.userId, tool: "docs" } } });
+    const actor = await requireSpaceAdmin(data.spaceId);
+    const access = await db.toolAccess.findFirst({ where: { userId: data.userId, tool: "docs", user: { workspaceId: actor.workspaceId } } });
     if (!access) throw new AppError("VALIDATION", "Tài khoản này chưa được cấp quyền dùng tool Tài liệu API (Super Admin cấp ở trang Quản trị Hub)");
     try {
       await db.spaceMember.upsert({
@@ -64,7 +73,7 @@ export async function addSpaceMember(fd: FormData) {
 
 export async function removeSpaceMember(spaceId: string, userId: string) {
   return run(async () => {
-    const actor = await requirePermission("space:manage");
+    const actor = await requireSpaceAdmin(spaceId);
     await db.spaceMember.deleteMany({ where: { spaceId, userId } });
     await audit(actor.id, "member.remove", "Space", spaceId, { userId });
     revalidatePublic();
@@ -261,10 +270,10 @@ export async function deleteApiGroup(id: string) {
   });
 }
 
-// ---------- Trusted servers (global administrators only: they unlock the Try-it proxy) ----------
+// ---------- Trusted servers (Docs administrators only: they unlock the Try-it proxy) ----------
 export async function saveApiServer(fd: FormData) {
   return run(async () => {
-    const user = await requirePermission("space:manage");
+    const user = await requireSpaceAdmin(str(fd, "spaceId"));
     const data = parseInput(
       z.object({
         spaceId: z.string().min(1),
@@ -286,7 +295,8 @@ export async function saveApiServer(fd: FormData) {
 
 export async function toggleTryIt(id: string, enabled: boolean) {
   return run(async () => {
-    const user = await requirePermission("space:manage");
+    await requirePermission("space:manage"); // authenticate before touching the database
+    const user = await requireSpaceAdmin(await serverSpaceId(id));
     await db.apiServer.update({ where: { id }, data: { tryItEnabled: !!enabled } }).catch((e) => mapDbError(e));
     await audit(user.id, "apiserver.tryit", "ApiServer", id, { enabled });
     revalidatePublic();
@@ -295,7 +305,8 @@ export async function toggleTryIt(id: string, enabled: boolean) {
 
 export async function deleteApiServer(id: string) {
   return run(async () => {
-    const user = await requirePermission("space:manage");
+    await requirePermission("space:manage"); // authenticate before touching the database
+    const user = await requireSpaceAdmin(await serverSpaceId(id));
     await db.apiServer.delete({ where: { id } }).catch((e) => mapDbError(e));
     await audit(user.id, "apiserver.delete", "ApiServer", id);
     revalidatePublic();

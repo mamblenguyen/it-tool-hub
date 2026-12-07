@@ -12,7 +12,7 @@ export function CloudStatus({ config, quota, isAdmin }: { config: StudioConfig; 
         <p>Tạo / sửa ảnh dùng FLUX qua Cloudflare Workers AI (miễn phí theo hạn mức ngày). Super Admin cần nhập Cloudflare Account ID và API token.</p>
         {isAdmin ? (
           <p>
-            Vào <Link href="/admin/tool-settings">Cài đặt tool → AI Image Studio</Link> — hướng dẫn tạo token: <Link href="/ai-image-studio/models">Mô hình &amp; dịch vụ</Link>.
+            Vào <Link href="/admin/tool-settings/ai-image-studio">Cài đặt tool → AI Image Studio</Link> — hướng dẫn tạo token: <Link href="/ai-image-studio/models">Mô hình &amp; dịch vụ</Link>.
           </p>
         ) : (
           <p>Hãy báo Super Admin của Hub.</p>

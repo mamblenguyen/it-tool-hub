@@ -27,9 +27,11 @@ import type { HubUser } from "@/core/auth/session";
 import { TOOLS, TOOL_CATEGORY_LABEL, roleLabel, type ToolCategory, type ToolKey } from "@/core/tools/registry";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/core/utils";
-import { ADMIN_NAV, NAV_ORDER, TOOL_NAV, isActive, type NavLink } from "./nav";
+import { ADMIN_NAV_GROUPS, NAV_ORDER, TOOL_NAV, customerNav, isActive, type NavLink } from "./nav";
 
-type Group = { key: ToolKey | "admin"; name: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; category?: ToolCategory };
+type Group = { key: ToolKey | `admin:${string}` | "workspace"; name: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; category?: ToolCategory };
+
+const isTool = (g: Group) => !!g.category;
 
 const COLLAPSE_KEY = "hub-sidebar-collapsed";
 const COLLAPSE_EVENT = "hub-sidebar-collapsed-change";
@@ -83,7 +85,12 @@ function buildGroups(user: HubUser, docsLinks: string[]): { groups: Group[]; loc
     (user.tools[key] ? groups : locked).push(group);
   }
   if (user.systemRole === "SUPER_ADMIN") {
-    groups.push({ key: "admin", name: "Quản trị Hub", href: "/admin/users", icon: ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: [...ADMIN_NAV] });
+    for (const g of ADMIN_NAV_GROUPS) {
+      groups.push({ key: `admin:${g.key}`, name: g.name, href: g.links[0].href, icon: g.links[0].icon ?? ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: [...g.links] });
+    }
+  }
+  if (user.isCustomer) {
+    groups.push({ key: "workspace", name: "Tài khoản của đội", href: "/billing", icon: ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: customerNav(user.workspaceRole === "OWNER") });
   }
   return { groups, locked };
 }
@@ -215,9 +222,9 @@ function SidebarBody({
       return next;
     });
 
-  const tools = groups.filter((g) => g.key !== "admin" && g.category !== "game");
-  const games = groups.filter((g) => g.key !== "admin" && g.category === "game");
-  const admin = groups.find((g) => g.key === "admin");
+  const tools = groups.filter((g) => isTool(g) && g.category !== "game");
+  const games = groups.filter((g) => g.category === "game");
+  const admin = groups.filter((g) => !isTool(g));
 
   const renderGroup = (g: Group) => {
     const active = groupActive(pathname, g);
@@ -317,14 +324,14 @@ function SidebarBody({
         {games.length > 0 && <SectionLabel collapsed={collapsed}>{TOOL_CATEGORY_LABEL.game}</SectionLabel>}
         {games.map(renderGroup)}
 
-        {admin && <SectionLabel collapsed={collapsed}>Quản trị</SectionLabel>}
-        {admin && renderGroup(admin)}
+        {admin.length > 0 && <SectionLabel collapsed={collapsed}>Quản trị</SectionLabel>}
+        {admin.map(renderGroup)}
 
         {!collapsed && locked.length > 0 && (
           <>
             <SectionLabel collapsed={false}>Chưa có quyền</SectionLabel>
             {locked.map((g) => (
-              <p key={g.key} title="Liên hệ Super Admin để được cấp quyền" className="flex items-center gap-2.5 px-2 py-1.5 text-sm text-muted-foreground/70">
+              <p key={g.key} title={user.isCustomer ? "Chưa có trong gói của bạn" : "Liên hệ Super Admin để được cấp quyền"}className="flex items-center gap-2.5 px-2 py-1.5 text-sm text-muted-foreground/70">
                 <span className="grid size-7 place-items-center rounded-md bg-muted/60"><g.icon className="size-4" /></span>
                 <span className="flex-1 truncate">{g.name}</span>
                 <Lock className="size-3.5" />

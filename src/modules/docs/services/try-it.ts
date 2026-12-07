@@ -4,6 +4,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { db } from "@/core/db";
 import { AppError } from "@/core/errors";
+import { INTERNAL_WORKSPACE_ID } from "@/core/workspace";
 
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const TIMEOUT_MS = 10_000;
@@ -29,7 +30,7 @@ export function isPrivateIp(ip: string): boolean {
   );
 }
 
-export type TryItRequest = { server: string; method: string; path: string; query: Record<string, string>; headers: Record<string, string>; body?: string };
+export type TryItRequest = { server: string; method: string; path: string; query: Record<string, string>; headers: Record<string, string>; body?: string; spaceId?: string };
 export type TryItResponse = { status: number; statusText: string; headers: Record<string, string>; body: string; truncated: boolean; durationMs: number };
 
 /**
@@ -42,7 +43,7 @@ export async function runTryIt(req: TryItRequest): Promise<TryItResponse> {
   const method = req.method.toUpperCase();
   if (!ALLOWED_METHODS.has(method)) throw new AppError("BAD_REQUEST", "HTTP method không hợp lệ");
 
-  const trusted = await db.apiServer.findFirst({ where: { url: req.server, tryItEnabled: true } });
+  const trusted = await db.apiServer.findFirst({ where: { url: req.server, tryItEnabled: true, ...(req.spaceId ? { spaceId: req.spaceId } : {}) }, include: { space: { select: { workspaceId: true } } } });
   if (!trusted) throw new AppError("FORBIDDEN", "Server này không được phép thử API");
 
   const base = new URL(trusted.url);
@@ -52,7 +53,8 @@ export async function runTryIt(req: TryItRequest): Promise<TryItResponse> {
   }
 
   const allowedHosts = configString(await getToolConfig("docs"), "TRYIT_ALLOWED_HOSTS").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
-  const hostAllowlisted = allowedHosts.includes(base.hostname.toLowerCase());
+  // The internal-network exception is for the platform owner only: a customer's server must be public.
+  const hostAllowlisted = trusted.space.workspaceId === INTERNAL_WORKSPACE_ID && allowedHosts.includes(base.hostname.toLowerCase());
   const addrs = isIP(base.hostname) ? [{ address: base.hostname }] : await lookup(base.hostname, { all: true }).catch(() => []);
   if (!addrs.length) throw new AppError("BAD_REQUEST", "Không phân giải được tên miền");
   if (!hostAllowlisted && addrs.some((a) => isPrivateIp(a.address))) {

@@ -10,7 +10,7 @@ export const metadata = { title: "Phản hồi" };
 export default async function FeedbackPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const user = await requireStaff("feedback:read");
   const ids = await memberSpaceIds(user);
-  const where = ids === "all" ? {} : { document: { spaceId: { in: ids } } };
+  const where = { document: { spaceId: { in: ids } } };
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const size = 25;
   const [items, total] = await Promise.all([

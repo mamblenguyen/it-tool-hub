@@ -1,6 +1,7 @@
 import "server-only";
 import { db, type Tx } from "@/core/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { INTERNAL_WORKSPACE_ID } from "@/core/workspace";
 import {
   PRIORITY_LABELS,
   PROJECT_STATUS_LABELS,
@@ -109,9 +110,15 @@ export async function logActivity(
 
 export const ACTIVITY_PAGE = 30;
 
+/** History visible to a workspace. Old rows without a project can only belong to the internal workspace. */
+export function activityScope(workspaceId: string): Prisma.TaskActivityWhereInput {
+  const own = { project: { workspaceId } };
+  return workspaceId === INTERNAL_WORKSPACE_ID ? { OR: [own, { projectId: null }] } : own;
+}
+
 /** Lịch sử mới nhất trước; phân trang bằng `before` (ISO của dòng cuối trang trước). */
-export async function loadActivity(filter: ActivityFilter): Promise<{ items: ActivityDTO[]; more: boolean }> {
-  const where: Prisma.TaskActivityWhereInput = {};
+export async function loadActivity(filter: ActivityFilter, workspaceId: string): Promise<{ items: ActivityDTO[]; more: boolean }> {
+  const where: Prisma.TaskActivityWhereInput = { AND: [activityScope(workspaceId)] };
   if (filter.projectId === "none") where.projectId = null;
   else if (filter.projectId) where.projectId = filter.projectId;
   if (filter.taskId) where.taskId = filter.taskId;

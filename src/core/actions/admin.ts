@@ -11,6 +11,7 @@ import { TOOLS, getTool, getToolSettings, isValidToolRole, type ToolKey } from "
 import { setToolSetting } from "@/core/tool-settings";
 import { parseSetting } from "@/core/tools/settings-spec";
 import { parseInput, userCreateSchema, userUpdateSchema } from "@/core/validation";
+import { INTERNAL_WORKSPACE_ID } from "@/core/workspace";
 import { run, str } from "./_util";
 
 const refresh = () => revalidatePath("/admin", "layout");
@@ -68,7 +69,10 @@ export async function updateUser(userId: string, patch: { name?: string; systemR
     const input = parseInput(userUpdateSchema, patch);
     const target = await db.user.findUnique({ where: { id: userId } });
     if (!target) throw new AppError("NOT_FOUND", "Không tìm thấy tài khoản");
-    if (userId === me.id && (input.active === false || input.systemRole === "USER")) {
+    if (target.workspaceId !== INTERNAL_WORKSPACE_ID && input.systemRole === "SUPER_ADMIN") {
+      throw new AppError("CONFLICT", "Tài khoản của khách hàng không thể làm Super Admin");
+    }
+    if (userId === me.id &&(input.active === false || input.systemRole === "USER")) {
       throw new AppError("CONFLICT", "Không thể tự khóa hoặc tự hạ quyền tài khoản của chính mình");
     }
     const losesSuperAdmin = target.systemRole === "SUPER_ADMIN" && (input.systemRole === "USER" || input.active === false);
@@ -88,6 +92,9 @@ export async function setToolAccess(userId: string, tool: string, role: string |
     const me = await requireSuperAdmin();
     if (!getTool(tool)) throw new AppError("VALIDATION", "Tool không tồn tại");
     if (role !== null && !isValidToolRole(tool, role)) throw new AppError("VALIDATION", "Vai trò không hợp lệ");
+    if (await db.user.count({ where: { id: userId, workspaceId: { not: INTERNAL_WORKSPACE_ID } } })) {
+      throw new AppError("CONFLICT", "Quyền của tài khoản khách hàng do gói quyết định");
+    }
     if (role === null) {
       await db.toolAccess.deleteMany({ where: { userId, tool } });
     } else {

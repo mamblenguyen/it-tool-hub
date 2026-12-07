@@ -29,14 +29,15 @@ import { diffProject, diffTask, loadActivity, logActivity, type TaskState } from
  * the browser can update without a second request.
  */
 
-async function findTask(id: string) {
-  const t = await db.task.findUnique({ where: { id }, include: { members: { select: { userId: true, state: true } } } });
+// Records of another workspace are "not found": their existence is never revealed.
+async function findTask(id: string, workspaceId: string) {
+  const t = await db.task.findFirst({ where: { id, project: { workspaceId } }, include: { members: { select: { userId: true, state: true } } } });
   if (!t) throw new AppError("NOT_FOUND", "Không tìm thấy công việc");
   return t;
 }
 
-async function findProject(id: string) {
-  const p = await db.taskProject.findUnique({ where: { id }, include: { members: { select: { userId: true, state: true } } } });
+async function findProject(id: string, workspaceId: string) {
+  const p = await db.taskProject.findFirst({ where: { id, workspaceId }, include: { members: { select: { userId: true, state: true } } } });
   if (!p) throw new AppError("NOT_FOUND", "Không tìm thấy dự án");
   return p;
 }
@@ -75,11 +76,11 @@ export async function createTask(raw: TaskInput): Promise<ActionResult<Snapshot>
   return run(async () => {
     const v = await requireViewer();
     const input = parseInput(taskInputSchema, raw);
-    await assertAssignable(input.assigneeId);
+    await assertAssignable(input.assigneeId, v.workspaceId);
     await assertProjectUsable(v, input.projectId);
     const projectId = input.projectId!;
     const links = input.kind === "GENERAL" ? [] : await endpointLinks(input.apiEndpointIds);
-    const last = await db.task.aggregate({ where: { status: input.status }, _max: { position: true } });
+    const last = await db.task.aggregate({ where: { status: input.status, project: { workspaceId: v.workspaceId } }, _max: { position: true } });
     const task = await db.task.create({
       data: {
         title: input.title, topic: input.topic, description: input.description, status: input.status, priority: input.priority, kind: input.kind, assigneeId: input.assigneeId,
@@ -104,10 +105,10 @@ export async function createTask(raw: TaskInput): Promise<ActionResult<Snapshot>
 export async function updateTask(id: string, raw: TaskInput): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const task = await findTask(id);
+    const task = await findTask(id, v.workspaceId);
     if (!canEditTask(v, task)) throw cannotEdit();
     const input = parseInput(taskInputSchema, raw);
-    if (input.assigneeId !== task.assigneeId) await assertAssignable(input.assigneeId);
+    if (input.assigneeId !== task.assigneeId) await assertAssignable(input.assigneeId, v.workspaceId);
     const projectId = input.projectId ?? task.projectId;
     if (projectId !== task.projectId) await assertProjectUsable(v, projectId);
     const links = input.kind === "GENERAL" ? [] : await endpointLinks(input.apiEndpointIds);
@@ -147,7 +148,7 @@ export async function updateTask(id: string, raw: TaskInput): Promise<ActionResu
 export async function rescheduleTask(id: string, dueDate: string): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const task = await findTask(id);
+    const task = await findTask(id, v.workspaceId);
     if (!canEditTask(v, task)) throw cannotEdit();
     const key = dueDate ? parseInput(dateKeySchema, dueDate) : "";
     const updated = await db.task.update({ where: { id }, data: { dueDate: toDate(key) } });
@@ -167,13 +168,13 @@ export async function rescheduleTask(id: string, dueDate: string): Promise<Actio
 export async function moveTask(id: string, status: TaskStatus, orderedIds: string[]): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const task = await findTask(id);
+    const task = await findTask(id, v.workspaceId);
     if (!canEditTask(v, task)) throw cannotEdit();
     if (!["TODO", "IN_PROGRESS", "REVIEW", "DONE"].includes(status)) throw new AppError("VALIDATION", "Trạng thái không hợp lệ");
     const ids = orderedIds.filter((x) => typeof x === "string").slice(0, 2000);
     await db.$transaction([
       db.task.update({ where: { id }, data: { status } }),
-      ...ids.map((taskId, position) => db.task.updateMany({ where: { id: taskId, status }, data: { position } })),
+      ...ids.map((taskId, position) => db.task.updateMany({ where: { id: taskId, status, project: { workspaceId: v.workspaceId } }, data: { position } })),
     ]);
     if (task.status !== status) {
       const changes = await diffTask(task, { ...(task as TaskState), status });
@@ -187,7 +188,7 @@ export async function moveTask(id: string, status: TaskStatus, orderedIds: strin
 export async function deleteTask(id: string): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const task = await findTask(id);
+    const task = await findTask(id, v.workspaceId);
     if (!canDeleteTask(v, task)) throw forbidden("Chỉ người tạo công việc hoặc Quản trị mới có thể xóa");
     await db.task.delete({ where: { id } });
     await logActivity({ actorId: v.id, kind: "task.delete", subject: task.title, taskId: id, projectIds: [task.projectId] });
@@ -199,7 +200,7 @@ export async function deleteTask(id: string): Promise<ActionResult<Snapshot>> {
 export async function requestTaskAccess(id: string): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const task = await findTask(id);
+    const task = await findTask(id, v.workspaceId);
     if (canEditTask(v, task)) return loadSnapshot();
     await db.taskMember.upsert({ where: { taskId_userId: { taskId: id, userId: v.id } }, create: { taskId: id, userId: v.id, state: "PENDING" }, update: {} });
     await logActivity({ actorId: v.id, kind: "task.join_request", subject: task.title, taskId: id, projectIds: [task.projectId] });
@@ -213,7 +214,7 @@ const memberName = async (userId: string) => (await db.user.findUnique({ where: 
 export async function approveTaskAccess(id: string, userId: string): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const task = await findTask(id);
+    const task = await findTask(id, v.workspaceId);
     if (!canApproveTask(v, task)) throw forbidden("Chỉ người tạo, Quản lý hoặc Quản trị mới có thể duyệt");
     const r = await db.taskMember.updateMany({ where: { taskId: id, userId, state: "PENDING" }, data: { state: "APPROVED" } });
     if (r.count === 0) throw new AppError("BAD_REQUEST", "Người dùng này không có yêu cầu đang chờ");
@@ -234,7 +235,7 @@ export async function createProject(raw: { name: string; description: string }):
     if (limit > 0 && v.role !== "ADMIN" && (await db.taskProject.count({ where: { ownerId: v.id } })) >= limit) {
       throw new AppError("VALIDATION", `Mỗi người được tạo tối đa ${limit} dự án. Hãy lưu trữ / xoá dự án cũ hoặc nhờ Quản trị viên.`);
     }
-    const p = await db.taskProject.create({ data: { ...input, ownerId: v.id, members: { create: { userId: v.id, state: "APPROVED" } } } });
+    const p = await db.taskProject.create({ data: { ...input, workspaceId: v.workspaceId, ownerId: v.id, members: { create: { userId: v.id, state: "APPROVED" } } } });
     await logActivity({ actorId: v.id, kind: "project.create", subject: p.name, projectIds: [p.id], changes: diffProject(null, p) });
     await audit(v.id, "taskProject.create", "TaskProject", p.id, { name: p.name });
     return loadSnapshot();
@@ -244,7 +245,7 @@ export async function createProject(raw: { name: string; description: string }):
 export async function updateProject(id: string, raw: { name: string; description: string; status: string }): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const p = await findProject(id);
+    const p = await findProject(id, v.workspaceId);
     if (!canEditProject(v, p)) throw forbidden();
     const input = parseInput(projectInputSchema, raw);
     const updated = await db.taskProject.update({ where: { id }, data: input });
@@ -258,7 +259,7 @@ export async function updateProject(id: string, raw: { name: string; description
 export async function deleteProject(id: string): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const p = await findProject(id);
+    const p = await findProject(id, v.workspaceId);
     if (!canDeleteProject(v, p)) throw forbidden("Chỉ chủ dự án hoặc Quản trị mới có thể xóa");
     // every task belongs to a project: refuse while tasks remain (the database refuses too, ON DELETE RESTRICT)
     const remaining = await db.task.count({ where: { projectId: id } });
@@ -273,7 +274,7 @@ export async function deleteProject(id: string): Promise<ActionResult<Snapshot>>
 export async function requestProjectAccess(id: string): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const p = await findProject(id);
+    const p = await findProject(id, v.workspaceId);
     if (p.ownerId === v.id) return loadSnapshot();
     await db.taskProjectMember.upsert({ where: { projectId_userId: { projectId: id, userId: v.id } }, create: { projectId: id, userId: v.id, state: "PENDING" }, update: {} });
     await logActivity({ actorId: v.id, kind: "project.join_request", subject: p.name, projectIds: [id] });
@@ -285,7 +286,7 @@ export async function requestProjectAccess(id: string): Promise<ActionResult<Sna
 export async function approveProjectAccess(id: string, userId: string): Promise<ActionResult<Snapshot>> {
   return run(async () => {
     const v = await requireViewer();
-    const p = await findProject(id);
+    const p = await findProject(id, v.workspaceId);
     if (!canEditProject(v, p)) throw forbidden("Chỉ chủ dự án, Quản lý hoặc Quản trị mới có thể duyệt");
     const r = await db.taskProjectMember.updateMany({ where: { projectId: id, userId, state: "PENDING" }, data: { state: "APPROVED" } });
     if (r.count === 0) throw new AppError("BAD_REQUEST", "Người dùng này không có yêu cầu đang chờ");
@@ -308,7 +309,7 @@ const activityFilterSchema = z.object({
 
 export async function getActivity(filter: ActivityFilter): Promise<ActionResult<{ items: ActivityDTO[]; more: boolean }>> {
   return run(async () => {
-    await requireViewer();
-    return loadActivity(parseInput(activityFilterSchema, filter));
+    const v = await requireViewer();
+    return loadActivity(parseInput(activityFilterSchema, filter), v.workspaceId);
   });
 }

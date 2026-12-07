@@ -19,6 +19,19 @@ const HUB_ACTIONS: Record<string, string> = {
   "access.revoke": "Thu hồi quyền công cụ",
   "session.revoke_all": "Đăng xuất mọi thiết bị",
   "session.revoke_others": "Đăng xuất thiết bị khác",
+  "billing.register": "Khách đăng ký",
+  "billing.order": "Tạo đơn hàng",
+  "billing.claim": "Khách báo đã chuyển khoản",
+  "billing.cancel": "Khách hủy đơn",
+  "billing.approve": "Duyệt đơn hàng",
+  "billing.reject": "Từ chối đơn hàng",
+  "billing.set_end": "Đổi hạn thuê bao",
+  "billing.plan_save": "Lưu gói dịch vụ",
+  "billing.plan_delete": "Xóa gói dịch vụ",
+  "billing.settings": "Cài đặt thanh toán",
+  "team.add": "Thêm thành viên",
+  "team.set_active": "Khóa / mở thành viên",
+  "team.reset_password": "Đặt lại mật khẩu thành viên",
 };
 
 export default async function HubAuditPage({ searchParams }: { searchParams: Promise<{ page?: string; action?: string; tool?: string }> }) {

@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     if (!mime) throw new AppError("VALIDATION", "Chỉ chấp nhận PNG, JPEG, GIF, WebP");
     const alt = typeof fd.get("alt") === "string" ? String(fd.get("alt")).slice(0, 200) : null;
     const media = await db.media.create({
-      data: { filename: file.name.replace(/[^\w.\- ]/g, "_").slice(0, 120), mime, size: data.length, alt, data, uploadedById: user.id },
+      data: { filename: file.name.replace(/[^\w.\- ]/g, "_").slice(0, 120), mime, size: data.length, alt, data, uploadedById: user.id, workspaceId: user.workspaceId },
     });
     await audit(user.id, "media.upload", "Media", media.id, { mime, size: data.length });
     return NextResponse.json({ id: media.id, url: `/api/media/${media.id}` }, { status: 201 });

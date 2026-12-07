@@ -1,0 +1,98 @@
+// Bán Hub theo gói: không gian khách hàng (workspace), gói, đơn hàng chuyển khoản, thuê bao.
+// Mỗi tài khoản thuộc đúng MỘT không gian. Dữ liệu Công việc / Tài liệu API được tách theo không gian.
+
+enum WorkspaceKind {
+  /// Không gian của chủ nền tảng (id cố định "internal"), phân quyền từng tool như trước
+  INTERNAL
+  /// Khách mua gói: quyền dùng tool lấy từ gói còn hạn
+  CUSTOMER
+}
+
+enum WorkspaceRole {
+  OWNER
+  MEMBER
+}
+
+enum BillingPeriod {
+  MONTH
+  YEAR
+}
+
+enum OrderStatus {
+  /// Chờ khách chuyển khoản
+  PENDING
+  /// Khách báo đã chuyển, chờ admin kiểm tra
+  CLAIMED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model Workspace {
+  id        String        @id @default(cuid())
+  name      String
+  kind      WorkspaceKind @default(CUSTOMER)
+  phone     String        @default("")
+  createdAt DateTime      @default(now())
+
+  users        User[]
+  taskProjects TaskProject[]
+  spaces       Space[]
+  media        Media[]
+  orders       Order[]
+  subscription Subscription?
+}
+
+model Plan {
+  id           String   @id @default(cuid())
+  name         String
+  description  String   @default("")
+  /// VNĐ. 0 = không bán theo kỳ này
+  priceMonthly Int      @default(0)
+  priceYearly  Int      @default(0)
+  /// Khoá tool trong src/core/tools/registry.ts
+  tools        String[]
+  /// Số tài khoản tối đa của một không gian (tính cả chủ)
+  maxMembers   Int      @default(1)
+  /// Số ảnh AI Image Studio mỗi ngày cho cả không gian
+  aiPerDay     Int      @default(20)
+  active       Boolean  @default(true)
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders        Order[]
+  subscriptions Subscription[]
+}
+
+model Order {
+  id          String        @id @default(cuid())
+  /// Mã ghi trong nội dung chuyển khoản
+  code        String        @unique
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  planId      String
+  plan        Plan          @relation(fields: [planId], references: [id], onDelete: Restrict)
+  period      BillingPeriod
+  amount      Int
+  status      OrderStatus   @default(PENDING)
+  adminNote   String        @default("")
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@index([workspaceId, createdAt])
+}
+
+model Subscription {
+  workspaceId String    @id
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  planId      String
+  plan        Plan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  startsAt    DateTime
+  endsAt      DateTime
+  updatedAt   DateTime  @updatedAt
+
+  @@index([endsAt])
+}

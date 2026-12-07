@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/core/db";
 import type { HubUser } from "@/core/auth/session";
 import { STATE_ROW } from "@/modules/news/service";
+import { activityScope } from "@/modules/tasks/activity";
 import { STATUS_ORDER, type TaskPriority, type TaskStatus } from "@/modules/tasks/model";
 
 /** Số liệu cho trang chủ. Mỗi khối chỉ được nạp khi tài khoản có quyền tương ứng; khối không có quyền là null. */
@@ -33,26 +34,27 @@ const DAY = 86_400_000;
 const vnKey = (ms: number) => new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
 
 async function loadTasks(user: HubUser): Promise<DashboardData["tasks"]> {
+  const inWorkspace = { project: { workspaceId: user.workspaceId } };
   const todayKey = vnKey(Date.now());
   const today = new Date(`${todayKey}T00:00:00.000Z`);
   const soon = new Date(today.getTime() + 7 * DAY);
   const weekAgo = new Date(Date.now() - 7 * DAY);
   const [byStatus, overdue, dueSoon, criticalOpen, heatRows, doneRecent, mine, projects, perProject, activity] = await Promise.all([
-    db.task.groupBy({ by: ["status"], _count: { _all: true } }),
-    db.task.count({ where: { status: { not: "DONE" }, dueDate: { lt: today } } }),
-    db.task.count({ where: { status: { not: "DONE" }, dueDate: { gte: today, lte: soon } } }),
-    db.task.count({ where: { status: { not: "DONE" }, priority: "CRITICAL" } }),
-    db.taskActivity.findMany({ where: { createdAt: { gte: new Date(Date.now() - 98 * DAY) } }, select: { createdAt: true } }),
-    db.task.findMany({ where: { status: "DONE", updatedAt: { gte: weekAgo } }, select: { updatedAt: true } }),
+    db.task.groupBy({ by: ["status"], where: inWorkspace, _count: { _all: true } }),
+    db.task.count({ where: { ...inWorkspace, status: { not: "DONE" }, dueDate: { lt: today } } }),
+    db.task.count({ where: { ...inWorkspace, status: { not: "DONE" }, dueDate: { gte: today, lte: soon } } }),
+    db.task.count({ where: { ...inWorkspace, status: { not: "DONE" }, priority: "CRITICAL" } }),
+    db.taskActivity.findMany({ where: { AND: [activityScope(user.workspaceId), { createdAt: { gte: new Date(Date.now() - 98 * DAY) } }] }, select: { createdAt: true } }),
+    db.task.findMany({ where: { ...inWorkspace, status: "DONE", updatedAt: { gte: weekAgo } }, select: { updatedAt: true } }),
     db.task.findMany({
-      where: { assigneeId: user.id, status: { not: "DONE" } },
+      where: { ...inWorkspace, assigneeId: user.id, status: { not: "DONE" } },
       orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { updatedAt: "desc" }],
       take: 6,
       select: { id: true, title: true, status: true, priority: true, dueDate: true, project: { select: { name: true } } },
     }),
-    db.taskProject.findMany({ orderBy: { createdAt: "desc" }, take: 8, select: { id: true, name: true, status: true } }),
-    db.task.groupBy({ by: ["projectId", "status"], _count: { _all: true } }),
-    db.taskActivity.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true } } } }),
+    db.taskProject.findMany({ where: { workspaceId: user.workspaceId }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, name: true, status: true } }),
+    db.task.groupBy({ by: ["projectId", "status"], where: inWorkspace, _count: { _all: true } }),
+    db.taskActivity.findMany({ where: activityScope(user.workspaceId), orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true } } } }),
   ]);
   const counts = Object.fromEntries(STATUS_ORDER.map((s) => [s, 0])) as Record<TaskStatus, number>;
   for (const r of byStatus) counts[r.status] = r._count._all;

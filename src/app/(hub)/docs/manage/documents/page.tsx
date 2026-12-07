@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Select } from "@/components/ui/form";
-import { memberSpaceIds } from "@/modules/docs/auth/access";
 import { myProjects, requireStaff } from "@/modules/docs/admin";
 import { formatDate } from "@/core/utils";
 import { listDocuments } from "@/modules/docs/services/documents";
@@ -21,7 +20,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const chosen = spaces.find((s) => s.slug === sp.space);
   const status = STATUSES.find((s) => s === sp.status);
   // Documents of projects the user does not belong to are never listed.
-  const scope = chosen ? [chosen.id] : ((await memberSpaceIds(user)) === "all" ? undefined : spaces.map((s) => s.id));
+  const scope = chosen ? [chosen.id] : spaces.map((s) => s.id);
   const result = await listDocuments({ spaceIds: scope, status, q: sp.q?.slice(0, 100), page: Number(sp.page) || 1 });
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const qs = (page: number) => new URLSearchParams({ ...(sp.space ? { space: sp.space } : {}), ...(status ? { status } : {}), ...(sp.q ? { q: sp.q } : {}), page: String(page) }).toString();

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requirePageUser } from "@/core/auth/session";
 import { getTool } from "@/core/tools/registry";
 import { configString, getToolConfig } from "@/core/tool-settings";
@@ -10,6 +11,8 @@ export const metadata: Metadata = { title: { absolute: "IT Tool Hub" } };
 
 export default async function HubHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const user = await requirePageUser("/");
+  // Khách chưa có gói còn hạn không có tool nào để hiện: đưa tới trang thanh toán.
+  if (user.isCustomer && Object.keys(user.tools).length === 0) redirect("/billing");
   const { denied } = await searchParams;
   const deniedName = denied === "admin" ? "Quản trị Hub" : denied ? getTool(denied)?.name : undefined;
   // Trang mở ra khi bấm thẻ Công việc (cài đặt TASKS_DEFAULT_VIEW); mục "Tổng quan" trong menu vẫn là /tasks.

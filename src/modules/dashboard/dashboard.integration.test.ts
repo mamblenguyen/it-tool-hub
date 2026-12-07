@@ -11,7 +11,7 @@ const tag = `db${Date.now().toString(36)}`;
 let userId = "";
 let projectId = "";
 
-const hubUser = (over: Partial<HubUser>): HubUser => ({ id: userId, email: `${tag}@test.local`, name: "Tester", systemRole: "USER", mustChangePassword: false, tools: {}, ...over });
+const hubUser = (over: Partial<HubUser>): HubUser => ({ id: userId, email: `${tag}@test.local`, name: "Tester", systemRole: "USER", mustChangePassword: false, tools: {}, workspaceId: "internal", workspaceRole: "MEMBER", isCustomer: false, ...over });
 const day = (offset: number) => new Date(`${new Date(Date.now() + 7 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10)}T00:00:00.000Z`);
 
 beforeAll(async () => {

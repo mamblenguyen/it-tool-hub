@@ -11,12 +11,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { denied } = await searchParams;
   const scope = await memberSpaceIds(user);
   const [s, recent, empty, projects] = await Promise.all([
-    dashboardStats(scope === "all" ? undefined : scope),
+    dashboardStats(scope),
     can(user.role, "audit:read")
-      ? db.auditLog.findMany({ where: { tool: "docs" }, orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { name: true } } } })
+      ? db.auditLog.findMany({ where: { tool: "docs", user: { workspaceId: user.workspaceId } }, orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { name: true } } } })
       : Promise.resolve([]),
-    // Search terms are not tied to a project, so only administrators see them.
-    user.role === "ADMIN"
+    // Search terms are not tied to a project; they are collected for the internal workspace only.
+    user.role === "ADMIN" && user.workspaceId === "internal"
       ? db.searchQueryLog.groupBy({ by: ["query"], _count: { query: true }, orderBy: { _count: { query: "desc" } }, take: 8 })
       : Promise.resolve([]),
     myProjects(user),
@@ -51,7 +51,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </ul>
       </section>
       <div className="grid gap-6 lg:grid-cols-2">
-        {user.role === "ADMIN" && <section className="rounded-xl border bg-card shadow-xs p-5">
+        {user.role === "ADMIN" && user.workspaceId === "internal" && <section className="rounded-xl border bg-card shadow-xs p-5">
           <h2 className="font-semibold">Tìm kiếm không có kết quả</h2>
           <ul className="mt-3 space-y-1 text-sm">
             {empty.map((e) => <li key={e.query} className="flex justify-between"><span>{e.query}</span><span className="text-muted-foreground">{e._count.query}</span></li>)}

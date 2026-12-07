@@ -159,11 +159,27 @@ for (const src of thumbs) {
 }
 
 // ---------- Cài đặt công cụ (chỉ Super Admin) ----------
-r = await get("/admin/tool-settings", admin);
+r = await get("/admin/tool-settings/listen-fill", admin);
 const settingsHtml = await r.text();
 check("super admin /admin/tool-settings shows the value in use", r.status === 200 && settingsHtml.includes("Đang dùng") && settingsHtml.includes("LISTEN_FILL_MAX_AUDIO_MB") && !settingsHtml.includes("VOICE_API_KEY"), String(r.status));
 r = await get("/admin/tool-settings", reviewer);
 check("non super admin /admin/tool-settings → denied", r.status >= 300 && r.status < 400, `${r.status} ${loc(r)}`);
+
+// Selling by plan: new admin pages are Super Admin only; public pages answer without a session
+for (const page of ["/admin", "/admin/orders", "/admin/plans", "/admin/customers", "/admin/payment", "/admin/tool-settings", "/admin/tool-settings/docs"]) {
+  r = await get(page, admin);
+  check(`super admin ${page} → 200`, r.status === 200, String(r.status));
+  r = await get(page, reviewer);
+  check(`non super admin ${page} → denied`, r.status >= 300 && r.status < 400, `${r.status} ${loc(r)}`);
+}
+for (const page of ["/pricing", "/terms", "/privacy"]) {
+  r = await get(page);
+  check(`anonymous ${page} → 200`, r.status === 200, String(r.status));
+}
+r = await get("/register");
+check("registration is closed until the admin opens it", r.status >= 300 && loc(r).includes("/pricing"), `${r.status} ${loc(r)}`);
+r = await get("/billing");
+check("anonymous /billing → login", r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
 
 // ---------- 365 Translate Studio: camera cho phép trên chính site (chụp ảnh để dịch) ----------
 r = await get("/translate-studio", admin);

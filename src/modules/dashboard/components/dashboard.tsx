@@ -381,7 +381,7 @@ export function HackerDashboard({ user, data, hrefs, denied }: { user: HubUser; 
   const host = user.email.split("@")[0].replace(/[^a-z0-9._-]/gi, "").toLowerCase() || "user";
   const mods = [
     ...available.map((t) => ({ key: t.key, name: t.name, href: hrefs[t.key] ?? t.href })),
-    ...(user.systemRole === "SUPER_ADMIN" ? [{ key: "admin", name: "Quản trị Hub", href: "/admin/users" }] : []),
+    ...(user.systemRole === "SUPER_ADMIN" ? [{ key: "admin", name: "Quản trị Hub", href: "/admin" }] : []),
   ];
   type Tag = "OK" | "WARN" | "FAIL" | "INFO";
   const boot: { tag: Tag; text: string }[] = [
@@ -471,11 +471,11 @@ export function HackerDashboard({ user, data, hrefs, denied }: { user: HubUser; 
             ))}
             {user.systemRole === "SUPER_ADMIN" && (
               <li>
-                <Link href="/admin/users" className="group flex items-center gap-3 rounded border border-dashed px-2 py-2 transition hover:bg-accent">
+                <Link href="/admin" className="group flex items-center gap-3 rounded border border-dashed px-2 py-2 transition hover:bg-accent">
                   <ShieldCheck className={cn("size-4 shrink-0", AMBER)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-semibold text-foreground">Quản trị Hub</span>
-                    <span className="block text-[0.6rem] uppercase tracking-widest text-muted-foreground">root · tài khoản, quyền, nhật ký</span>
+                    <span className="block text-[0.6rem] uppercase tracking-widest text-muted-foreground">root · kinh doanh, cấu hình, hệ thống</span>
                   </span>
                 </Link>
               </li>

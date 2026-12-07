@@ -23,11 +23,19 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     await rateLimit(`tryit:${await clientIp()}`, 20, 60_000);
     const input = parseInput(schema, await req.json().catch(() => null));
-    // A server of a private project may only be used by that project's members.
-    const server = await db.apiServer.findFirst({ where: { url: input.server, tryItEnabled: true }, select: { spaceId: true } });
-    if (server && !(await canViewSpaceId(server.spaceId))) throw new AppError("FORBIDDEN", "Server này không được phép thử API");
+    // A server of a private project may only be used by that project's members. Several projects can register the
+    // same URL, so pick one the caller can see.
+    const servers = await db.apiServer.findMany({ where: { url: input.server, tryItEnabled: true }, select: { spaceId: true } });
+    let spaceId: string | undefined;
+    for (const s of servers) {
+      if (await canViewSpaceId(s.spaceId)) {
+        spaceId = s.spaceId;
+        break;
+      }
+    }
+    if (servers.length && !spaceId) throw new AppError("FORBIDDEN", "Server này không được phép thử API");
     // Secrets (e.g. Authorization) are forwarded once and never logged or stored.
-    const result = await runTryIt(input);
+    const result = await runTryIt({ ...input, spaceId });
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof AppError) return NextResponse.json({ error: e.message }, { status: e.status });

@@ -6,12 +6,12 @@ import { formatDate } from "@/core/utils";
 export const metadata = { title: "Nhật ký hoạt động" };
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ page?: string; action?: string }> }) {
-  await requireStaff("audit:read");
+  const user = await requireStaff("audit:read");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const size = 40;
   // Only the Docs tool's own activity; the Hub-wide log is at /admin/audit (Super Admin)
-  const where = { tool: "docs", ...(sp.action ? { action: { startsWith: sp.action.slice(0, 40) } } : {}) };
+  const where = { tool: "docs", user: { workspaceId: user.workspaceId }, ...(sp.action ? { action: { startsWith: sp.action.slice(0, 40) } } : {}) };
   const [items, total] = await Promise.all([
     db.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * size, take: size, include: { user: { select: { name: true } } } }),
     db.auditLog.count({ where }),

@@ -78,6 +78,12 @@ model Space {
   errorCodes  ErrorCode[]
   imports     OpenApiImport[]
   members     SpaceMember[]
+
+  /// Mọi nội dung tài liệu thuộc không gian của Space chứa nó
+  workspaceId String    @default("internal")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@index([workspaceId])
 }
 
 // Per-project access: who may see a private space and with which role.
@@ -209,8 +215,11 @@ model Media {
   uploadedById String?
   uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
+  workspaceId  String    @default("internal")
+  workspace    Workspace @relation(fields: [workspaceId], references: [id])
 
   @@index([createdAt])
+  @@index([workspaceId])
 }
 
 // ---------- API Reference ----------

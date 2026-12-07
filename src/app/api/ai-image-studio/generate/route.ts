@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { assertSameOrigin, requireUser, toolRole } from "@/core/auth/session";
 import { AppError } from "@/core/errors";
 import { rateLimit } from "@/core/rate-limit";
+import { db } from "@/core/db";
 import { addQuota, getCloudSettings, getQuota, runCloud } from "@/modules/ai-image-studio/cloud";
 import { getStudioConfig } from "@/modules/ai-image-studio/config";
 import { getGeminiKey, runGemini } from "@/modules/ai-image-studio/gemini";
@@ -64,6 +65,14 @@ export async function POST(req: Request) {
       const kind = sniffImageType(bytes.subarray(0, 16));
       if (kind !== "jpeg" && kind !== "png" && kind !== "webp") throw new AppError("VALIDATION", "Ảnh tham chiếu phải là JPEG, PNG hoặc WebP.");
       images.push(new Blob([bytes], { type: `image/${kind}` }));
+    }
+
+    // Khách mua gói dùng chung hạn mức ảnh / ngày của gói (token Cloudflare là của chủ nền tảng)
+    if (!paid && user.isCustomer) {
+      const sub = await db.subscription.findUnique({ where: { workspaceId: user.workspaceId }, include: { plan: { select: { aiPerDay: true } } } });
+      await rateLimit(`ai-studio-ws:${user.workspaceId}`, sub?.plan.aiPerDay ?? 0, 24 * 60 * 60_000).catch(() => {
+        throw new AppError("RATE_LIMITED", "Không gian của bạn đã dùng hết hạn mức ảnh trong ngày của gói.");
+      });
     }
 
     const out = paid ? await runGemini(geminiKey!, { model, prompt, width, height, images }) : await runCloud(settings.credentials!, { model, prompt, width, height, seed, images });

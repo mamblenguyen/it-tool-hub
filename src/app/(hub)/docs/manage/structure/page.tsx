@@ -28,7 +28,7 @@ export default async function StructurePage({ searchParams }: { searchParams: Pr
         db.spaceMember.findMany({ where: { spaceId: current.id }, orderBy: { createdAt: "asc" }, include: { user: { select: { id: true, name: true, email: true, toolAccess: { where: { tool: "docs" }, select: { role: true } } } } } }),
         // Accounts with Docs access below tool-admin level (tool admins and Super Admins already see every space)
         db.user.findMany({
-          where: { active: true, systemRole: "USER", toolAccess: { some: { tool: "docs", role: { not: "ADMIN" } } } },
+          where: { workspaceId: user.workspaceId, active: true, systemRole: "USER", toolAccess: { some: { tool: "docs", role: { not: "ADMIN" } } } },
           orderBy: { name: "asc" },
           select: { id: true, name: true, email: true, toolAccess: { where: { tool: "docs" }, select: { role: true } } },
         }),

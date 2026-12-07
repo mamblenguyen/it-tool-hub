@@ -11,13 +11,13 @@ export { assertSameOrigin, clientIp } from "@/core/auth/session";
  * (ToolAccess tool="docs"; Super Admin = ADMIN). Accounts without Docs access are treated like
  * anonymous visitors here: they can still read public spaces, nothing more.
  */
-export type CurrentUser = { id: string; email: string; name: string; role: Role };
+export type CurrentUser = { id: string; email: string; name: string; role: Role; workspaceId: string };
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const user = await getHubUser();
   const role = user?.tools.docs as Role | undefined;
   if (!user || !role) return null;
-  return { id: user.id, email: user.email, name: user.name, role };
+  return { id: user.id, email: user.email, name: user.name, role, workspaceId: user.workspaceId };
 });
 
 export async function requireUser(): Promise<CurrentUser> {

@@ -4,12 +4,13 @@ import { requireSuperAdminPage } from "@/core/auth/session";
 import { createUser } from "@/core/actions/admin";
 import { TOOLS } from "@/core/tools/registry";
 import { PASSWORD_MIN } from "@/core/validation";
+import { INTERNAL_WORKSPACE_ID } from "@/core/workspace";
 import { ActionForm } from "@/components/ui/action-form";
 import { Input, Label, Select } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { UserRow, type AdminUserRow, type ToolColumn } from "./user-row";
 
-export const metadata = { title: "Người dùng & phân quyền" };
+export const metadata = { title: "Tài khoản nội bộ" };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; tool?: string; status?: string }> }) {
   const me = await requireSuperAdminPage("/admin/users");
@@ -19,7 +20,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const users = await db.user.findMany({
     where: {
       AND: [
-        query ? { OR: [{ name: { contains: query, mode: "insensitive" as const } }, { email: { contains: query, mode: "insensitive" as const } }] } : {},
+        { workspaceId: INTERNAL_WORKSPACE_ID }, // khách hàng quản lý ở /admin/customers
+        query? { OR: [{ name: { contains: query, mode: "insensitive" as const } }, { email: { contains: query, mode: "insensitive" as const } }] } : {},
         tool ? { OR: [{ systemRole: "SUPER_ADMIN" as const }, { toolAccess: { some: { tool } } }] } : {},
         status === "locked" ? { active: false } : status === "active" ? { active: true } : {},
       ],
@@ -47,7 +49,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Người dùng & phân quyền</h1>
+          <h1 className="text-2xl font-bold">Tài khoản nội bộ & phân quyền</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Chọn vai trò trong từng công cụ; “Không có” nghĩa là người đó không thấy công cụ. Super Admin có toàn quyền ở mọi công cụ.
           </p>
