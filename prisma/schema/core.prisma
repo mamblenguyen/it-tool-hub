@@ -71,6 +71,11 @@ model User {
   joinedBoardGameMatches BoardGameMatch[] @relation("BoardGameGuest")
   wonBoardGameMatches    BoardGameMatch[] @relation("BoardGameWinner")
 
+  // Tool đời sống (life.prisma)
+  reminders         Reminder[]
+  pushSubscriptions PushSubscription[]
+  expenses          Expense[]
+
   @@index([workspaceId])
 }
 

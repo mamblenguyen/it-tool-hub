@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="Chụp giấy tờ thành PDF">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <rect x="165" y="55" width="70" height="95" rx="6" fill="none" stroke="#8b5cf6" stroke-width="6"/><path d="M178 80h44M178 98h44M178 116h28" fill="none" stroke="#8b5cf6" stroke-width="5"/><path d="M145 102h110" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">CHỤP GIẤY TỜ THÀNH PDF</text>
+</svg>

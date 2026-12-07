@@ -82,13 +82,14 @@ export const getCurrentUser = cache(async (): Promise<HubUser | null> => {
   if (!session || session.expiresAt < new Date() || !session.user.active) return null;
   const u = session.user;
   const isCustomer = u.workspace.kind === "CUSTOMER";
-  // A customer without a running subscription keeps the account and the data, but no tool.
+  // A customer without a running subscription keeps the account and the data, and only the tools of the free plan.
   const expired = isCustomer && !(u.workspace.subscription && u.workspace.subscription.endsAt > new Date());
   const tools: HubUser["tools"] = {};
   if (u.systemRole === "SUPER_ADMIN" && !isCustomer) {
     for (const t of TOOLS) tools[t.key] = topRole(t.key);
-  } else if (!expired) {
-    for (const a of u.toolAccess) if (isValidToolRole(a.tool, a.role)) tools[a.tool as ToolKey] = a.role;
+  } else {
+    const free = expired ? new Set((await db.plan.findFirst({ where: { isFree: true, active: true }, select: { tools: true } }))?.tools ?? []) : null;
+    for (const a of u.toolAccess) if (isValidToolRole(a.tool, a.role) && (!free || free.has(a.tool))) tools[a.tool as ToolKey] = a.role;
   }
   return {
     id: u.id,
@@ -135,7 +136,8 @@ export async function requirePageUser(next: string): Promise<HubUser> {
 export async function requireToolPage(tool: ToolKey, next: string): Promise<{ user: HubUser; role: string }> {
   const user = await requirePageUser(next);
   const role = toolRole(user, tool);
-  if (!role) redirect(`/?denied=${tool}`);
+  // customers see what the tool does and how to get it; staff are told to ask an administrator
+  if (!role) redirect(user.isCustomer ? `/upgrade/${tool}` : `/?denied=${tool}`);
   return { user, role };
 }
 

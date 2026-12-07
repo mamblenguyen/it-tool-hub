@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="Chia tiền nhóm">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <circle cx="165" cy="85" r="18" fill="none" stroke="#f59e0b" stroke-width="6"/><circle cx="235" cy="85" r="18" fill="none" stroke="#f59e0b" stroke-width="6"/><path d="M135 145c4-24 56-24 60 0M205 145c4-24 56-24 60 0" fill="none" stroke="#f59e0b" stroke-width="6"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">CHIA TIỀN NHÓM</text>
+</svg>

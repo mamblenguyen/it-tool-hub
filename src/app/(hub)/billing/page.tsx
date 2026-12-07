@@ -8,7 +8,7 @@ import { formatVnd, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PERIOD_LABEL } from "
 import { getTool } from "@/core/tools/registry";
 import { formatDate } from "@/core/utils";
 import { ActionForm, ConfirmButton } from "@/components/ui/action-form";
-import { Badge, Label, Select } from "@/components/ui/form";
+import { Badge } from "@/components/ui/form";
 
 export const metadata: Metadata = { title: "Gói & thanh toán", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -38,17 +38,17 @@ export default async function BillingPage() {
 
       <section className="rounded-xl border bg-card p-5 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold">{subscription ? `Gói ${subscription.plan.name}` : "Chưa có gói nào được kích hoạt"}</h2>
-          {subscription && <Badge tone={active ? "green" : "red"}>{active ? "Đang dùng" : "Đã hết hạn"}</Badge>}
+          <h2 className="font-semibold">{subscription ? `Gói ${subscription.plan.name}` : "Bạn đang dùng phần miễn phí"}</h2>
+          {subscription && <Badge tone={active ? "green" : "red"}>{active ? (subscription.trial ? "Đang dùng thử" : "Đang dùng") : "Đã hết hạn"}</Badge>}
         </div>
         {subscription ? (
           <p className="mt-2 text-sm text-muted-foreground">
             Hạn đến {formatDate(subscription.endsAt)} · tối đa {subscription.plan.maxMembers} tài khoản · {subscription.plan.tools.map((k) => getTool(k)?.name ?? k).join(", ")}
           </p>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">Chuyển khoản theo đơn bên dưới, quản trị viên duyệt xong là bạn dùng được ngay.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Chọn gói bên dưới để mở thêm tool. Chuyển khoản, quản trị viên duyệt xong là dùng được ngay.</p>
         )}
-        {subscription && !active && <p className="mt-2 text-sm text-destructive">Dữ liệu của bạn vẫn được giữ. Gia hạn để dùng lại.</p>}
+        {subscription && !active && <p className="mt-2 text-sm text-destructive">Dữ liệu của bạn vẫn được giữ. Bạn vẫn dùng được các tool miễn phí; mua gói để mở lại toàn bộ.</p>}
       </section>
 
       {open && isOwner && (

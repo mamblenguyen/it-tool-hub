@@ -43,6 +43,7 @@ function PlanFields({ plan }: { plan?: Plan }) {
           </div>
         ))}
       </fieldset>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isFree" defaultChecked={plan?.isFree} /> Gói miễn phí (mọi khách đều có, giá = 0; chỉ một gói)</label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={plan?.active ?? true} /> Đang bán (hiện ở bảng giá)</label>
     </div>
   );
@@ -60,7 +61,7 @@ export default async function PlansPage() {
       {plans.map((p) => (
         <section key={p.id} className="rounded-xl border bg-card p-5 shadow-xs">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 font-semibold">{p.name} <Badge tone={p.active ? "green" : "muted"}>{p.active ? "Đang bán" : "Ngừng bán"}</Badge></h2>
+            <h2 className="flex items-center gap-2 font-semibold">{p.name} {p.isFree && <Badge tone="blue">Miễn phí</Badge>} <Badge tone={p.active ? "green" : "muted"}>{p.active ? "Đang bán" : "Ngừng bán"}</Badge></h2>
             <ConfirmButton variant="destructive" label="Xóa gói" confirm={`Xóa gói "${p.name}"?`} action={deletePlan.bind(null, p.id)} />
           </div>
           <ActionForm action={savePlan.bind(null, p.id)} resetOnSuccess={false} submitLabel="Lưu gói">

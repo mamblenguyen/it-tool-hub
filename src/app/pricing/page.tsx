@@ -25,7 +25,9 @@ export default async function PricingPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">Bảng giá IT Tool Hub</h1>
-          <p className="mt-1 text-muted-foreground">Chọn gói, chuyển khoản, được duyệt là dùng ngay.</p>
+          <p className="mt-1 text-muted-foreground">
+            {Number(settings.TRIAL_DAYS) > 0 ? `Dùng thử ${settings.TRIAL_DAYS} ngày, chưa cần trả tiền.` : "Chọn gói, chuyển khoản, được duyệt là dùng ngay."}
+          </p>
         </div>
         <Button asChild variant="outline"><Link href={user ? "/" : "/login"}>{user ? "Vào Hub" : "Đăng nhập"}</Link></Button>
       </header>
@@ -36,6 +38,7 @@ export default async function PricingPage() {
             <h2 className="text-xl font-semibold">{p.name}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>
             <div className="mt-4">
+              {p.isFree && <p className="text-2xl font-bold">Miễn phí</p>}
               {p.priceMonthly > 0 && <p className="text-2xl font-bold">{formatVnd(p.priceMonthly)} <span className="text-sm font-normal text-muted-foreground">/ tháng</span></p>}
               {p.priceYearly > 0 && <p className={p.priceMonthly > 0 ? "text-sm text-muted-foreground" : "text-2xl font-bold"}>{formatVnd(p.priceYearly)} / năm</p>}
             </div>
@@ -48,7 +51,7 @@ export default async function PricingPage() {
                 </li>
               ))}
             </ul>
-            {open && <Button asChild className="mt-5"><Link href={target(p.id)}>Chọn gói {p.name}</Link></Button>}
+            {open && <Button asChild className="mt-5"><Link href={target(p.id)}>{p.isFree ? "Dùng miễn phí" : Number(settings.TRIAL_DAYS) > 0 && !user ? `Dùng thử ${settings.TRIAL_DAYS} ngày` : `Chọn gói ${p.name}`}</Link></Button>}
           </section>
         ))}
         {plans.length === 0 && <p className="text-muted-foreground">Chưa có gói nào đang bán.</p>}

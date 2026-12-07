@@ -13,6 +13,8 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
   const user = await requirePageUser("/");
   // Khách chưa có gói còn hạn không có tool nào để hiện: đưa tới trang thanh toán.
   if (user.isCustomer && Object.keys(user.tools).length === 0) redirect("/billing");
+  // Khách mở ứng dụng là vào thẳng trang "Hôm nay"; bảng điều khiển kiểu kỹ thuật dành cho nội bộ.
+  if (user.isCustomer) redirect("/today");
   const { denied } = await searchParams;
   const deniedName = denied === "admin" ? "Quản trị Hub" : denied ? getTool(denied)?.name : undefined;
   // Trang mở ra khi bấm thẻ Công việc (cài đặt TASKS_DEFAULT_VIEW); mục "Tổng quan" trong menu vẫn là /tasks.

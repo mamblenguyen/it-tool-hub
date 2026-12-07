@@ -79,6 +79,11 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
   ],
   "rolling-block": [{ href: "/rolling-block", label: "Chơi ngay", icon: Box, exact: true }],
   calendar: [{ href: "/calendar", label: "Lịch", icon: CalendarDays, exact: true }],
+  reminders: [{ href: "/reminders", label: "Lời nhắc", icon: CalendarDays, exact: true }],
+  expense: [{ href: "/expense", label: "Thu chi", icon: TrendingUp, exact: true }],
+  "qr-pay": [{ href: "/qr-pay", label: "Tạo mã QR", icon: KeyRound, exact: true }],
+  "split-bill": [{ href: "/split-bill", label: "Chia tiền", icon: Users, exact: true }],
+  "scan-pdf": [{ href: "/scan-pdf", label: "Tạo PDF", icon: FileUp, exact: true }],
   "unblock-puzzle": [{ href: "/unblock-puzzle", label: "Chơi ngay", icon: Boxes, exact: true }],
   "listen-fill": [
     { href: "/listen-fill", label: "Thư viện bài nghe", icon: Headphones, exact: true },
@@ -105,6 +110,11 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
 
 /** Thứ tự nhóm tool trong sidebar */
 export const NAV_ORDER: readonly ToolKey[] = [
+  "reminders",
+  "expense",
+  "qr-pay",
+  "split-bill",
+  "scan-pdf",
   "voice",
   "tasks",
   "news",

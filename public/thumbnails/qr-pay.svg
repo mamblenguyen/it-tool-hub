@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="Mã QR nhận tiền">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <path d="M150 55h40v40h-40zM210 55h40v40h-40zM150 115h40v40h-40z" fill="none" stroke="#3b82f6" stroke-width="6"/><path d="M212 117h14v14h-14zM236 117h14v14h-14zM224 137h14v14h-14z" fill="#3b82f6"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">MÃ QR NHẬN TIỀN</text>
+</svg>

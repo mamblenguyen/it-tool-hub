@@ -28,6 +28,10 @@ import { login } from "@/core/actions/auth";
 import { approveOrder, createOrder } from "@/core/billing";
 import { addMember, register, updateOwnOrder } from "@/core/actions/billing";
 import { setToolAccess } from "@/core/actions/admin";
+import { syncWorkspaceAccess } from "@/core/billing";
+import { dispatchReminders } from "@/modules/reminders/dispatch";
+import { isPushEndpoint } from "@/modules/reminders/push";
+import { addReminder, deleteReminder } from "@/modules/reminders/actions";
 import { addPeriod } from "@/core/billing-model";
 import { createProject, createTask, deleteTask, getActivity, refreshSnapshot, updateTask } from "@/modules/tasks/actions";
 import { deleteSpace, saveSpace } from "@/modules/docs/actions/structure";
@@ -160,7 +164,7 @@ describe("hai khách không thấy dữ liệu của nhau", () => {
 });
 
 describe("khách tự đăng ký", () => {
-  const settings = [["BANK_ID", "VCB"], ["BANK_ACCOUNT", "0123456789"], ["SIGNUP_ENABLED", "true"]] as const;
+  const settings = [["BANK_ID", "VCB"], ["BANK_ACCOUNT", "0123456789"], ["SIGNUP_ENABLED", "true"], ["TRIAL_DAYS", "0"]] as const;
   const signup = () => register(null, form({ name: "Khách mới", company: "", phone: "0901234567", email: email("new"), password: PASSWORD, planId, period: "MONTH", accept: "on" }));
   let created = "";
 
@@ -201,5 +205,65 @@ describe("khách tự đăng ký", () => {
     const m1 = await db.user.findUniqueOrThrow({ where: { email: email("m1") }, include: { toolAccess: true } });
     expect(m1.workspaceId).toBe(created);
     expect(Object.fromEntries(m1.toolAccess.map((a) => [a.tool, a.role]))).toEqual({ tasks: "MEMBER", docs: "EDITOR", news: "READER" });
+  });
+});
+
+describe("dùng thử, gói miễn phí và nhắc việc", () => {
+  let freeId = "";
+  let trialWs = "";
+
+  afterAll(async () => {
+    await db.toolSetting.deleteMany({ where: { tool: "billing" } });
+    if (trialWs) {
+      await db.auditLog.deleteMany({ where: { user: { workspaceId: trialWs } } });
+      await db.user.deleteMany({ where: { workspaceId: trialWs } });
+      await db.workspace.delete({ where: { id: trialWs } });
+    }
+    await db.plan.deleteMany({ where: { id: freeId } });
+  });
+
+  it("đăng ký gói trả phí là được dùng thử ngay; hết hạn còn lại tool miễn phí", async () => {
+    freeId = (await db.plan.create({ data: { name: `Free ${tag}`, tools: ["reminders", "news"], isFree: true } })).id;
+    for (const [key, value] of [["BANK_ID", "VCB"], ["BANK_ACCOUNT", "0123456789"], ["SIGNUP_ENABLED", "true"]]) await db.toolSetting.create({ data: { tool: "billing", key, value } });
+    jar.clear();
+    await resetRateLimits();
+    const phone = `09${Date.now().toString().slice(-8)}`;
+    await expect(register(null, form({ name: "Thử", company: "", phone, email: email("trial"), password: PASSWORD, planId, period: "MONTH", accept: "on" }))).rejects.toMatchObject({ digest: "NEXT_REDIRECT;/" });
+    const user = (await getCurrentUser())!;
+    trialWs = user.workspaceId;
+    expect(Object.keys(user.tools).sort()).toEqual(["docs", "news", "reminders", "tasks"]);
+    expect(await db.order.count({ where: { workspaceId: trialWs } })).toBe(0);
+    const sub = await db.subscription.findUniqueOrThrow({ where: { workspaceId: trialWs } });
+    expect(sub.trial).toBe(true);
+    expect(Math.round((sub.endsAt.getTime() - sub.startsAt.getTime()) / 86_400_000)).toBe(7);
+
+    await db.subscription.update({ where: { workspaceId: trialWs }, data: { endsAt: new Date(Date.now() - 1000) } });
+    expect(Object.keys((await getCurrentUser())!.tools).sort()).toEqual(["news", "reminders"]);
+  });
+
+  it("lời nhắc gửi đúng một lần rồi chuyển sang kỳ sau; không xóa được của người khác", async () => {
+    await syncWorkspaceAccess(trialWs);
+    const vn = new Date(Date.now() + 7 * 3_600_000);
+    expect((await addReminder(form({ title: `Giỗ ${tag}`, note: "", calendar: "SOLAR", repeat: "YEARLY", day: String(vn.getUTCDate() === 29 && vn.getUTCMonth() === 1 ? 28 : vn.getUTCDate()), month: String(vn.getUTCMonth() + 1), year: "2026", daysBefore: "0", hour: "23" }))).ok).toBe(true);
+    const mine = await db.reminder.findFirstOrThrow({ where: { title: `Giỗ ${tag}` } });
+    const now = new Date(Date.now() + 2 * 86_400_000);
+    const sent: string[] = [];
+    const send = async (userId: string) => void sent.push(userId);
+    await Promise.all([dispatchReminders(now, send), dispatchReminders(now, send)]);
+    expect(sent.filter((id) => id === mine.userId)).toHaveLength(1);
+    const after = await db.reminder.findUniqueOrThrow({ where: { id: mine.id } });
+    expect(after.eventDate!.getUTCFullYear()).toBe(mine.eventDate!.getUTCFullYear() + 1);
+
+    await loginAs("a");
+    await deleteReminder(mine.id);
+    expect(await db.reminder.count({ where: { id: mine.id } })).toBe(1);
+  });
+
+  it("chỉ nhận địa chỉ của dịch vụ đẩy chính thức", () => {
+    expect(isPushEndpoint("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
+    expect(isPushEndpoint("https://web.push.apple.com/abc")).toBe(true);
+    for (const bad of ["http://fcm.googleapis.com/x", "https://127.0.0.1/x", "https://fcm.googleapis.com.evil.com/x", "https://172.18.0.1:3000/x", "nonsense"]) {
+      expect(isPushEndpoint(bad)).toBe(false);
+    }
   });
 });

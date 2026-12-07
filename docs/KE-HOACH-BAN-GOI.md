@@ -79,3 +79,17 @@ Chỉ đổi giao diện và đường dẫn, không đổi database. Rủi ro t
 - Người đọc ẩn danh trên trang tài liệu công khai **của khách** chưa tìm kiếm được nội dung trong đó (đọc vẫn bình thường).
 - Ảnh tải lên trong Tài liệu được mở bằng đường dẫn khó đoán, không yêu cầu đăng nhập (như trước), để hiện được trên trang công khai.
 - Chưa giới hạn dung lượng lưu trữ theo khách.
+
+## Gói miễn phí, dùng thử và tool đời sống
+
+Sau khi deploy:
+1. Quản trị → **Gói dịch vụ**: tạo một gói, tick **Gói miễn phí**, chọn tool (gợi ý: Lịch, Bản tin, Nhắc việc, Mã QR nhận tiền, Chia tiền nhóm, Xử lý ảnh).
+2. Thêm 5 tool mới (Nhắc việc, Sổ thu chi, Mã QR, Chia tiền, Chụp giấy tờ) vào các gói trả phí.
+3. Quản trị → **Thanh toán & đăng ký**: số ngày dùng thử (mặc định 7).
+
+Lưu ý:
+- Mỗi số điện thoại được dùng thử một lần (chưa xác minh số, nên không chặn được người cố tình dùng số khác).
+- Thông báo đẩy do chính máy chủ VPS gửi (quét mỗi phút). Bản Vercel không gửi được.
+- iPhone chỉ nhận thông báo khi đã "Thêm vào màn hình chính" và mở từ biểu tượng đó.
+- Máy tính lương, tiền điện: số liệu nằm ở `src/modules/calculators/rules.ts` (cập nhật 12/2026). Sửa khi quy định đổi.
+- Trang công khai cho Google: `/tinh/luong`, `/tinh/lai-vay`, `/tinh/tien-dien`.

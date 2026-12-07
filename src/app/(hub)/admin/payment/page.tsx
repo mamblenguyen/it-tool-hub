@@ -24,6 +24,10 @@ export default async function PaymentPage() {
             <div className="md:col-span-2"><Label htmlFor="BANK_ACCOUNT_NAME">Tên chủ tài khoản</Label><Input id="BANK_ACCOUNT_NAME" name="BANK_ACCOUNT_NAME" defaultValue={s.BANK_ACCOUNT_NAME} /></div>
             <div className="md:col-span-2"><Label htmlFor="CONTACT">Thông tin liên hệ hỗ trợ (hiện cho khách)</Label><Textarea id="CONTACT" name="CONTACT" rows={2} defaultValue={s.CONTACT} placeholder="Zalo / điện thoại / email" /></div>
           </div>
+          <div className="mt-3 max-w-xs">
+            <Label htmlFor="TRIAL_DAYS">Số ngày dùng thử gói trả phí (0 = tắt)</Label>
+            <Input id="TRIAL_DAYS" name="TRIAL_DAYS" type="number" min={0} max={90} defaultValue={s.TRIAL_DAYS} />
+          </div>
           <label className="mt-4 flex items-center gap-2 text-sm">
             <input type="checkbox" name="SIGNUP_ENABLED" defaultChecked={s.SIGNUP_ENABLED === "true"} /> Mở đăng ký công khai tại /pricing
           </label>

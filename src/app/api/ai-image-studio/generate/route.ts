@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { assertSameOrigin, requireUser, toolRole } from "@/core/auth/session";
 import { AppError } from "@/core/errors";
 import { rateLimit } from "@/core/rate-limit";
-import { db } from "@/core/db";
+import { aiPerDay } from "@/core/billing";
 import { addQuota, getCloudSettings, getQuota, runCloud } from "@/modules/ai-image-studio/cloud";
 import { getStudioConfig } from "@/modules/ai-image-studio/config";
 import { getGeminiKey, runGemini } from "@/modules/ai-image-studio/gemini";
@@ -69,8 +69,7 @@ export async function POST(req: Request) {
 
     // Khách mua gói dùng chung hạn mức ảnh / ngày của gói (token Cloudflare là của chủ nền tảng)
     if (!paid && user.isCustomer) {
-      const sub = await db.subscription.findUnique({ where: { workspaceId: user.workspaceId }, include: { plan: { select: { aiPerDay: true } } } });
-      await rateLimit(`ai-studio-ws:${user.workspaceId}`, sub?.plan.aiPerDay ?? 0, 24 * 60 * 60_000).catch(() => {
+      await rateLimit(`ai-studio-ws:${user.workspaceId}`, await aiPerDay(user.workspaceId), 24 * 60 * 60_000).catch(() => {
         throw new AppError("RATE_LIMITED", "Không gian của bạn đã dùng hết hạn mức ảnh trong ngày của gói.");
       });
     }

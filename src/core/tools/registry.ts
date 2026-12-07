@@ -1,4 +1,4 @@
-import { Anchor, AudioLines, BarChart3, BookOpen, Box, CalendarDays, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon } from "lucide-react";
+import { Anchor, AudioLines, BarChart3, BookOpen, Box, CalendarDays, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon, BellRing, QrCode, ScanLine, Users, Wallet } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -370,6 +370,71 @@ export const TOOLS = [
     settings: [
       { key: "DB_STUDIO_DEFAULT_DIALECT", kind: "enum", default: "postgres", label: "Hệ quản trị CSDL mặc định", options: [{ value: "postgres", label: "PostgreSQL" }, { value: "mysql", label: "MySQL" }, { value: "sqlite", label: "SQLite" }] },
     ],
+  },
+  {
+    key: "reminders",
+    category: "tool",
+    name: "Nhắc việc",
+    description: "Nhắc giỗ, sinh nhật theo âm lịch, hóa đơn, đáo hạn bằng thông báo trên điện thoại.",
+    href: "/reminders",
+    icon: BellRing,
+    accent: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
+    thumbnail: "/thumbnails/reminders.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Xem và tạo lời nhắc của riêng mình" }],
+    settings: [],
+  },
+  {
+    key: "expense",
+    category: "tool",
+    name: "Sổ thu chi",
+    description: "Ghi nhanh tiền thu, tiền chi; xem tiền đi đâu trong tháng; xuất Excel.",
+    href: "/expense",
+    icon: Wallet,
+    accent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+    thumbnail: "/thumbnails/expense.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Ghi và xem thu chi của riêng mình" }],
+    settings: [],
+  },
+  {
+    key: "qr-pay",
+    category: "tool",
+    name: "Mã QR nhận tiền",
+    description: "Tạo mã VietQR có sẵn số tiền và nội dung để khách quét chuyển khoản.",
+    href: "/qr-pay",
+    icon: QrCode,
+    accent: "bg-blue-500/10 text-blue-600 dark:text-blue-300",
+    thumbnail: "/thumbnails/qr-pay.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Tạo mã QR nhận tiền" }],
+    settings: [],
+  },
+  {
+    key: "split-bill",
+    category: "tool",
+    name: "Chia tiền nhóm",
+    description: "Ghi ai trả gì khi đi ăn, đi chơi; tính ai chuyển cho ai bao nhiêu.",
+    href: "/split-bill",
+    icon: Users,
+    accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
+    thumbnail: "/thumbnails/split-bill.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Chia tiền cho nhóm" }],
+    settings: [],
+  },
+  {
+    key: "scan-pdf",
+    category: "tool",
+    name: "Chụp giấy tờ thành PDF",
+    description: "Chụp giấy tờ bằng điện thoại, làm rõ chữ và ghép thành một file PDF.",
+    href: "/scan-pdf",
+    icon: ScanLine,
+    accent: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
+    thumbnail: "/thumbnails/scan-pdf.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Tạo PDF từ ảnh chụp" }],
+    settings: [],
   },
 ] as const satisfies readonly ToolDefinition[];
 

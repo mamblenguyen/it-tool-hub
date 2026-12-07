@@ -57,6 +57,8 @@ model Plan {
   /// Số ảnh AI Image Studio mỗi ngày cho cả không gian
   aiPerDay     Int      @default(20)
   active       Boolean  @default(true)
+  /// Gói miễn phí: mọi khách đều được dùng các tool này, kể cả khi hết hạn gói trả phí. Chỉ một gói.
+  isFree       Boolean  @default(false)
   position     Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -92,6 +94,8 @@ model Subscription {
   plan        Plan      @relation(fields: [planId], references: [id], onDelete: Restrict)
   startsAt    DateTime
   endsAt      DateTime
+  /// true: đang dùng thử, chưa có đơn nào được duyệt
+  trial       Boolean   @default(false)
   updatedAt   DateTime  @updatedAt
 
   @@index([endsAt])

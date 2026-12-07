@@ -7,7 +7,7 @@ import { register } from "@/core/actions/billing";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Select } from "@/components/ui/form";
 
-type PlanOption = { id: string; name: string; month: string | null; year: string | null };
+type PlanOption = { id: string; name: string; free: boolean; month: string | null; year: string | null };
 
 export function RegisterForm({ plans, defaultPlan }: { plans: PlanOption[]; defaultPlan: string }) {
   const [state, action, pending] = useActionState(register, null);
@@ -16,7 +16,7 @@ export function RegisterForm({ plans, defaultPlan }: { plans: PlanOption[]; defa
   const [v, setV] = useState({ planId: defaultPlan, period: "MONTH", name: "", company: "", phone: "", email: "", password: "", accept: false });
   const set = (key: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV((s) => ({ ...s, [key]: e.target.value }));
   const plan = plans.find((p) => p.id === v.planId) ?? plans[0];
-  const period = v.period === "MONTH" && !plan.month ? "YEAR" : v.period === "YEAR" && !plan.year ? "MONTH" : v.period;
+  const period = plan.free ? "MONTH" : v.period === "MONTH" && !plan.month ? "YEAR" : v.period === "YEAR" && !plan.year ? "MONTH" : v.period;
 
   const input = (name: "name" | "company" | "phone" | "email" | "password", label: string, props: React.ComponentProps<"input">) => (
     <div>
@@ -38,6 +38,7 @@ export function RegisterForm({ plans, defaultPlan }: { plans: PlanOption[]; defa
         <div>
           <Label htmlFor="period">Thời hạn</Label>
           <Select id="period" name="period" value={period} onChange={set("period")}>
+            {plan.free && <option value="MONTH">Không thời hạn · Miễn phí</option>}
             {plan.month && <option value="MONTH">1 tháng · {plan.month}</option>}
             {plan.year && <option value="YEAR">1 năm · {plan.year}</option>}
           </Select>
@@ -57,7 +58,7 @@ export function RegisterForm({ plans, defaultPlan }: { plans: PlanOption[]; defa
       </label>
       {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
       <Button type="submit" className="w-full" disabled={pending}>
-        {pending && <Loader2 className="size-4 animate-spin" />} Đăng ký và thanh toán
+        {pending && <Loader2 className="size-4 animate-spin" />} Đăng ký
       </Button>
     </form>
   );

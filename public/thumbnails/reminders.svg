@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="Nhắc việc">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <path d="M200 50c-22 0-34 18-34 40v24l-12 16h92l-12-16V90c0-22-12-40-34-40z" fill="none" stroke="#f43f5e" stroke-width="6"/><circle cx="200" cy="144" r="9" fill="#f43f5e"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">NHẮC VIỆC</text>
+</svg>

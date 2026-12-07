@@ -181,6 +181,18 @@ check("registration is closed until the admin opens it", r.status >= 300 && loc(
 r = await get("/billing");
 check("anonymous /billing → login", r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
 
+// Daily-life pages: public calculators, everything else needs a session
+for (const page of ["/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien"]) {
+  r = await get(page);
+  check(`anonymous ${page} → 200`, r.status === 200, String(r.status));
+}
+for (const page of ["/today", "/reminders", "/expense", "/qr-pay", "/split-bill", "/scan-pdf"]) {
+  r = await get(page);
+  check(`anonymous ${page} → login`, r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
+  r = await get(page, admin);
+  check(`super admin ${page} → 200`, r.status === 200, String(r.status));
+}
+
 // ---------- 365 Translate Studio: camera cho phép trên chính site (chụp ảnh để dịch) ----------
 r = await get("/translate-studio", admin);
 check("super admin /translate-studio → 200", r.status === 200, String(r.status));

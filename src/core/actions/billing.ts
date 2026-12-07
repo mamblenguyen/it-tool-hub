@@ -11,7 +11,7 @@ import { AppError, fail, type ActionResult } from "@/core/errors";
 import { rateLimit } from "@/core/rate-limit";
 import { audit } from "@/core/audit";
 import { emailSchema, newPasswordSchema, parseInput } from "@/core/validation";
-import { approveOrder, createOrder, getBillingSettings, signupOpen, syncWorkspaceAccess } from "@/core/billing";
+import { approveOrder, createOrder, getBillingSettings, signupOpen, syncAllCustomers, syncWorkspaceAccess } from "@/core/billing";
 import { isToolKey } from "@/core/billing-model";
 import { run, str } from "./_util";
 
@@ -37,23 +37,44 @@ const registerSchema = z.object({
   accept: z.literal("on", { message: "Bạn cần đồng ý với điều khoản" }),
 });
 
-/** Khách tự đăng ký: tạo không gian riêng, tài khoản chủ và đơn hàng. Chưa duyệt đơn thì chưa dùng được tool nào. */
+/**
+ * Khách tự đăng ký: tạo không gian riêng và tài khoản chủ.
+ * - Gói miễn phí: dùng ngay.
+ * - Gói trả phí khi đang mở dùng thử: dùng ngay trong số ngày thử (mỗi số điện thoại một lần), trả tiền sau.
+ * - Còn lại: tạo đơn chuyển khoản, chờ duyệt.
+ */
 export async function register(_prev: unknown, fd: FormData) {
+  let target = "/billing";
   try {
-    if (!signupOpen(await getBillingSettings())) throw new AppError("FORBIDDEN", "Hiện chưa mở đăng ký. Vui lòng liên hệ quản trị viên.");
+    const settings = await getBillingSettings();
+    if (!signupOpen(settings)) throw new AppError("FORBIDDEN", "Hiện chưa mở đăng ký. Vui lòng liên hệ quản trị viên.");
     const input = parseInput(registerSchema, Object.fromEntries(["name", "company", "phone", "email", "password", "planId", "period", "accept"].map((k) => [k, str(fd, k)])));
     await rateLimit(`register:ip:${await clientIp()}`, 5, 60 * 60_000);
     if (await db.user.findUnique({ where: { email: input.email } })) {
       throw new AppError("CONFLICT", "Email này đã có tài khoản. Hãy đăng nhập để mua gói.");
     }
     const passwordHash = await hashPassword(input.password);
+    const phone = input.phone.replace(/\D/g, "");
+    const trialDays = Number(settings.TRIAL_DAYS) || 0;
     const userId = await db
       .$transaction(async (tx) => {
-        const workspace = await tx.workspace.create({ data: { name: input.company || input.name, phone: input.phone, kind: "CUSTOMER" } });
+        const plan = await tx.plan.findFirst({ where: { id: input.planId, active: true } });
+        if (!plan) throw new AppError("VALIDATION", "Gói không tồn tại hoặc đã ngừng bán", { planId: "Không hợp lệ" });
+        const triedBefore = await tx.workspace.count({ where: { phone } });
+        const workspace = await tx.workspace.create({ data: { name: input.company || input.name, phone, kind: "CUSTOMER" } });
         const user = await tx.user.create({
           data: { name: input.name, email: input.email, passwordHash, workspaceId: workspace.id, workspaceRole: "OWNER" },
         });
-        await createOrder(workspace.id, input.planId, input.period, tx);
+        if (plan.isFree) {
+          target = "/";
+        } else if (trialDays > 0 && !triedBefore) {
+          const now = new Date();
+          await tx.subscription.create({ data: { workspaceId: workspace.id, planId: plan.id, startsAt: now, endsAt: new Date(now.getTime() + trialDays * 86_400_000), trial: true } });
+          target = "/";
+        } else {
+          await createOrder(workspace.id, plan.id, input.period, tx);
+        }
+        await syncWorkspaceAccess(workspace.id, tx);
         return user.id;
       })
       .catch((e) => {
@@ -65,7 +86,7 @@ export async function register(_prev: unknown, fd: FormData) {
   } catch (e) {
     return fail(e);
   }
-  redirect("/billing");
+  redirect(target);
 }
 
 async function requireOwner() {
@@ -109,7 +130,7 @@ export async function addMember(fd: FormData): Promise<ActionResult<void>> {
     const owner = await requireOwner();
     const input = parseInput(memberSchema, { name: str(fd, "name"), email: str(fd, "email"), password: str(fd, "password") });
     const subscription = await db.subscription.findUnique({ where: { workspaceId: owner.workspaceId }, include: { plan: true } });
-    if (!subscription || subscription.endsAt <= new Date()) throw new AppError("FORBIDDEN", "Gói đã hết hạn, hãy gia hạn trước khi thêm thành viên");
+    if (!subscription || subscription.endsAt <= new Date()) throw new AppError("FORBIDDEN", "Cần có gói còn hạn để thêm thành viên");
     const members = await db.user.count({ where: { workspaceId: owner.workspaceId, active: true } });
     if (members >= subscription.plan.maxMembers) throw new AppError("CONFLICT", `Gói ${subscription.plan.name} cho tối đa ${subscription.plan.maxMembers} tài khoản`);
     await rateLimit(`member:${owner.workspaceId}`, 30, 60 * 60_000);
@@ -174,12 +195,19 @@ export async function savePlan(id: string | null, fd: FormData): Promise<ActionR
     const input = parseInput(planSchema, Object.fromEntries(Object.keys(planSchema.shape).map((k) => [k, str(fd, k)])));
     const tools = fd.getAll("tools").filter((t): t is string => typeof t === "string" && isToolKey(t));
     if (!tools.length) throw new AppError("VALIDATION", "Chọn ít nhất một tool cho gói", { tools: "Bắt buộc" });
-    if (!input.priceMonthly && !input.priceYearly) throw new AppError("VALIDATION", "Nhập giá tháng hoặc giá năm", { priceMonthly: "Bắt buộc" });
-    const data = { ...input, tools, active: fd.get("active") === "on" };
+    const isFree = fd.get("isFree") === "on";
+    if (!isFree && !input.priceMonthly && !input.priceYearly) throw new AppError("VALIDATION", "Nhập giá tháng hoặc giá năm", { priceMonthly: "Bắt buộc" });
+    const data = { ...input, ...(isFree ? { priceMonthly: 0, priceYearly: 0 } : {}), tools, isFree, active: fd.get("active") === "on" };
+    const wasFree = id ? !!(await db.plan.findFirst({ where: { id, isFree: true } })) : false;
     const plan = id ? await db.plan.update({ where: { id }, data }) : await db.plan.create({ data });
     // Khách đang dùng gói này nhận ngay danh sách tool mới
-    const subscribers = await db.subscription.findMany({ where: { planId: plan.id }, select: { workspaceId: true } });
-    for (const s of subscribers) await syncWorkspaceAccess(s.workspaceId);
+    if (isFree) await db.plan.updateMany({ where: { id: { not: plan.id }, isFree: true }, data: { isFree: false, active: false } });
+    if (isFree || wasFree) {
+      await syncAllCustomers();
+    } else {
+      const subscribers = await db.subscription.findMany({ where: { planId: plan.id }, select: { workspaceId: true } });
+      for (const s of subscribers) await syncWorkspaceAccess(s.workspaceId);
+    }
     await audit(me.id, "billing.plan_save", "Plan", plan.id, { name: plan.name, tools });
     refresh();
   });
@@ -234,12 +262,13 @@ const settingsSchema = z.object({
   BANK_ACCOUNT: z.string().trim().max(30).regex(/^[A-Za-z0-9]*$/, "Chỉ gồm chữ và số"),
   BANK_ACCOUNT_NAME: z.string().trim().max(100),
   CONTACT: z.string().trim().max(300),
+  TRIAL_DAYS: z.string().trim().regex(/^([0-9]|[1-8][0-9]|90)$/, "Nhập số ngày từ 0 đến 90"),
 });
 
 export async function saveBillingSettings(fd: FormData): Promise<ActionResult<void>> {
   return run(async () => {
     const me = await requireSuperAdmin();
-    const input = parseInput(settingsSchema, Object.fromEntries(Object.keys(settingsSchema.shape).map((k) => [k, str(fd, k)])));
+    const input = parseInput(settingsSchema, Object.fromEntries(Object.keys(settingsSchema.shape).map((k) => [k, str(fd, k) || (k === "TRIAL_DAYS" ? "0" : "")])));
     const signup = fd.get("SIGNUP_ENABLED") === "on";
     if (signup && (!input.BANK_ID || !input.BANK_ACCOUNT)) throw new AppError("VALIDATION", "Nhập ngân hàng và số tài khoản trước khi mở đăng ký");
     const values = { ...input, SIGNUP_ENABLED: signup ? "true" : "" };

@@ -1,0 +1,69 @@
+// Tool đời sống: nhắc việc (thông báo đẩy PWA) và sổ thu chi. Dữ liệu riêng của từng tài khoản.
+
+enum ReminderCalendar {
+  SOLAR
+  LUNAR
+}
+
+enum ReminderRepeat {
+  NONE
+  MONTHLY
+  YEARLY
+}
+
+model Reminder {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  note       String           @default("")
+  calendar   ReminderCalendar @default(SOLAR)
+  repeat     ReminderRepeat   @default(NONE)
+  /// Ngày / tháng / năm theo loại lịch đã chọn (year chỉ dùng khi không lặp)
+  day        Int
+  month      Int
+  year       Int
+  daysBefore Int              @default(0)
+  /// Giờ nhắc (giờ Việt Nam, 0–23)
+  hour       Int              @default(8)
+  /// Ngày dương của lần sự kiện sắp tới; null = đã xong
+  eventDate  DateTime?        @db.Date
+  /// Thời điểm gửi thông báo kế tiếp; null = không còn gì để gửi
+  notifyAt   DateTime?
+  createdAt  DateTime         @default(now())
+
+  @@index([notifyAt])
+  @@index([userId, eventDate])
+}
+
+/// Một trình duyệt / thiết bị đã bật thông báo đẩy
+model PushSubscription {
+  endpoint  String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+enum ExpenseKind {
+  IN
+  OUT
+}
+
+model Expense {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      ExpenseKind @default(OUT)
+  /// VNĐ
+  amount    Int
+  category  String
+  note      String      @default("")
+  date      DateTime    @db.Date
+  createdAt DateTime    @default(now())
+
+  @@index([userId, date])
+}

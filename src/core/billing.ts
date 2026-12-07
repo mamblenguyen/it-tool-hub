@@ -7,13 +7,14 @@ import { INTERNAL_WORKSPACE_ID } from "@/core/workspace";
 
 /* ---------- Cài đặt thanh toán (lưu ở bảng ToolSetting, tool = "billing") ---------- */
 
-export const BILLING_KEYS = ["BANK_ID", "BANK_ACCOUNT", "BANK_ACCOUNT_NAME", "CONTACT", "SIGNUP_ENABLED"] as const;
+export const BILLING_KEYS = ["BANK_ID", "BANK_ACCOUNT", "BANK_ACCOUNT_NAME", "CONTACT", "SIGNUP_ENABLED", "TRIAL_DAYS"] as const;
+export const DEFAULT_TRIAL_DAYS = 7;
 export type BillingSettings = Record<(typeof BILLING_KEYS)[number], string>;
 
 export async function getBillingSettings(): Promise<BillingSettings> {
   const rows = await db.toolSetting.findMany({ where: { tool: "billing" }, select: { key: true, value: true } });
   const stored = new Map(rows.map((r) => [r.key, r.value ?? ""]));
-  return Object.fromEntries(BILLING_KEYS.map((k) => [k, stored.get(k) ?? ""])) as BillingSettings;
+  return Object.fromEntries(BILLING_KEYS.map((k) => [k, stored.get(k) ?? (k === "TRIAL_DAYS" ? String(DEFAULT_TRIAL_DAYS) : "")])) as BillingSettings;
 }
 
 /** Đăng ký công khai chỉ mở khi admin bật VÀ đã nhập tài khoản nhận tiền. */
@@ -28,17 +29,33 @@ export function vietQrUrl(s: BillingSettings, amount: number, code: string): str
 
 /* ---------- Quyền dùng tool theo gói ---------- */
 
+export const freePlan = (client: Tx | typeof db = db) => client.plan.findFirst({ where: { isFree: true, active: true } });
+
+/** Số ảnh AI / ngày của một không gian khách: theo gói còn hạn, không thì theo gói miễn phí. */
+export async function aiPerDay(workspaceId: string) {
+  const sub = await db.subscription.findUnique({ where: { workspaceId }, include: { plan: { select: { aiPerDay: true } } } });
+  if (sub && sub.endsAt > new Date()) return sub.plan.aiPerDay;
+  return (await freePlan())?.aiPerDay ?? 0;
+}
+
+/** Gọi lại cho mọi khách khi gói miễn phí thay đổi. */
+export async function syncAllCustomers() {
+  const all = await db.workspace.findMany({ where: { kind: "CUSTOMER" }, select: { id: true } });
+  for (const w of all) await syncWorkspaceAccess(w.id);
+}
+
 /**
- * Ghi lại ToolAccess của mọi tài khoản trong một không gian khách theo gói của thuê bao.
- * Hết hạn không cần chạy lại: getCurrentUser() bỏ mọi tool khi thuê bao đã quá hạn.
+ * Ghi lại ToolAccess của mọi tài khoản trong một không gian khách: tool của gói đang mua / dùng thử cộng tool của gói
+ * miễn phí. Hết hạn không cần chạy lại: getCurrentUser() chỉ giữ tool miễn phí khi thuê bao đã quá hạn.
  */
 export async function syncWorkspaceAccess(workspaceId: string, client: Tx | typeof db = db) {
   if (workspaceId === INTERNAL_WORKSPACE_ID) return;
-  const [subscription, users] = await Promise.all([
+  const [subscription, users, free] = await Promise.all([
     client.subscription.findUnique({ where: { workspaceId }, include: { plan: { select: { tools: true } } } }),
     client.user.findMany({ where: { workspaceId }, select: { id: true, workspaceRole: true } }),
+    freePlan(client),
   ]);
-  const tools = (subscription?.plan.tools ?? []).filter(isToolKey);
+  const tools = [...new Set([...(subscription?.plan.tools ?? []), ...(free?.tools ?? [])])].filter(isToolKey);
   await client.toolAccess.deleteMany({ where: { userId: { in: users.map((u) => u.id) } } });
   const rows = users.flatMap((u) => tools.map((tool) => ({ userId: u.id, tool, role: customerToolRole(tool, u.workspaceRole) })));
   if (rows.length) await client.toolAccess.createMany({ data: rows });
@@ -89,7 +106,7 @@ export async function approveOrder(orderId: string, adminId: string) {
     await tx.subscription.upsert({
       where: { workspaceId: order.workspaceId },
       create: { workspaceId: order.workspaceId, planId: order.planId, startsAt, endsAt },
-      update: { planId: order.planId, startsAt, endsAt },
+      update: { planId: order.planId, startsAt, endsAt, trial: false },
     });
     await syncWorkspaceAccess(order.workspaceId, tx);
     return { order, endsAt };

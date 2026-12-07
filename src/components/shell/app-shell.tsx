@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
+  Calculator,
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
@@ -18,6 +19,7 @@ import {
   PanelLeftOpen,
   Search,
   ShieldCheck,
+  Sun,
   UserRound,
   X,
   type LucideIcon,
@@ -123,6 +125,8 @@ export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLin
   const crumbs = useMemo(() => {
     if (pathname === "/") return ["Trang chủ"];
     if (pathname.startsWith("/account")) return ["Tài khoản của tôi"];
+    if (pathname === "/today") return ["Hôm nay"];
+    if (pathname.startsWith("/tinh")) return ["Máy tính"];
     for (const g of groups) {
       const link = [...g.links].sort((a, b) => b.href.length - a.href.length).find((l) => isActive(pathname, l));
       if (link) return link.label === g.name ? [g.name] : [g.name, link.label];
@@ -318,6 +322,23 @@ function SidebarBody({
           </Link>
         )}
 
+        {[
+          { href: "/today", label: "Hôm nay", icon: Sun },
+          { href: "/tinh", label: "Máy tính", icon: Calculator },
+        ].map((l) => {
+          const on = pathname === l.href || pathname.startsWith(`${l.href}/`);
+          return collapsed ? (
+            <Link key={l.href} href={l.href} title={l.label} className={cn("mx-auto grid size-10 place-items-center rounded-lg transition", on ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+              <l.icon className="size-[18px]" />
+            </Link>
+          ) : (
+            <Link key={l.href} href={l.href} className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition", on ? "bg-accent font-medium text-accent-foreground" : "text-foreground/80 hover:bg-muted")}>
+              <span className="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><l.icon className="size-4" /></span>
+              {l.label}
+            </Link>
+          );
+        })}
+
         {tools.length > 0 && <SectionLabel collapsed={collapsed}>{TOOL_CATEGORY_LABEL.tool}</SectionLabel>}
         {tools.map(renderGroup)}
 
@@ -329,9 +350,15 @@ function SidebarBody({
 
         {!collapsed && locked.length > 0 && (
           <>
-            <SectionLabel collapsed={false}>Chưa có quyền</SectionLabel>
-            {locked.map((g) => (
-              <p key={g.key} title={user.isCustomer ? "Chưa có trong gói của bạn" : "Liên hệ Super Admin để được cấp quyền"}className="flex items-center gap-2.5 px-2 py-1.5 text-sm text-muted-foreground/70">
+            <SectionLabel collapsed={false}>{user.isCustomer ? "Mở khóa thêm" : "Chưa có quyền"}</SectionLabel>
+            {locked.map((g) => user.isCustomer ? (
+              <Link key={g.key} href={`/upgrade/${g.key}`} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted">
+                <span className="grid size-7 place-items-center rounded-md bg-muted/60"><g.icon className="size-4" /></span>
+                <span className="flex-1 truncate">{g.name}</span>
+                <Lock className="size-3.5" />
+              </Link>
+            ) : (
+              <p key={g.key} title="Liên hệ Super Admin để được cấp quyền" className="flex items-center gap-2.5 px-2 py-1.5 text-sm text-muted-foreground/70">
                 <span className="grid size-7 place-items-center rounded-md bg-muted/60"><g.icon className="size-4" /></span>
                 <span className="flex-1 truncate">{g.name}</span>
                 <Lock className="size-3.5" />
