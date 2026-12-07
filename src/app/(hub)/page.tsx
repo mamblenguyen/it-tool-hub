@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { requirePageUser } from "@/core/auth/session";
+import { getCurrentUser, requirePageUser } from "@/core/auth/session";
+import { Landing } from "@/modules/marketing/Landing";
 import { getTool } from "@/core/tools/registry";
 import { configString, getToolConfig } from "@/core/tool-settings";
 import { loadDashboard } from "@/modules/dashboard/service";
 import { HackerDashboard } from "@/modules/dashboard/components/dashboard";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: { absolute: "IT Tool Hub" } };
+export const metadata: Metadata = {
+  title: { absolute: "IT Tool Hub" },
+  description: "Lịch âm, nhắc việc, sổ thu chi, chụp giấy tờ thành PDF, quản lý công việc trong một ứng dụng.",
+};
 
 export default async function HubHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  // Người chưa đăng nhập thấy trang giới thiệu và bảng giá thay vì bị đẩy sang /login.
+  if (!(await getCurrentUser())) return <Landing />;
   const user = await requirePageUser("/");
   // Khách chưa có gói còn hạn không có tool nào để hiện: đưa tới trang thanh toán.
   if (user.isCustomer && Object.keys(user.tools).length === 0) redirect("/billing");

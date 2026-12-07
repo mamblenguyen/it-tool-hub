@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     db.apiGroup.findMany({ where: { version: { space: { isPublic: true, workspaceId: "internal" } } }, select: { slug: true, version: { select: { label: true, space: { select: { slug: true } } } } } }),
   ]);
   return [
-    ...["/pricing", "/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien"].map((p) => ({ url: `${base}${p}` })),
+    ...["", "/pricing", "/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien"].map((p) => ({ url: `${base}${p}` })),
     ...spaces.map((s) => ({ url: `${base}/docs/${s.slug}`, lastModified: s.updatedAt })),
     ...docs.map((d) => ({ url: `${base}/docs/${d.space.slug}/${d.slug}`, lastModified: d.updatedAt })),
     ...groups.map((g) => ({ url: `${base}/docs/${g.version.space.slug}/api/${g.version.label}/${g.slug}` })),

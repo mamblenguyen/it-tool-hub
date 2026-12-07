@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * renders. It is NOT the authorisation mechanism — every page, Server Action and Route Handler verifies the
  * session and the user's role in the tool itself (see src/core/auth/session.ts).
  *
+ * The home page "/" is public: visitors see the introduction and the price list (src/app/(hub)/page.tsx).
  * Public docs (/docs/<space>) stay reachable without signing in, like in Docs-api.
  */
 export function proxy(req: NextRequest) {
@@ -19,5 +20,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/today", "/upgrade/:path*", "/reminders/:path*", "/expense/:path*", "/qr-pay/:path*", "/split-bill/:path*", "/scan-pdf/:path*", "/billing/:path*", "/team/:path*", "/account/:path*","/admin/:path*", "/docs/manage/:path*", "/tasks/:path*", "/calendar/:path*", "/news/:path*","/voice/:path*", "/image-studio/:path*", "/project-analyzer/:path*", "/dev-studio/:path*", "/db-studio/:path*", "/pdf-to-word/:path*", "/doc-compare/:path*", "/translate-studio/:path*", "/ai-image-studio/:path*", "/speed-typing/:path*", "/listen-fill/:path*", "/word-quest/:path*", "/battleship/:path*", "/chess/:path*", "/xiangqi/:path*"],
+  matcher: ["/today", "/upgrade/:path*", "/reminders/:path*", "/expense/:path*", "/qr-pay/:path*", "/split-bill/:path*", "/scan-pdf/:path*", "/billing/:path*", "/team/:path*", "/account/:path*","/admin/:path*", "/docs/manage/:path*", "/tasks/:path*", "/calendar/:path*", "/news/:path*","/voice/:path*", "/image-studio/:path*", "/project-analyzer/:path*", "/dev-studio/:path*", "/db-studio/:path*", "/pdf-to-word/:path*", "/doc-compare/:path*", "/translate-studio/:path*", "/ai-image-studio/:path*", "/speed-typing/:path*", "/listen-fill/:path*", "/word-quest/:path*", "/battleship/:path*", "/chess/:path*", "/xiangqi/:path*"],
 };

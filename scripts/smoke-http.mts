@@ -130,6 +130,8 @@ r = await get("/games/word-quest/dictionary/LICENSE-WordNet.txt");
 check("WordNet license shipped with the data", r.status === 200 && (await r.text()).includes("Princeton"), String(r.status));
 r = await get("/games/word-quest/thumbnail.svg");
 check("word-quest thumbnail served", r.status === 200 && (r.headers.get("content-type") ?? "").includes("svg"), String(r.status));
+r = await get("/");
+check("anonymous / is the introduction page with the price list", r.status === 200 && (await r.text()).includes("Bảng giá"), String(r.status));
 r = await get("/", admin);
 const dash = await r.text();
 check("home is the dashboard and lists 365 Word Quest as a module", r.status === 200 && dash.includes("whoami") && dash.includes("365 Word Quest"), String(r.status));
