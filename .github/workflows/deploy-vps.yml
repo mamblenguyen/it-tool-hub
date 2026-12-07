@@ -1,7 +1,7 @@
 name: Deploy VPS
 
 # Builds a self-contained release and installs it on the VPS (docs/DEPLOY-VPS.md).
-# Runs automatically after the CI workflow succeeds on main, or by hand (Actions → Deploy VPS → Run workflow).
+# Runs automatically after the CI workflow succeeds on the `production_vps` branch (push / merge into it to release to the VPS), or by hand (Actions → Deploy VPS → Run workflow).
 # Does nothing until the repository variable VPS_HOST is set, so it is harmless for Vercel-only setups.
 #
 # Repository settings:
@@ -12,7 +12,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [production_vps]
   workflow_dispatch:
 
 permissions:

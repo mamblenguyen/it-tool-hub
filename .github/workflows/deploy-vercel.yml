@@ -1,7 +1,8 @@
 name: Deploy Vercel
 
-# CD: production is deployed ONLY after the CI workflow has passed on main (lint, types, tests, build, smoke).
-# Vercel's own Git deployments are switched off for main in vercel.json (git.deploymentEnabled), so an untested
+# CD: Vercel production is deployed ONLY after the CI workflow has passed on the `production_vercel` branch
+# (lint, types, tests, build, smoke). Push / merge into production_vercel to release to Vercel; main alone deploys nothing.
+# Vercel's own Git deployments are switched off for main and production_vercel in vercel.json (git.deploymentEnabled), so an untested
 # commit never reaches production; other branches and pull requests still get Preview deployments from Vercel.
 #
 # The build runs on Vercel (not here), with the project's environment variables and VERCEL_ENV=production,
@@ -16,7 +17,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [production_vercel]
   workflow_dispatch:
 
 permissions:
@@ -50,14 +51,14 @@ jobs:
           ref: ${{ env.SHA }}
           fetch-depth: 0
 
-      - name: Skip if a newer commit is already on main
+      - name: Skip if a newer commit is already on production_vercel
         id: latest
         if: github.event_name == 'workflow_run'
         run: |
           # The newer commit has its own CI run and will deploy itself; deploying this one would go backwards.
-          git fetch origin main --quiet
-          if [ "$(git rev-parse origin/main)" != "$SHA" ]; then
-            echo "main đã có commit mới hơn ($SHA không còn là HEAD), bỏ qua."
+          git fetch origin production_vercel --quiet
+          if [ "$(git rev-parse origin/production_vercel)" != "$SHA" ]; then
+            echo "production_vercel đã có commit mới hơn ($SHA không còn là HEAD), bỏ qua."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 

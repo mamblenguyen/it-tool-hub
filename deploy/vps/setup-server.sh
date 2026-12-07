@@ -4,6 +4,8 @@
 #
 #   sudo bash setup-server.sh <domain> [email-for-https] [--harden-ssh]
 #   sudo bash setup-server.sh hub.congty.vn it@congty.vn
+#   sudo bash setup-server.sh hub2.congty.vn --shared-host   ← máy đã chạy dịch vụ khác (n8n...) và đã có reverse proxy:
+#                                                              không cài Caddy / không đổi tường lửa / SSH, giảm RAM cho app + PostgreSQL
 #
 # Installs: swap, firewall (22/80/443), fail2ban, automatic security updates, Node.js 22, PostgreSQL 17,
 # Caddy (HTTPS reverse proxy), systemd service, daily database backup. See docs/DEPLOY-VPS.md.
@@ -12,8 +14,14 @@ set -euo pipefail
 DOMAIN="${1:-}"
 ACME_EMAIL="${2:-}"
 HARDEN_SSH="no"
-for arg in "$@"; do [[ "$arg" == "--harden-ssh" ]] && HARDEN_SSH="yes"; done
-[[ "$ACME_EMAIL" == "--harden-ssh" ]] && ACME_EMAIL=""
+SHARED_HOST="no"
+for arg in "$@"; do
+  [[ "$arg" == "--harden-ssh" ]] && HARDEN_SSH="yes"
+  [[ "$arg" == "--shared-host" ]] && SHARED_HOST="yes"
+done
+[[ "$ACME_EMAIL" == --* ]] && ACME_EMAIL=""
+[[ "$SHARED_HOST" == "yes" && "$HARDEN_SSH" == "yes" ]] && die_early="--shared-host không đi cùng --harden-ssh (không đụng vào cấu hình SSH của máy dùng chung)"
+[[ -z "${die_early:-}" ]] || { echo "LỖI: $die_early" >&2; exit 1; }
 
 APP_DIR=/opt/it-tool-hub
 APP_USER=hub          # runs the Node.js server (no login shell)
@@ -44,9 +52,10 @@ apt-get install -y curl ca-certificates gnupg lsb-release ufw fail2ban unattende
 log "Múi giờ Asia/Ho_Chi_Minh"
 timedatectl set-timezone Asia/Ho_Chi_Minh || true
 
-log "Swap 4GB (tránh hết RAM khi cài đặt / cao điểm)"
+SWAP_GB=4; [[ "$SHARED_HOST" == "yes" ]] && SWAP_GB=2
+log "Swap ${SWAP_GB}GB (tránh hết RAM khi cài đặt / cao điểm)"
 if ! swapon --show | grep -q .; then
-  fallocate -l 4G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=4096
+  fallocate -l "${SWAP_GB}G" /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=$((SWAP_GB * 1024))
   chmod 600 /swapfile
   mkswap /swapfile
   swapon /swapfile
@@ -85,6 +94,10 @@ if [[ ! -d /etc/postgresql/$PG_VERSION ]]; then
   apt-get install -y "postgresql-$PG_VERSION"
 fi
 install -m 644 "$SRC_DIR/postgresql-hub.conf" "/etc/postgresql/$PG_VERSION/main/conf.d/hub.conf"
+if [[ "$SHARED_HOST" == "yes" ]]; then
+  # Máy dùng chung với dịch vụ khác: chỉ cho PostgreSQL phần RAM nhỏ
+  sed -i -e 's/^max_connections = .*/max_connections = 30/' -e 's/^shared_buffers = .*/shared_buffers = 256MB/'          -e 's/^effective_cache_size = .*/effective_cache_size = 1GB/' -e 's/^maintenance_work_mem = .*/maintenance_work_mem = 64MB/'          -e 's/^work_mem = .*/work_mem = 4MB/' "/etc/postgresql/$PG_VERSION/main/conf.d/hub.conf"
+fi
 systemctl restart postgresql
 systemctl enable postgresql
 
@@ -134,6 +147,9 @@ chmod 640 "$ENV_FILE"
 
 log "Dịch vụ systemd it-tool-hub"
 install -m 644 "$SRC_DIR/it-tool-hub.service" /etc/systemd/system/it-tool-hub.service
+if [[ "$SHARED_HOST" == "yes" ]]; then
+  sed -i -e 's/--max-old-space-size=1024/--max-old-space-size=640/' -e 's/^MemoryHigh=.*/MemoryHigh=800M/' -e 's/^MemoryMax=.*/MemoryMax=1100M/' /etc/systemd/system/it-tool-hub.service
+fi
 cat > /etc/systemd/system/it-tool-hub-backup.service <<EOF
 [Unit]
 Description=IT Tool Hub - database backup
@@ -166,6 +182,9 @@ EOF
 chmod 440 /etc/sudoers.d/it-tool-hub
 visudo -cf /etc/sudoers.d/it-tool-hub
 
+if [[ "$SHARED_HOST" == "yes" ]]; then
+  log "Bỏ qua Caddy / tường lửa / fail2ban (--shared-host): dùng reverse proxy có sẵn trên máy"
+else
 log "Caddy (HTTPS tự động, reverse proxy tới 127.0.0.1:3000)"
 if ! command -v caddy >/dev/null; then
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
@@ -192,6 +211,7 @@ ufw --force enable
 
 log "fail2ban (chặn dò mật khẩu SSH)"
 systemctl enable --now fail2ban
+fi
 
 if [[ "$HARDEN_SSH" == "yes" ]]; then
   log "Tắt đăng nhập SSH bằng mật khẩu"
