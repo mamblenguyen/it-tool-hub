@@ -6,6 +6,7 @@
 #   sudo bash setup-server.sh hub.congty.vn it@congty.vn
 #   sudo bash setup-server.sh hub2.congty.vn --shared-host   ← máy đã chạy dịch vụ khác (n8n...) và đã có reverse proxy:
 #                                                              không cài Caddy / không đổi tường lửa / SSH, giảm RAM cho app + PostgreSQL
+#   thêm --bind=172.18.0.1 khi reverse proxy chạy trong Docker (app nghe trên IP gateway Docker thay vì 127.0.0.1)
 #
 # Installs: swap, firewall (22/80/443), fail2ban, automatic security updates, Node.js 22, PostgreSQL 17,
 # Caddy (HTTPS reverse proxy), systemd service, daily database backup. See docs/DEPLOY-VPS.md.
@@ -15,11 +16,14 @@ DOMAIN="${1:-}"
 ACME_EMAIL="${2:-}"
 HARDEN_SSH="no"
 SHARED_HOST="no"
+APP_BIND="127.0.0.1"   # --bind=IP: địa chỉ app nghe (reverse proxy trong Docker cần IP gateway của mạng Docker, vd 172.18.0.1)
 for arg in "$@"; do
+  [[ "$arg" == --bind=* ]] && APP_BIND="${arg#--bind=}"
   [[ "$arg" == "--harden-ssh" ]] && HARDEN_SSH="yes"
   [[ "$arg" == "--shared-host" ]] && SHARED_HOST="yes"
 done
 [[ "$ACME_EMAIL" == --* ]] && ACME_EMAIL=""
+[[ "$APP_BIND" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "LỖI: --bind phải là địa chỉ IPv4" >&2; exit 1; }
 [[ "$SHARED_HOST" == "yes" && "$HARDEN_SSH" == "yes" ]] && die_early="--shared-host không đi cùng --harden-ssh (không đụng vào cấu hình SSH của máy dùng chung)"
 [[ -z "${die_early:-}" ]] || { echo "LỖI: $die_early" >&2; exit 1; }
 
@@ -137,6 +141,9 @@ SITE_URL="https://$DOMAIN"
 DATABASE_POOL_SIZE="10"
 TRYIT_ALLOWED_HOSTS=""
 
+# Địa chỉ app nghe (deploy.sh dùng để health check). Đổi thì sửa luôn HOSTNAME trong it-tool-hub.service
+APP_BIND="$APP_BIND"
+
 # Sao lưu (backup.sh): số ngày giữ bản sao trên máy, và remote rclone để đẩy bản sao ra ngoài (vd: gdrive:hub-backups)
 BACKUP_KEEP_DAYS="7"
 BACKUP_RCLONE_REMOTE=""
@@ -147,6 +154,7 @@ chmod 640 "$ENV_FILE"
 
 log "Dịch vụ systemd it-tool-hub"
 install -m 644 "$SRC_DIR/it-tool-hub.service" /etc/systemd/system/it-tool-hub.service
+sed -i "s/^Environment=HOSTNAME=.*/Environment=HOSTNAME=$APP_BIND/" /etc/systemd/system/it-tool-hub.service
 if [[ "$SHARED_HOST" == "yes" ]]; then
   sed -i -e 's/--max-old-space-size=1024/--max-old-space-size=640/' -e 's/^MemoryHigh=.*/MemoryHigh=800M/' -e 's/^MemoryMax=.*/MemoryMax=1100M/' /etc/systemd/system/it-tool-hub.service
 fi
@@ -184,6 +192,10 @@ visudo -cf /etc/sudoers.d/it-tool-hub
 
 if [[ "$SHARED_HOST" == "yes" ]]; then
   log "Bỏ qua Caddy / tường lửa / fail2ban (--shared-host): dùng reverse proxy có sẵn trên máy"
+  if [[ "$APP_BIND" != "127.0.0.1" ]] && command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+    # Chỉ mạng Docker (reverse proxy trong container) được gọi tới app; Internet không vào được cổng 3000
+    ufw allow from "${APP_BIND%.*}.0/16" to "$APP_BIND" port 3000 proto tcp
+  fi
 else
 log "Caddy (HTTPS tự động, reverse proxy tới 127.0.0.1:3000)"
 if ! command -v caddy >/dev/null; then

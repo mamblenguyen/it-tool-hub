@@ -12,7 +12,8 @@ set -euo pipefail
 
 APP_DIR=/opt/it-tool-hub
 SERVICE=it-tool-hub
-HEALTH_URL="http://127.0.0.1:3000/api/health"
+APP_BIND="$(sed -n 's/^APP_BIND="\{0,1\}\([0-9.]*\)"\{0,1\}$/\1/p' "$APP_DIR/shared/.env" 2>/dev/null | head -n1)"
+HEALTH_URL="http://${APP_BIND:-127.0.0.1}:3000/api/health"
 KEEP_RELEASES=5
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
