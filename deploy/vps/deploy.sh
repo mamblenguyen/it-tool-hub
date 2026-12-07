@@ -35,6 +35,7 @@ switch_to() {
 
 cd "$APP_DIR"
 PREVIOUS="$(readlink -f "$APP_DIR/current" 2>/dev/null || true)"
+[[ -d "$PREVIOUS" ]] || PREVIOUS=""   # first deploy (or a broken link): nothing to roll back to
 
 if [[ "${1:-}" == "--rollback" ]]; then
   TARGET="$(ls -1dt "$APP_DIR"/releases/*/ 2>/dev/null | sed 's:/$::' | grep -vx "$PREVIOUS" | head -n1 || true)"

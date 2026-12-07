@@ -30,6 +30,31 @@ console.log("> standalone server");
 fs.cpSync(standalone, out, { recursive: true, dereference: true });
 // never ship local secrets that `next build` may have traced into the standalone folder
 for (const env of [".env", ".env.local", ".env.production", ".env.production.local"]) fs.rmSync(path.join(out, env), { force: true });
+// Turbopack puts external packages (prisma client, pg, shiki) in .next/node_modules as symlinks with ABSOLUTE targets
+// on the build machine (cpSync keeps them as links even with dereference). On the server they would dangle
+// ("Cannot find module '@prisma/client-<hash>/runtime/client'"), so point them at the bundled node_modules instead.
+function fixExternalLinks(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const link = path.join(dir, entry.name);
+    if (entry.isSymbolicLink()) {
+      const target = fs.readlinkSync(link).replaceAll("\\", "/");
+      const marker = "/.next/standalone/node_modules/";
+      const at = target.lastIndexOf(marker);
+      const real = at >= 0 ? path.join(out, "node_modules", target.slice(at + marker.length)) : path.resolve(path.dirname(link), target);
+      if (!fs.existsSync(real)) throw new Error(`Không tìm thấy ${real} cho symlink ${link} -> ${target}`);
+      fs.rmSync(link, { force: true });
+      try {
+        fs.symlinkSync(path.relative(path.dirname(link), real), link, "dir");
+      } catch {
+        fs.cpSync(real, link, { recursive: true, dereference: true }); // e.g. Windows without symlink permission
+      }
+    } else if (entry.isDirectory()) {
+      fixExternalLinks(link); // scoped packages: @prisma/client-<hash>
+    }
+  }
+}
+fixExternalLinks(path.join(out, ".next", "node_modules"));
 copy(".next/static", ".next/static");
 if (fs.existsSync(path.join(root, "public"))) copy("public", "public");
 
