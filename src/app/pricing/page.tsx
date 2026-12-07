@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/core/auth/session";
 import { getBillingSettings, signupOpen } from "@/core/billing";
 import { activePlans, PlanCards } from "@/modules/marketing/PlanCards";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { title: "Bảng giá" };
 export const dynamic = "force-dynamic";
@@ -20,7 +21,8 @@ export default async function PricingPage() {
           <h1 className="text-3xl font-bold">Bảng giá IT Tool Hub</h1>
           <p className="mt-1 text-muted-foreground">{trialDays > 0 ? `Dùng thử ${trialDays} ngày, chưa cần trả tiền.` : "Chọn gói, chuyển khoản, được duyệt là dùng ngay."}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
           {!user && <Button asChild variant="ghost"><Link href="/">Giới thiệu</Link></Button>}
           <Button asChild variant="outline"><Link href={user ? "/" : "/login"}>{user ? "Vào Hub" : "Đăng nhập"}</Link></Button>
         </div>

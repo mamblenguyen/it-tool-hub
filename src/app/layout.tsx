@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./themes.css";
+import { THEME_SCRIPT } from "@/components/theme/themes";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
 
 const inter = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-inter" });
@@ -25,13 +27,12 @@ export const viewport: Viewport = {
   ],
 };
 
-// Runs before first paint so there is no light/dark flash. It lives in a Server Component on purpose:
+// THEME_SCRIPT runs before first paint so there is no colour flash. It is rendered by this Server Component on purpose:
 // scripts rendered by Client Components trigger a React warning and never execute.
-const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||((!t||t==="system")&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${mono.variable}`}>
+    <html lang="vi" data-theme="classic" suppressHydrationWarning className={`${inter.variable} ${mono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

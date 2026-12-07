@@ -2,6 +2,8 @@ import Link from "next/link";
 import { BellRing, Calculator, CalendarDays, FileText, QrCode, ScanLine, SquareKanban, Wallet } from "lucide-react";
 import { getBillingSettings, signupOpen } from "@/core/billing";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeGrid } from "@/components/theme/ThemePicker";
 import { activePlans, PlanCards } from "./PlanCards";
 
 const FEATURES = [
@@ -37,6 +39,7 @@ export async function Landing() {
           <nav className="ml-auto flex items-center gap-4 text-sm">
             <a href="#tinh-nang" className="hidden text-muted-foreground hover:text-foreground sm:inline">Tính năng</a>
             <a href="#bang-gia" className="text-muted-foreground hover:text-foreground">Bảng giá</a>
+            <ThemeToggle />
             <Button asChild size="sm" variant="outline"><Link href="/login">Đăng nhập</Link></Button>
           </nav>
         </div>
@@ -74,6 +77,12 @@ export async function Landing() {
             {CALCULATORS.map((c) => <Button key={c.href} asChild variant="outline"><Link href={c.href}>{c.label}</Link></Button>)}
           </div>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pt-12">
+        <h2 className="text-center text-2xl font-bold">Chọn giao diện bạn thích</h2>
+        <p className="mb-6 mt-2 text-center text-muted-foreground">Từ đơn giản đến cực ngầu. Bấm để xem thử ngay trên trang này.</p>
+        <ThemeGrid className="sm:grid-cols-2 lg:grid-cols-4" />
       </section>
 
       <section id="bang-gia" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-12">

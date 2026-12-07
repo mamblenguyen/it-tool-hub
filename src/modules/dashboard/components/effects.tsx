@@ -50,7 +50,7 @@ export function MatrixRain() {
       ro.disconnect();
     };
   }, []);
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute left-0 top-0 -z-10 opacity-[0.14]" />;
+  return <canvas ref={ref} aria-hidden className="hx-only pointer-events-none absolute left-0 top-0 -z-10 opacity-[0.14]" />;
 }
 
 /** Nhật ký khởi động: hiện lần lượt từng dòng, chỉ chạy hiệu ứng một lần mỗi phiên trình duyệt. */

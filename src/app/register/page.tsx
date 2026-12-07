@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -20,6 +21,9 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
 
   return (
     <main className="grid min-h-screen place-items-center bg-gradient-to-br from-blue-500/5 via-transparent to-violet-500/10 px-4 py-10">
+      <div className="fixed right-3 top-3">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md rounded-xl border bg-card p-6 shadow-sm">
         <h1 className="text-xl font-semibold">Đăng ký IT Tool Hub</h1>
         <p className="mt-1 text-sm text-muted-foreground">

@@ -1,3 +1,4 @@
+import { ThemeGrid } from "@/components/theme/ThemePicker";
 import type { Metadata } from "next";
 import { Monitor } from "lucide-react";
 import { db } from "@/core/db";
@@ -32,6 +33,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             Bạn đang dùng mật khẩu tạm do quản trị viên cấp. Hãy đặt mật khẩu mới trước khi tiếp tục.
           </p>
         )}
+
+        <section className="rounded-xl border bg-card p-5 shadow-xs">
+          <h2 className="font-semibold">Giao diện</h2>
+          <p className="mb-3 mt-1 text-sm text-muted-foreground">Áp dụng ngay và được nhớ trên thiết bị này.</p>
+          <ThemeGrid className="sm:grid-cols-2 lg:grid-cols-3" />
+        </section>
 
         <section className="grid gap-6 rounded-xl border bg-card p-5 shadow-xs md:grid-cols-2">
           <dl className="space-y-3 text-sm">

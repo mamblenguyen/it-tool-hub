@@ -30,7 +30,11 @@ function Panel({ title, tag, href, children, className }: { title: string; tag?:
   return (
     <section className={cn("hx-panel p-4", className)}>
       <header className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="hx-title">┌─[ {title} ]</h2>
+        <h2 className="hx-title">
+          <span className="hx-only">┌─[ </span>
+          {title}
+          <span className="hx-only"> ]</span>
+        </h2>
         {href ? (
           <Link href={href} className="inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-widest text-muted-foreground transition hover:text-[var(--hx-green)]">
             {tag ?? "mở"} <ArrowRight className="size-3" />
@@ -403,10 +407,10 @@ export function HackerDashboard({ user, data, hrefs, denied }: { user: HubUser; 
       <main className="mx-auto max-w-7xl px-4 py-6 md:px-8">
         <header className="hx-panel mb-4 flex flex-wrap items-end justify-between gap-4 p-4 md:p-5">
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">
+            <p className="hx-only text-xs text-muted-foreground">
               <span className={GREEN}>{host}@it-tool-hub</span>:<span className={CYAN}>~</span>$ whoami
             </p>
-            <pre aria-hidden className={cn("hx-glow my-2 hidden overflow-hidden text-[0.5rem] leading-[1.05] sm:block md:text-[0.6rem]", GREEN)}>
+            <pre aria-hidden className={cn("hx-only hx-glow my-2 hidden overflow-hidden text-[0.5rem] leading-[1.05] sm:block md:text-[0.6rem]", GREEN)}>
               {BANNER}
             </pre>
             <h1 className="hx-glow text-xl font-bold text-foreground md:text-2xl">
@@ -428,9 +432,11 @@ export function HackerDashboard({ user, data, hrefs, denied }: { user: HubUser; 
           </p>
         )}
 
-        <Ticker items={ticker} />
+        <div className="hx-only">
+          <Ticker items={ticker} />
+        </div>
 
-        <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <div className="hx-only mb-4 grid gap-4 lg:grid-cols-2">
           <Panel title="BOOT LOG" tag="trạng thái phiên">
             <BootLog lines={boot} />
           </Panel>
@@ -446,8 +452,12 @@ export function HackerDashboard({ user, data, hrefs, denied }: { user: HubUser; 
         )}
 
         <div className="mt-4 grid gap-4 lg:grid-cols-4">
-          <ThreatPanel d={data} />
-          <Radar mods={available.map((t) => ({ key: t.key, name: t.name, game: t.category === "game" }))} />
+          <div className="hx-only">
+            <ThreatPanel d={data} />
+          </div>
+          <div className="hx-only">
+            <Radar mods={available.map((t) => ({ key: t.key, name: t.name, game: t.category === "game" }))} />
+          </div>
           {data.tasks && <Heatmap heat={data.tasks.heat} />}
         </div>
 

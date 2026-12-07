@@ -1,0 +1,345 @@
+/*
+ * Các giao diện chọn được (src/components/theme/themes.ts). Mỗi theme chỉ đổi bộ biến màu / bo góc / bóng,
+ * nên mọi trang và tool dùng token chung (bg-card, text-primary...) tự đổi theo.
+ * File này KHÔNG nằm trong @layer nên thắng được các lớp tiện ích của Tailwind khi cần (bóng, bo góc riêng).
+ */
+
+/* nút sáng/tối vô nghĩa với theme chỉ có nền tối */
+html[data-theme="hacker"] .mode-toggle,
+html[data-theme="cyber"] .mode-toggle { display: none; }
+
+/* ==================== Tối giản ==================== */
+html[data-theme="minimal"] {
+  --radius: 0.25rem;
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.17 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.17 0 0);
+  --primary: oklch(0.2 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0 0);
+  --secondary-foreground: oklch(0.2 0 0);
+  --muted: oklch(0.955 0 0);
+  --muted-foreground: oklch(0.47 0 0);
+  --accent: oklch(0.93 0 0);
+  --accent-foreground: oklch(0.15 0 0);
+  --border: oklch(0.89 0 0);
+  --input: oklch(0.85 0 0);
+  --ring: oklch(0.35 0 0);
+  --sidebar: oklch(0.975 0 0);
+}
+html[data-theme="minimal"].dark {
+  --background: oklch(0.14 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.175 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.95 0 0);
+  --primary-foreground: oklch(0.16 0 0);
+  --secondary: oklch(0.25 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.23 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.28 0 0);
+  --accent-foreground: oklch(0.98 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.8 0 0);
+  --sidebar: oklch(0.16 0 0);
+}
+html[data-theme="minimal"] :is(.shadow-xs, .shadow-sm, .shadow-md, .shadow-lg) { box-shadow: none; }
+
+/* ==================== Kem mềm (neumorphism, theo mẫu) ==================== */
+html[data-theme="soft"] {
+  --radius: 0.9rem;
+  --background: #ece6db;
+  --foreground: #262a2b;
+  --card: #f1ece2;
+  --card-foreground: #262a2b;
+  --popover: #f4f0e7;
+  --popover-foreground: #262a2b;
+  --primary: #12575c;
+  --primary-foreground: #f6f2ea;
+  --secondary: #e6dfd2;
+  --secondary-foreground: #262a2b;
+  --muted: #e6e0d3;
+  --muted-foreground: #5f615c;
+  --accent: #dcdfd3;
+  --accent-foreground: #0d4a4f;
+  --destructive: #a63d33;
+  --border: #dcd3c2;
+  --input: #d5ccba;
+  --ring: #1b7a80;
+  --sidebar: #ebe5d9;
+  --soft-dark: rgb(160 143 112 / 38%);
+  --soft-light: rgb(255 255 255 / 92%);
+}
+html[data-theme="soft"].dark {
+  --background: #23282a;
+  --foreground: #ece7dd;
+  --card: #272d2f;
+  --card-foreground: #ece7dd;
+  --popover: #2b3234;
+  --popover-foreground: #ece7dd;
+  --primary: #58b8bd;
+  --primary-foreground: #0c2527;
+  --secondary: #2e3537;
+  --secondary-foreground: #ece7dd;
+  --muted: #2d3335;
+  --muted-foreground: #a9ada7;
+  --accent: #2c4143;
+  --accent-foreground: #b5e4e6;
+  --destructive: #e0857a;
+  --border: #343b3d;
+  --input: #3a4244;
+  --ring: #58b8bd;
+  --sidebar: #212628;
+  --soft-dark: rgb(0 0 0 / 45%);
+  --soft-light: rgb(255 255 255 / 5%);
+}
+/* khối nổi */
+html[data-theme="soft"] :is(.bg-card, .bg-popover, .hx-panel) {
+  border-color: color-mix(in srgb, var(--soft-light) 60%, var(--border));
+  box-shadow: -5px -5px 12px var(--soft-light), 6px 6px 14px var(--soft-dark);
+}
+/* ô nhập lõm xuống */
+html[data-theme="soft"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea) {
+  background-color: var(--background);
+  box-shadow: inset 2px 2px 5px var(--soft-dark), inset -2px -2px 5px var(--soft-light);
+}
+html[data-theme="soft"] :is(input, select, textarea):focus-visible { box-shadow: inset 2px 2px 5px var(--soft-dark), 0 0 0 3px color-mix(in srgb, var(--ring) 45%, transparent); }
+/* nút viên thuốc, bấm thì lõm */
+html[data-theme="soft"] :is(button, a).inline-flex.rounded-md { border-radius: 9999px; box-shadow: -3px -3px 7px var(--soft-light), 4px 4px 9px var(--soft-dark); }
+html[data-theme="soft"] :is(button, a).inline-flex.rounded-md:active { box-shadow: inset 3px 3px 7px var(--soft-dark); }
+html[data-theme="soft"] :is(button, a).inline-flex.rounded-md.bg-primary:active { box-shadow: inset 3px 3px 7px rgb(0 0 0 / 40%); }
+html[data-theme="soft"] header.sticky { background: color-mix(in srgb, var(--background) 92%, transparent); }
+
+/* ==================== Đại dương (kính mờ) ==================== */
+html[data-theme="ocean"] {
+  --radius: 0.9rem;
+  --background: #e9f5fb;
+  --foreground: #082f49;
+  --card: rgb(255 255 255 / 72%);
+  --card-foreground: #082f49;
+  --popover: #ffffff;
+  --popover-foreground: #082f49;
+  --primary: #0369a1;
+  --primary-foreground: #f0f9ff;
+  --secondary: #d7edf8;
+  --secondary-foreground: #082f49;
+  --muted: #dceef8;
+  --muted-foreground: #3f6379;
+  --accent: #cbeefa;
+  --accent-foreground: #075985;
+  --border: rgb(3 105 161 / 18%);
+  --input: rgb(3 105 161 / 25%);
+  --ring: #0ea5e9;
+  --sidebar: rgb(255 255 255 / 65%);
+}
+html[data-theme="ocean"].dark {
+  --background: #04141f;
+  --foreground: #e0f2fe;
+  --card: rgb(14 52 74 / 55%);
+  --card-foreground: #e0f2fe;
+  --popover: #0a2536;
+  --popover-foreground: #e0f2fe;
+  --primary: #38bdf8;
+  --primary-foreground: #04202f;
+  --secondary: #0f3449;
+  --secondary-foreground: #e0f2fe;
+  --muted: #0e2c3f;
+  --muted-foreground: #8fb8cf;
+  --accent: #0c4560;
+  --accent-foreground: #bae6fd;
+  --border: rgb(125 211 252 / 16%);
+  --input: rgb(125 211 252 / 24%);
+  --ring: #38bdf8;
+  --sidebar: rgb(4 24 36 / 80%);
+}
+html[data-theme="ocean"] body {
+  background:
+    radial-gradient(50rem 30rem at 0% 0%, color-mix(in srgb, #22d3ee 28%, transparent), transparent 65%),
+    radial-gradient(45rem 30rem at 100% 15%, color-mix(in srgb, #6366f1 20%, transparent), transparent 65%),
+    var(--background) fixed;
+}
+html[data-theme="ocean"] .bg-card { backdrop-filter: blur(10px); }
+
+/* ==================== Kẹo ngọt ==================== */
+html[data-theme="candy"] {
+  --radius: 1.15rem;
+  --background: #fff5f9;
+  --foreground: #3b1533;
+  --card: #ffffff;
+  --card-foreground: #3b1533;
+  --popover: #ffffff;
+  --popover-foreground: #3b1533;
+  --primary: #be185d;
+  --primary-foreground: #fff5f9;
+  --secondary: #fde7f1;
+  --secondary-foreground: #3b1533;
+  --muted: #fbe9f3;
+  --muted-foreground: #7d5173;
+  --accent: #f1e8ff;
+  --accent-foreground: #6d28d9;
+  --border: #f6d3e6;
+  --input: #efc2dc;
+  --ring: #ec4899;
+  --sidebar: #fffafc;
+}
+html[data-theme="candy"].dark {
+  --background: #1f0f1d;
+  --foreground: #fce7f3;
+  --card: #2a1527;
+  --card-foreground: #fce7f3;
+  --popover: #301a2d;
+  --popover-foreground: #fce7f3;
+  --primary: #f472b6;
+  --primary-foreground: #330a22;
+  --secondary: #3a1f37;
+  --secondary-foreground: #fce7f3;
+  --muted: #351b32;
+  --muted-foreground: #c89dbd;
+  --accent: #3b2457;
+  --accent-foreground: #ddd6fe;
+  --border: #4a2744;
+  --input: #5a3153;
+  --ring: #f472b6;
+  --sidebar: #1c0d1a;
+}
+html[data-theme="candy"] :is(button, a).inline-flex.rounded-md { border-radius: 9999px; }
+html[data-theme="candy"] .shadow-xs { box-shadow: 0 6px 18px -10px rgb(219 39 119 / 45%); }
+
+/* ==================== Hacker ==================== */
+html[data-theme="hacker"] {
+  --radius: 0.125rem;
+  --background: oklch(0.11 0.012 160);
+  --foreground: oklch(0.9 0.06 150);
+  --card: oklch(0.145 0.018 165);
+  --card-foreground: oklch(0.9 0.06 150);
+  --popover: oklch(0.16 0.02 165);
+  --popover-foreground: oklch(0.92 0.06 150);
+  --primary: oklch(0.84 0.22 150);
+  --primary-foreground: oklch(0.14 0.03 160);
+  --secondary: oklch(0.21 0.03 165);
+  --secondary-foreground: oklch(0.9 0.08 150);
+  --muted: oklch(0.2 0.025 165);
+  --muted-foreground: oklch(0.7 0.07 160);
+  --accent: oklch(0.27 0.065 158);
+  --accent-foreground: oklch(0.93 0.15 150);
+  --destructive: oklch(0.7 0.21 25);
+  --border: oklch(0.78 0.2 150 / 24%);
+  --input: oklch(0.78 0.2 150 / 34%);
+  --ring: oklch(0.84 0.22 150);
+  --sidebar: oklch(0.125 0.016 162);
+}
+html[data-theme="hacker"] body {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  background:
+    linear-gradient(oklch(0.84 0.22 150 / 4%) 1px, transparent 1px) 0 0 / 100% 2.5rem,
+    linear-gradient(90deg, oklch(0.84 0.22 150 / 4%) 1px, transparent 1px) 0 0 / 2.5rem 100%,
+    var(--background);
+}
+/* vạch quét như màn CRT, không chặn chuột */
+html[data-theme="hacker"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 12%) 2px 3px);
+}
+html[data-theme="hacker"] :is(h1, h2) { text-shadow: 0 0 10px oklch(0.84 0.22 150 / 50%); letter-spacing: 0; }
+html[data-theme="hacker"] .bg-card { box-shadow: 0 0 24px -14px oklch(0.84 0.22 150 / 60%); border-color: var(--border); }
+html[data-theme="hacker"] :is(button, a).bg-primary { box-shadow: 0 0 14px -2px oklch(0.84 0.22 150 / 65%); }
+
+/* ==================== Cyberpunk ==================== */
+html[data-theme="cyber"] {
+  --radius: 0.25rem;
+  --background: #10081c;
+  --foreground: #f4ecff;
+  --card: #1a0f2e;
+  --card-foreground: #f4ecff;
+  --popover: #20123a;
+  --popover-foreground: #f4ecff;
+  --primary: #ff3da0;
+  --primary-foreground: #1a0310;
+  --secondary: #2a1850;
+  --secondary-foreground: #f4ecff;
+  --muted: #241445;
+  --muted-foreground: #b3a0d6;
+  --accent: #0f3b52;
+  --accent-foreground: #67e8f9;
+  --destructive: #ff6b6b;
+  --border: rgb(34 211 238 / 28%);
+  --input: rgb(34 211 238 / 40%);
+  --ring: #22d3ee;
+  --sidebar: #150a27;
+}
+html[data-theme="cyber"] body {
+  background:
+    radial-gradient(55rem 32rem at 100% 0%, rgb(255 61 160 / 20%), transparent 65%),
+    radial-gradient(55rem 32rem at 0% 100%, rgb(34 211 238 / 18%), transparent 65%),
+    var(--background) fixed;
+}
+html[data-theme="cyber"] :is(h1, h2) { text-shadow: 2px 0 rgb(34 211 238 / 55%), -2px 0 rgb(255 61 160 / 55%); }
+/* góc vát */
+html[data-theme="cyber"] :is(button, a).inline-flex.rounded-md { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+html[data-theme="cyber"] .bg-card { box-shadow: inset 0 1px 0 rgb(34 211 238 / 35%), 0 0 28px -16px #ff3da0; border-color: var(--border); }
+html[data-theme="cyber"] :is(button, a).bg-primary { background-image: linear-gradient(100deg, #ff3da0, #a855f7); color: #fff; }
+
+/* ==================== Trang chủ nội bộ (.hx) theo theme ==================== */
+/* Ngoài Hacker / Cyberpunk: bỏ hiệu ứng terminal, dùng màu của theme đang chọn. */
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx {
+  --background: inherit;
+  --foreground: inherit;
+  --card: inherit;
+  --card-foreground: inherit;
+  --muted: inherit;
+  --muted-foreground: inherit;
+  --border: inherit;
+  --accent: inherit;
+  --accent-foreground: inherit;
+  --primary: inherit;
+  --ring: inherit;
+  --hx-green: var(--primary);
+  --hx-cyan: var(--primary);
+  --hx-amber: oklch(0.62 0.14 65);
+  --hx-red: var(--destructive);
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx::before,
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx::after,
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx-panel::before,
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx-panel::after,
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx-only { display: none; }
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx :is(.hx-glow, .hx-num, .hx-title) { text-shadow: none; }
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx .hx-caret::after { display: none; }
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx .hx-glitch::before,
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx .hx-glitch::after { display: none; }
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx-panel { border-radius: var(--radius); background: var(--card); }
+html:not([data-theme="hacker"], [data-theme="cyber"], [data-theme="soft"]) .hx-panel { box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx-title { letter-spacing: 0.06em; color: var(--primary); }
+html:not([data-theme="hacker"], [data-theme="cyber"]) .hx-cell { background: var(--primary); }
+html[data-theme="cyber"] .hx {
+  --background: transparent;
+  --foreground: #f4ecff;
+  --card: rgb(26 15 46 / 85%);
+  --muted: #241445;
+  --muted-foreground: #b3a0d6;
+  --border: rgb(34 211 238 / 28%);
+  --accent: #0f3b52;
+  --accent-foreground: #67e8f9;
+  --primary: #ff3da0;
+  --ring: #22d3ee;
+  --hx-green: #22d3ee;
+  --hx-cyan: #ff3da0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme] body, html[data-theme] .bg-card { transition: background-color 0.2s ease, color 0.2s ease; }
+}
