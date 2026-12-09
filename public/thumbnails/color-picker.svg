@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="Chọn Màu">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <circle cx="150" cy="85" r="28" fill="#ef4444"/><circle cx="200" cy="85" r="28" fill="#22c55e" fill-opacity=".85"/><circle cx="250" cy="85" r="28" fill="#3b82f6" fill-opacity=".85"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">CHỌN MÀU</text>
+</svg>

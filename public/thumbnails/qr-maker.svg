@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="Tạo Mã Qr">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <rect x="160" y="55" width="30" height="30" fill="none" stroke="#38bdf8" stroke-width="6"/><rect x="210" y="55" width="30" height="30" fill="none" stroke="#38bdf8" stroke-width="6"/><rect x="160" y="105" width="30" height="30" fill="none" stroke="#38bdf8" stroke-width="6"/><path d="M215 105h8v8h-8zM231 105h8v8h-8zM215 121h8v8h-8zM231 121h8v8h-8z" fill="#38bdf8"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">TẠO MÃ QR</text>
+</svg>

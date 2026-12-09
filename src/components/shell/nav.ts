@@ -1,4 +1,4 @@
-import { Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 
 /**
@@ -83,6 +83,10 @@ export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
   expense: [{ href: "/expense", label: "Thu chi", icon: TrendingUp, exact: true }],
   "qr-pay": [{ href: "/qr-pay", label: "Tạo mã QR", icon: KeyRound, exact: true }],
   "split-bill": [{ href: "/split-bill", label: "Chia tiền", icon: Users, exact: true }],
+  "color-picker": [{ href: "/color-picker", label: "Chọn màu", icon: Palette, exact: true }],
+  "qr-maker": [{ href: "/qr-maker", label: "Tạo QR", icon: ScanQrCode, exact: true }],
+  "id-photo": [{ href: "/id-photo", label: "Làm ảnh thẻ", icon: IdCard, exact: true }],
+  "lucky-wheel": [{ href: "/lucky-wheel", label: "Vòng quay", icon: Disc3, exact: true }],
   "scan-pdf": [{ href: "/scan-pdf", label: "Tạo PDF", icon: FileUp, exact: true }],
   "unblock-puzzle": [{ href: "/unblock-puzzle", label: "Chơi ngay", icon: Boxes, exact: true }],
   "listen-fill": [
@@ -115,6 +119,10 @@ export const NAV_ORDER: readonly ToolKey[] = [
   "qr-pay",
   "split-bill",
   "scan-pdf",
+  "id-photo",
+  "qr-maker",
+  "color-picker",
+  "lucky-wheel",
   "voice",
   "tasks",
   "news",
