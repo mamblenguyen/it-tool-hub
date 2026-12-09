@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { DEFAULT_SHOT, SHOTS, apiError, extractImage, imagePrompt, pickShot } from "./cover-model";
+import { DEFAULT_SHOT, PALETTES, SHOTS, blobs, apiError, extractImage, imagePrompt, pickShot } from "./cover-model";
 
 describe("ảnh bìa bài viết", () => {
   it("chọn ảnh chụp màn hình theo chủ đề, có dấu hay không đều được", () => {
@@ -29,5 +29,12 @@ describe("ảnh bìa bài viết", () => {
     expect(apiError({ error: { message: "API key not valid" } })).toBe("API key not valid");
     expect(apiError(null)).toBe("");
     expect(imagePrompt("Nhắc giỗ", "giỗ")).toMatch(/no text/i);
+  });
+
+  it("nền vẽ bằng code: mỗi chủ đề có bảng màu, cùng bài ra cùng nền, bài khác ra nền khác", () => {
+    for (const name of [...SHOTS.map((s) => s.name), DEFAULT_SHOT]) expect(PALETTES[name], name).toBeTruthy();
+    expect(blobs("Bài A")).toEqual(blobs("Bài A"));
+    expect(blobs("Bài A")).not.toEqual(blobs("Bài B"));
+    expect(blobs("x", 5)).toHaveLength(5);
   });
 });

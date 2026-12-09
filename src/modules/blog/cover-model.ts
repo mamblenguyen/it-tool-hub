@@ -54,3 +54,31 @@ export function pickShot(title: string, keyword: string): string {
   const text = fold(`${keyword} ${title}`);
   return SHOTS.find((s) => s.words.some((w) => text.includes(w)))?.name ?? DEFAULT_SHOT;
 }
+
+/** Bảng màu nền theo chủ đề (cùng tên với ảnh chụp màn hình). */
+export const PALETTES: Record<string, { from: string; to: string; accent: string }> = {
+  "qr-pay": { from: "#0b3b3f", to: "#0f766e", accent: "#5eead4" },
+  "split-bill": { from: "#3b1d5a", to: "#7c3aed", accent: "#e9d5ff" },
+  expense: { from: "#14352a", to: "#15803d", accent: "#bbf7d0" },
+  "scan-pdf": { from: "#1e293b", to: "#2563eb", accent: "#bfdbfe" },
+  calculators: { from: "#3a1f0b", to: "#c2410c", accent: "#fed7aa" },
+  reminders: { from: "#4a1d2c", to: "#be185d", accent: "#fbcfe8" },
+  today: { from: "#0b3b3f", to: "#12575c", accent: "#99f6e4" },
+};
+
+/** Số giả ngẫu nhiên cố định theo tiêu đề: cùng bài luôn ra cùng một nền, bài khác nhau ra nền khác nhau. */
+export function seeded(seed: string): () => number {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+export type Blob = { x: number; y: number; r: number; o: number };
+export function blobs(seed: string, n = 5): Blob[] {
+  const rnd = seeded(seed);
+  return Array.from({ length: n }, () => ({ x: Math.round(rnd() * 1200), y: Math.round(rnd() * 630), r: Math.round(90 + rnd() * 230), o: Math.round((0.07 + rnd() * 0.12) * 100) / 100 }));
+}
