@@ -18,6 +18,8 @@ export function moneyAmounts(text: string): number[] {
     // "49.000" / "1,990,000" là phân cách hàng nghìn; "1,99" / "1.5" là phần thập phân
     const grouped = /^\d{1,3}(?:[.,]\d{3})+$/.test(raw);
     const value = Number(grouped ? raw.replace(/[.,]/g, "") : raw.replace(",", "."));
+    // "3đ", "5 d" đứng một mình: viết tắt (điểm, đợt...) chứ không phải giá; không có giá thật nào dưới 1.000đ
+    if (unit === "d" && !grouped && value < 1000) continue;
     out.push(Math.round(value * UNIT[unit]));
   }
   return out;

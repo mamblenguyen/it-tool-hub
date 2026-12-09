@@ -66,6 +66,7 @@ async function geminiRequest(row: Row, model: string) {
     "4. title: 40–60 ký tự, chứa từ khóa chính. description: 120–155 ký tự, chứa từ khóa chính.",
     "5. content: Markdown, 600–900 từ, KHÔNG có tiêu đề cấp 1 (#). Đoạn mở đầu chứa từ khóa chính. Có 3–5 mục '##', có thể có '###' và danh sách.",
     "6. Cuối bài có một mục kêu gọi hành động với liên kết Markdown tới trang phù hợp của sản phẩm.",
+    "7. Không viết tắt chữ 'đ' đi kèm số (như '3đ' cho '3 điểm', '3 đợt'): viết đầy đủ bằng chữ. Chỉ nhắc số tiền khi chủ đề thật sự cần và phải đúng như DỮ LIỆU.",
     "",
     "DỮ LIỆU:",
     facts.text,

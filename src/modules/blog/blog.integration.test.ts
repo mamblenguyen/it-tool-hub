@@ -38,6 +38,7 @@ describe("kiểm tra số liệu và SEO", () => {
   it("đọc được các kiểu viết tiền và bỏ qua số không phải tiền", () => {
     expect(moneyAmounts("49.000đ, 49.000 ₫, 49k, 49 nghìn, 1,99 triệu, 1.990.000 VND")).toEqual([49_000, 49_000, 49_000, 49_000, 1_990_000, 1_990_000]);
     expect(moneyAmounts("năm 2026, 10 người, 7 ngày, 12/3, 100%")).toEqual([]);
+    expect(unknownPrices({ title: "Giá 49k", description: "", content: "chia 3đ, 5 đợt" }, [49_000])).toEqual([]);
     expect(unknownPrices({ title: "Giá 49k", description: "", content: "chỉ 29.000đ hôm nay, bản miễn phí 0đ" }, [49_000])).toEqual([29_000]);
   });
 
