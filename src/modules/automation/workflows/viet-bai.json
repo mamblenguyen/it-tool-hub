@@ -122,13 +122,7 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
-          "timeout": 120000,
-          "batching": {
-            "batch": {
-              "batchSize": 1,
-              "batchInterval": 6000
-            }
-          }
+          "timeout": 300000
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -140,7 +134,10 @@
           "name": "Gemini API"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000
     },
     {
       "name": "Lưu bản nháp",
@@ -178,15 +175,156 @@
       "parameters": {
         "operation": "update",
         "columns": {
-          "mappingMode": "autoMapInputData",
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "ID": "={{ $json['ID'] ?? $('Đọc sheet').item.json['ID'] ?? '' }}",
+            "Trạng thái": "={{ $json['Trạng thái'] ?? $('Đọc sheet').item.json['Trạng thái'] ?? '' }}",
+            "Tiêu đề": "={{ $json['Tiêu đề'] ?? $('Đọc sheet').item.json['Tiêu đề'] ?? '' }}",
+            "Mô tả SEO": "={{ $json['Mô tả SEO'] ?? $('Đọc sheet').item.json['Mô tả SEO'] ?? '' }}",
+            "Nội dung": "={{ $json['Nội dung'] ?? $('Đọc sheet').item.json['Nội dung'] ?? '' }}",
+            "Link bài": "={{ $json['Link bài'] ?? $('Đọc sheet').item.json['Link bài'] ?? '' }}",
+            "Ảnh bìa": "={{ $json['Ảnh bìa'] ?? $('Đọc sheet').item.json['Ảnh bìa'] ?? '' }}",
+            "Ghi chú hệ thống": "={{ $json['Ghi chú hệ thống'] ?? $('Đọc sheet').item.json['Ghi chú hệ thống'] ?? '' }}"
+          },
           "matchingColumns": [
             "row_number"
           ],
-          "value": {},
-          "schema": []
-        },
-        "options": {
-          "handlingExtraData": "ignoreIt"
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Chủ đề",
+              "displayName": "Chủ đề",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Từ khóa SEO",
+              "displayName": "Từ khóa SEO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Yêu cầu thêm",
+              "displayName": "Yêu cầu thêm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Trạng thái",
+              "displayName": "Trạng thái",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ngày đăng",
+              "displayName": "Ngày đăng",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tiêu đề",
+              "displayName": "Tiêu đề",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mô tả SEO",
+              "displayName": "Mô tả SEO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nội dung",
+              "displayName": "Nội dung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Link bài",
+              "displayName": "Link bài",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ảnh bìa",
+              "displayName": "Ảnh bìa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ghi chú hệ thống",
+              "displayName": "Ghi chú hệ thống",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "documentId": {
           "__rl": true,
@@ -197,7 +335,8 @@
           "__rl": true,
           "mode": "name",
           "value": "LỊCH ĐĂNG"
-        }
+        },
+        "options": {}
       }
     },
     {
@@ -242,16 +381,153 @@
       "parameters": {
         "operation": "update",
         "columns": {
-          "mappingMode": "autoMapInputData",
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "Trạng thái": "={{ $json['Trạng thái'] ?? $('Đọc sheet').item.json['Trạng thái'] ?? '' }}",
+            "Link bài": "={{ $json['Link bài'] ?? $('Đọc sheet').item.json['Link bài'] ?? '' }}",
+            "Ghi chú hệ thống": "={{ $json['Ghi chú hệ thống'] ?? $('Đọc sheet').item.json['Ghi chú hệ thống'] ?? '' }}"
+          },
           "matchingColumns": [
             "row_number"
           ],
-          "value": {},
-          "schema": []
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Chủ đề",
+              "displayName": "Chủ đề",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Từ khóa SEO",
+              "displayName": "Từ khóa SEO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Yêu cầu thêm",
+              "displayName": "Yêu cầu thêm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Trạng thái",
+              "displayName": "Trạng thái",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ngày đăng",
+              "displayName": "Ngày đăng",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tiêu đề",
+              "displayName": "Tiêu đề",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mô tả SEO",
+              "displayName": "Mô tả SEO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nội dung",
+              "displayName": "Nội dung",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Link bài",
+              "displayName": "Link bài",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ảnh bìa",
+              "displayName": "Ảnh bìa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ghi chú hệ thống",
+              "displayName": "Ghi chú hệ thống",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
-        "options": {
-          "handlingExtraData": "ignoreIt"
-        },
+        "options": {},
         "documentId": {
           "__rl": true,
           "mode": "url",
