@@ -1,6 +1,11 @@
 # Cài hai tự động hóa trên n8n (sau khi đã deploy)
 
-n8n của bạn: `https://n8n.trungtamdaylaixe.vn`. Trang quản trị Hub: `https://mamblezone.click/admin/automation`.
+n8n của bạn: `https://n8n.mamblezone.click`. Trang quản trị Hub: `https://mamblezone.click/admin/automation`.
+
+## Bước 0. Thay n8n cũ bằng n8n mới
+
+Tạo bản ghi A `n8n.mamblezone.click` trỏ về server, chép `deploy/n8n/chuyen-n8n.sh` lên server rồi chạy
+`bash chuyen-n8n.sh n8n.mamblezone.click`. n8n cũ bị tắt (dữ liệu được giữ trong volume cũ và `~/n8n-cu/`).
 
 ## Bước 1. Tạo khóa API và hai credential dùng chung
 
