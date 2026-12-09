@@ -184,7 +184,7 @@ r = await get("/billing");
 check("anonymous /billing → login", r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
 
 // Daily-life pages: public calculators, everything else needs a session
-for (const page of ["/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien"]) {
+for (const page of ["/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien", "/tinh/lai-kep", "/tinh/phan-tram", "/tinh/ty-gia", "/tinh/bmi", "/tinh/tuoi", "/tinh/doi-don-vi", "/tinh/gpa", "/tinh/emoji"]) {
   r = await get(page);
   check(`anonymous ${page} → 200`, r.status === 200, String(r.status));
 }

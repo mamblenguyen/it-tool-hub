@@ -1,4 +1,4 @@
-import { Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 
 /**
@@ -187,3 +187,21 @@ export const customerNav = (isOwner: boolean): NavLink[] => [
 export function isActive(pathname: string, link: Pick<NavLink, "href" | "exact">) {
   return link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);
 }
+
+/**
+ * Mega menu: mỗi nhóm là một mục ở sidebar, bấm vào mở bảng liệt kê các tool của nhóm.
+ * THÊM TOOL MỚI: ngoài registry.ts, xếp tool vào một nhóm ở đây (có test kiểm tra không tool nào bị bỏ sót;
+ * tool chưa xếp nhóm vẫn hiện ở nhóm "Khác" để không bao giờ biến mất khỏi menu).
+ */
+export type MegaGroupDef = { id: string; label: string; hint: string; icon: LucideIcon; accent: string; tools: readonly ToolKey[] };
+
+export const MEGA_GROUPS: readonly MegaGroupDef[] = [
+  { id: "life", label: "Đời sống & tiền bạc", hint: "Nhắc việc, thu chi, QR, chia tiền", icon: HeartHandshake, accent: "bg-rose-500/10 text-rose-600 dark:text-rose-300", tools: ["reminders", "expense", "qr-pay", "split-bill", "lucky-wheel", "calendar", "news"] },
+  { id: "office", label: "Văn phòng & tài liệu", hint: "Công việc, PDF, dịch, giọng nói", icon: Briefcase, accent: "bg-violet-500/10 text-violet-600 dark:text-violet-300", tools: ["tasks", "docs", "scan-pdf", "pdf-to-word", "doc-compare", "translate-studio", "voice"] },
+  { id: "media", label: "Ảnh & thiết kế", hint: "Ảnh thẻ, xử lý ảnh, AI, màu, QR", icon: Images, accent: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300", tools: ["id-photo", "image-studio", "ai-image-studio", "color-picker", "qr-maker"] },
+  { id: "dev", label: "Lập trình", hint: "Dev Toolbox, database, phân tích dự án", icon: Code2, accent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300", tools: ["dev-studio", "db-studio", "project-analyzer"] },
+  { id: "play", label: "Trò chơi & học tập", hint: "Luyện gõ, nghe điền từ, cờ, giải đố", icon: Gamepad2, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", tools: ["speed-typing", "listen-fill", "word-quest", "unblock-puzzle", "rolling-block", "battleship", "chess", "xiangqi"] },
+];
+
+/** Nhóm của một tool; chưa xếp thì null (menu đưa vào nhóm "Khác"). */
+export const megaGroupOf = (key: ToolKey): MegaGroupDef | null => MEGA_GROUPS.find((g) => g.tools.includes(key)) ?? null;

@@ -7,12 +7,10 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
   Calculator,
-  ChevronDown,
   ChevronRight,
   ChevronsUpDown,
   CornerDownLeft,
   House,
-  Lock,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -26,12 +24,13 @@ import {
 } from "lucide-react";
 import { logout } from "@/core/actions/auth";
 import type { HubUser } from "@/core/auth/session";
-import { TOOLS, TOOL_CATEGORY_LABEL, roleLabel, type ToolCategory, type ToolKey } from "@/core/tools/registry";
+import { TOOLS, roleLabel, type ToolCategory, type ToolKey } from "@/core/tools/registry";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/core/utils";
 import { ADMIN_NAV_GROUPS, NAV_ORDER, TOOL_NAV, customerNav, isActive, type NavLink } from "./nav";
+import { MegaNav, buildMegas, type MegaItem } from "./mega-nav";
 
-type Group = { key: ToolKey | `admin:${string}` | "workspace"; name: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; category?: ToolCategory };
+type Group = { key: ToolKey | `admin:${string}` | "workspace"; name: string; description: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; category?: ToolCategory };
 
 const isTool = (g: Group) => !!g.category;
 
@@ -83,16 +82,16 @@ function buildGroups(user: HubUser, docsLinks: string[]): { groups: Group[]; loc
     let links = [...TOOL_NAV[key]];
     if (key === "docs") links = [...links.filter((l) => docsLinks.includes(l.href)), { href: "/docs", label: "Các dự án tài liệu", icon: BookOpen, exact: true }];
     links = links.filter((l) => !l.roles || l.roles.includes(user.tools[key] ?? ""));
-    const group: Group = { key, name: tool.name, href: tool.href, icon: tool.icon, accent: tool.accent, links, category: tool.category };
+    const group: Group = { key, name: tool.name, description: tool.description, href: tool.href, icon: tool.icon, accent: tool.accent, links, category: tool.category };
     (user.tools[key] ? groups : locked).push(group);
   }
   if (user.systemRole === "SUPER_ADMIN") {
     for (const g of ADMIN_NAV_GROUPS) {
-      groups.push({ key: `admin:${g.key}`, name: g.name, href: g.links[0].href, icon: g.links[0].icon ?? ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: [...g.links] });
+      groups.push({ key: `admin:${g.key}`, name: g.name, description: "", href: g.links[0].href, icon: g.links[0].icon ?? ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: [...g.links] });
     }
   }
   if (user.isCustomer) {
-    groups.push({ key: "workspace", name: "Tài khoản của đội", href: "/billing", icon: ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: customerNav(user.workspaceRole === "OWNER") });
+    groups.push({ key: "workspace", name: "Tài khoản của đội", description: "", href: "/billing", icon: ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: customerNav(user.workspaceRole === "OWNER") });
   }
   return { groups, locked };
 }
@@ -126,7 +125,7 @@ export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLin
     if (pathname === "/") return ["Trang chủ"];
     if (pathname.startsWith("/account")) return ["Tài khoản của tôi"];
     if (pathname === "/today") return ["Hôm nay"];
-    if (pathname.startsWith("/tinh")) return ["Máy tính"];
+    if (pathname.startsWith("/tinh")) return ["Tiện ích"];
     for (const g of groups) {
       const link = [...g.links].sort((a, b) => b.href.length - a.href.length).find((l) => isActive(pathname, l));
       if (link) return link.label === g.name ? [g.name] : [g.name, link.label];
@@ -139,7 +138,7 @@ export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLin
       {/* desktop sidebar */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 md:block",
+          "sticky top-0 z-50 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 md:block",
           collapsed ? "w-[68px]" : "w-64",
         )}
       >
@@ -208,84 +207,24 @@ function SidebarBody({
   onToggle?: () => void;
   onClose?: () => void;
 }) {
-  const [open, setOpen] = useState<Set<string>>(() => new Set(groups.filter((g) => groupActive(pathname, g)).map((g) => g.key)));
-  const [seenPath, setSeenPath] = useState(pathname);
+  const toItem = (g: Group, extra: Partial<MegaItem> = {}): MegaItem => ({ key: g.key, name: g.name, description: g.description, href: g.href, icon: g.icon, accent: g.accent, links: g.links, ...extra });
+  const megas = useMemo(
+    () =>
+      buildMegas(
+        groups.filter(isTool).map((g) => toItem(g)),
+        locked.map((g) => toItem(g, { locked: user.isCustomer ? "upgrade" : "admin" })),
+        groups.filter((g) => !isTool(g) && g.key !== "workspace").map((g) => toItem(g, { showLinks: true })),
+      ),
+    [groups, locked, user.isCustomer],
+  );
+  const workspace = groups.find((g) => g.key === "workspace");
 
-  // after navigating, the group of the new page is expanded (state adjusted during render, no effect needed)
-  if (seenPath !== pathname) {
-    setSeenPath(pathname);
-    const active = groups.find((g) => groupActive(pathname, g));
-    if (active && !open.has(active.key)) setOpen(new Set(open).add(active.key));
-  }
-
-  const toggle = (key: string) =>
-    setOpen((s) => {
-      const next = new Set(s);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-
-  const tools = groups.filter((g) => isTool(g) && g.category !== "game");
-  const games = groups.filter((g) => g.category === "game");
-  const admin = groups.filter((g) => !isTool(g));
-
-  const renderGroup = (g: Group) => {
-    const active = groupActive(pathname, g);
-    if (collapsed) {
-      return (
-        <Link
-          key={g.key}
-          href={g.href}
-          title={g.name}
-          aria-current={active ? "page" : undefined}
-          className={cn("mx-auto grid size-10 place-items-center rounded-lg transition", active ? g.accent : "text-muted-foreground hover:bg-muted hover:text-foreground")}
-        >
-          <g.icon className="size-[18px]" />
-        </Link>
-      );
-    }
-    const isOpen = open.has(g.key);
-    return (
-      <div key={g.key}>
-        <button
-          type="button"
-          onClick={() => toggle(g.key)}
-          aria-expanded={isOpen}
-          className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition hover:bg-muted", active ? "font-semibold text-foreground" : "text-foreground/80")}
-        >
-          <span className={cn("grid size-7 shrink-0 place-items-center rounded-md", g.accent)}>
-            <g.icon className="size-4" />
-          </span>
-          <span className="flex-1 truncate text-left">{g.name}</span>
-          <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", !isOpen && "-rotate-90")} />
-        </button>
-        {isOpen && (
-          <ul className="ml-[22px] mt-0.5 space-y-0.5 border-l pl-2.5">
-            {g.links.map((l) => {
-              const on = isActive(pathname, l);
-              return (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    aria-current={on ? "page" : undefined}
-                    className={cn(
-                      "relative flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition",
-                      on ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    {on && <span className="absolute -left-[11px] top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary" />}
-                    <l.icon className="size-3.5 shrink-0" />
-                    <span className="truncate">{l.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    );
-  };
+  const topLinks = [
+    { href: "/", label: "Trang chủ", icon: House, on: pathname === "/" },
+    { href: "/today", label: "Hôm nay", icon: Sun, on: pathname === "/today" },
+    { href: "/tinh", label: "Tiện ích", icon: Calculator, on: pathname === "/tinh" || pathname.startsWith("/tinh/") },
+    ...(workspace ? [{ href: workspace.href, label: workspace.name, icon: workspace.icon, on: groupActive(pathname, workspace) }] : []),
+  ];
 
   return (
     <div className="flex h-full flex-col">
@@ -308,64 +247,21 @@ function SidebarBody({
       </div>
 
       <nav className={cn("flex-1 space-y-1 overflow-y-auto py-3", collapsed ? "px-2" : "px-3")} aria-label="Điều hướng chính">
-        {collapsed ? (
-          <Link href="/" title="Trang chủ" className={cn("mx-auto grid size-10 place-items-center rounded-lg transition", pathname === "/" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-            <House className="size-[18px]" />
-          </Link>
-        ) : (
-          <Link
-            href="/"
-            className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition", pathname === "/" ? "bg-accent font-medium text-accent-foreground" : "text-foreground/80 hover:bg-muted")}
-          >
-            <span className="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><House className="size-4" /></span>
-            Trang chủ
-          </Link>
-        )}
-
-        {[
-          { href: "/today", label: "Hôm nay", icon: Sun },
-          { href: "/tinh", label: "Máy tính", icon: Calculator },
-        ].map((l) => {
-          const on = pathname === l.href || pathname.startsWith(`${l.href}/`);
-          return collapsed ? (
-            <Link key={l.href} href={l.href} title={l.label} className={cn("mx-auto grid size-10 place-items-center rounded-lg transition", on ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+        {topLinks.map((l) =>
+          collapsed ? (
+            <Link key={l.href} href={l.href} title={l.label} className={cn("mx-auto grid size-10 place-items-center rounded-lg transition", l.on ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
               <l.icon className="size-[18px]" />
             </Link>
           ) : (
-            <Link key={l.href} href={l.href} className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition", on ? "bg-accent font-medium text-accent-foreground" : "text-foreground/80 hover:bg-muted")}>
+            <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined} className={cn("flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition", l.on ? "bg-accent font-medium text-accent-foreground" : "text-foreground/80 hover:bg-muted")}>
               <span className="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><l.icon className="size-4" /></span>
               {l.label}
             </Link>
-          );
-        })}
-
-        {tools.length > 0 && <SectionLabel collapsed={collapsed}>{TOOL_CATEGORY_LABEL.tool}</SectionLabel>}
-        {tools.map(renderGroup)}
-
-        {games.length > 0 && <SectionLabel collapsed={collapsed}>{TOOL_CATEGORY_LABEL.game}</SectionLabel>}
-        {games.map(renderGroup)}
-
-        {admin.length > 0 && <SectionLabel collapsed={collapsed}>Quản trị</SectionLabel>}
-        {admin.map(renderGroup)}
-
-        {!collapsed && locked.length > 0 && (
-          <>
-            <SectionLabel collapsed={false}>{user.isCustomer ? "Mở khóa thêm" : "Chưa có quyền"}</SectionLabel>
-            {locked.map((g) => user.isCustomer ? (
-              <Link key={g.key} href={`/upgrade/${g.key}`} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted">
-                <span className="grid size-7 place-items-center rounded-md bg-muted/60"><g.icon className="size-4" /></span>
-                <span className="flex-1 truncate">{g.name}</span>
-                <Lock className="size-3.5" />
-              </Link>
-            ) : (
-              <p key={g.key} title="Liên hệ Super Admin để được cấp quyền" className="flex items-center gap-2.5 px-2 py-1.5 text-sm text-muted-foreground/70">
-                <span className="grid size-7 place-items-center rounded-md bg-muted/60"><g.icon className="size-4" /></span>
-                <span className="flex-1 truncate">{g.name}</span>
-                <Lock className="size-3.5" />
-              </p>
-            ))}
-          </>
+          ),
         )}
+
+        <SectionLabel collapsed={collapsed}>Công cụ</SectionLabel>
+        <MegaNav megas={megas} pathname={pathname} collapsed={collapsed} inline={!!onClose} />
       </nav>
 
       {collapsed && onToggle && (

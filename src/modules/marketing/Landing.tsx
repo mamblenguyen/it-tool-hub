@@ -18,7 +18,11 @@ const FEATURES = [
 const CALCULATORS = [
   { href: "/tinh/luong", label: "Tính lương thực nhận" },
   { href: "/tinh/lai-vay", label: "Tính lãi vay" },
-  { href: "/tinh/tien-dien", label: "Tính tiền điện" },
+  { href: "/tinh/lai-kep", label: "Tính lãi kép" },
+  { href: "/tinh/tuoi", label: "Tính tuổi, tuổi âm lịch" },
+  { href: "/tinh/bmi", label: "Tính BMI" },
+  { href: "/tinh/ty-gia", label: "Quy đổi tiền tệ" },
+  { href: "/tinh", label: "Xem tất cả tiện ích →" },
 ] as const;
 
 /** Trang chủ cho người chưa đăng nhập: giới thiệu và bảng giá. */

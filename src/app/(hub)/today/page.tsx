@@ -112,7 +112,7 @@ export default async function TodayPage() {
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        Máy tính nhanh: <Link href="/tinh/luong" className="text-primary">lương</Link> · <Link href="/tinh/lai-vay" className="text-primary">lãi vay</Link> · <Link href="/tinh/tien-dien" className="text-primary">tiền điện</Link>
+        Tiện ích nhanh: <Link href="/tinh/luong" className="text-primary">lương</Link> · <Link href="/tinh/lai-vay" className="text-primary">lãi vay</Link> · <Link href="/tinh/tuoi" className="text-primary">tuổi âm lịch</Link> · <Link href="/tinh/ty-gia" className="text-primary">tỷ giá</Link> · <Link href="/tinh" className="text-primary">xem tất cả</Link>
       </p>
     </main>
   );
