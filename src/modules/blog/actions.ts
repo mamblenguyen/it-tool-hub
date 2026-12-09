@@ -60,6 +60,17 @@ export async function newAutomationKey(): Promise<ActionResult<string>> {
   });
 }
 
+export async function saveGeminiImage(fd: FormData): Promise<ActionResult<void>> {
+  return run(async () => {
+    await requireSuperAdmin();
+    await setAutomationValue("GEMINI_IMAGE_MODEL", parseInput(z.string().trim().regex(/^[a-z0-9.-]{3,60}$/, "Tên mô hình ảnh không hợp lệ"), str(fd, "imageModel")));
+    const key = str(fd, "imageKey").trim();
+    // để trống = giữ khóa cũ
+    if (key) await setAutomationValue("GEMINI_IMAGE_KEY", parseInput(z.string().min(20).max(200).regex(/^\S+$/, "Khóa không được có khoảng trắng"), key), true);
+    revalidatePath("/admin/automation");
+  });
+}
+
 export async function saveGeminiModel(fd: FormData): Promise<ActionResult<void>> {
   return run(async () => {
     await requireSuperAdmin();

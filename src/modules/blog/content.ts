@@ -6,6 +6,7 @@ import "server-only";
 import { z } from "zod";
 import { db } from "@/core/db";
 import { slugify } from "@/core/slug";
+import { makeCoverBackground } from "./cover-ai";
 import { moneyAmounts, seoIssues, unknownPrices, type Draft } from "./seo";
 import { productFacts, siteUrl } from "./facts";
 
@@ -134,6 +135,7 @@ export async function saveDraft(row: Row, response: unknown): Promise<RowResult>
   const post = existing
     ? await db.post.update({ where: { id: existing.id }, data })
     : await db.post.create({ data: { ...data, slug: await uniqueSlug(draft.title) } });
+  const coverNote = await makeCoverBackground(post.id, post.title, draft.keyword);
   return update(row, {
     [COL.id]: post.id,
     [COL.status]: STATUS.waiting,
@@ -142,7 +144,7 @@ export async function saveDraft(row: Row, response: unknown): Promise<RowResult>
     [COL.content]: post.content,
     [COL.image]: `${siteUrl()}/api/blog-cover/${post.id}`,
     [COL.link]: `${siteUrl()}/admin/posts/${post.id}`,
-    [COL.system]: `${result.all.length ? `Cần xem: ${result.all.join("; ")}` : "Đạt kiểm tra số liệu và SEO"}. Soạn lúc ${now()}`,
+    [COL.system]: `${result.all.length ? `Cần xem: ${result.all.join("; ")}` : "Đạt kiểm tra số liệu và SEO"}. ${coverNote}. Soạn lúc ${now()}`,
   });
 }
 

@@ -1,0 +1,2 @@
+ALTER TABLE "Post" ADD COLUMN "coverBg" BYTEA,
+ADD COLUMN "coverMime" TEXT;

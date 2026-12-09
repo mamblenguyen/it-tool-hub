@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { db } from "@/core/db";
 import { AppError } from "@/core/errors";
 import { rateLimit } from "@/core/rate-limit";
+import { DEFAULT_IMAGE_MODEL } from "@/modules/blog/cover-model";
 import { isPrivateIp } from "@/modules/docs/services/try-it";
 
 /** Cổng cho n8n. Cài đặt lưu ở ToolSetting, tool = "automation". Chỉ lưu bản băm của khóa. */
@@ -14,7 +15,7 @@ const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 export async function automationSettings() {
   const rows = await db.toolSetting.findMany({ where: { tool: "automation" }, select: { key: true, value: true } });
   const get = (k: string) => rows.find((r) => r.key === k)?.value ?? "";
-  return { keyHash: get("API_KEY_HASH"), model: get("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL, lastBackupAt: get("LAST_BACKUP_AT"), lastBackupName: get("LAST_BACKUP_NAME") };
+  return { keyHash: get("API_KEY_HASH"), model: get("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL, imageKey: get("GEMINI_IMAGE_KEY"), imageModel: get("GEMINI_IMAGE_MODEL") || DEFAULT_IMAGE_MODEL, lastBackupAt: get("LAST_BACKUP_AT"), lastBackupName: get("LAST_BACKUP_NAME") };
 }
 
 export async function setAutomationValue(key: string, value: string, secret = false) {

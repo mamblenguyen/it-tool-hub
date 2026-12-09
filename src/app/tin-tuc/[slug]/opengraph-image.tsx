@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const post = await findPost((await params).slug);
-  return coverImage(post?.title ?? "IT Tool Hub", post?.keyword ?? "");
+  return coverImage(post?.title ?? "IT Tool Hub", post?.keyword ?? "", post?.coverBg ? { bytes: post.coverBg, mime: post.coverMime || "image/jpeg" } : null);
 }

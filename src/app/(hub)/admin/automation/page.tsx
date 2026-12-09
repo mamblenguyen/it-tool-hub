@@ -1,6 +1,6 @@
 import { requireSuperAdminPage } from "@/core/auth/session";
 import { automationSettings } from "@/core/automation";
-import { saveGeminiModel } from "@/modules/blog/actions";
+import { saveGeminiImage, saveGeminiModel } from "@/modules/blog/actions";
 import { ActionForm } from "@/components/ui/action-form";
 import { Input, Label } from "@/components/ui/form";
 import { KeyButton } from "./KeyButton";
@@ -47,7 +47,16 @@ export default async function AutomationPage() {
       </section>
 
       <section className={card}>
-        <h2 className="font-semibold">3. Tải file và nhập vào n8n</h2>
+        <h2 className="font-semibold">3. Ảnh bìa do AI tạo</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Hub tự gọi Gemini tạo ảnh nền cho mỗi bài, rồi ghép ảnh chụp màn hình thật của công cụ và tiêu đề lên trên. Không có khóa hoặc Gemini lỗi thì dùng hình vẽ sẵn, bài vẫn đăng bình thường. Tạo ảnh thường cần bật thanh toán cho API Gemini.</p>
+        <ActionForm action={saveGeminiImage} resetOnSuccess={false} submitLabel="Lưu" className="mt-3 flex flex-wrap items-end gap-3 [&>button]:mt-0">
+          <div><Label htmlFor="imageKey">Khóa API Gemini {s.imageKey ? "(đã lưu, để trống để giữ)" : "(chưa có)"}</Label><Input id="imageKey" name="imageKey" type="password" autoComplete="off" className="w-80" /></div>
+          <div><Label htmlFor="imageModel">Mô hình tạo ảnh</Label><Input id="imageModel" name="imageModel" defaultValue={s.imageModel} className="w-64" /></div>
+        </ActionForm>
+      </section>
+
+      <section className={card}>
+        <h2 className="font-semibold">4. Tải file và nhập vào n8n</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
           <li><a className={link} href="/api/admin/n8n/sao-luu.json">sao-luu.json</a>: sao lưu database lên Google Drive mỗi 12 giờ. Cần credential Google Drive; dán link thư mục vào nút “Tải lên Google Drive”.</li>
           <li><a className={link} href="/api/admin/n8n/viet-bai.json">viet-bai.json</a>: đọc Google Sheet, Gemini viết bài, đăng sau khi duyệt. Cần credential Google Sheets; dán link sheet vào ba nút Google Sheets.</li>

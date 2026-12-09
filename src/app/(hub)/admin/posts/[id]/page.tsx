@@ -11,7 +11,7 @@ export const metadata = { title: "Sửa bài viết" };
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireSuperAdminPage(`/admin/posts/${id}`);
-  const post = await db.post.findUnique({ where: { id } });
+  const post = await db.post.findUnique({ where: { id }, omit: { coverBg: true } });
   if (!post) notFound();
   return (
     <div className="space-y-5">

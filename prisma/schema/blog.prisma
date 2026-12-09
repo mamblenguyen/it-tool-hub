@@ -20,6 +20,9 @@ model Post {
   publishedAt DateTime?
   /// Cảnh báo khi kiểm tra số liệu / SEO của lần lưu gần nhất
   warnings    String[]
+  /// Ảnh nền do AI tạo cho ảnh bìa (rỗng = dùng hình vẽ sẵn)
+  coverBg     Bytes?
+  coverMime   String?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
