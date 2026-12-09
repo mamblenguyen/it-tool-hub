@@ -1,0 +1,27 @@
+// Trang Tin tức công khai (/tin-tuc). Bài do n8n soạn từ Google Sheet hoặc Super Admin viết.
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  /// Mô tả cho công cụ tìm kiếm (meta description)
+  description String     @default("")
+  /// Từ khóa chính
+  keyword     String     @default("")
+  /// Markdown
+  content     String
+  status      PostStatus @default(DRAFT)
+  /// Thời điểm hiển thị; ở tương lai = đã hẹn giờ
+  publishedAt DateTime?
+  /// Cảnh báo khi kiểm tra số liệu / SEO của lần lưu gần nhất
+  warnings    String[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, publishedAt])
+}

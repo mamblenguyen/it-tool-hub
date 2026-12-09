@@ -1,0 +1,369 @@
+{
+  "name": "Hub – Viết bài từ Google Sheet",
+  "nodes": [
+    {
+      "name": "Mỗi 15 phút",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Chạy thử",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Đọc sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "DAN_LINK_GOOGLE_SHEET_VAO_DAY"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "LỊCH ĐĂNG"
+        }
+      }
+    },
+    {
+      "name": "Hỏi Hub cần làm gì",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://172.18.0.1:3000/api/automation/content/row",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Hub API"
+        }
+      }
+    },
+    {
+      "name": "Cần soạn bài?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "Cần soạn bài?",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "generate",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Gemini viết",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.gemini.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 6000
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini.body) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Gemini API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Lưu bản nháp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://172.18.0.1:3000/api/automation/content/draft",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ row: $('Đọc sheet').item.json, response: $json }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Hub API"
+        }
+      }
+    },
+    {
+      "name": "Ghi bản nháp",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        -120
+      ],
+      "parameters": {
+        "operation": "update",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {},
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "DAN_LINK_GOOGLE_SHEET_VAO_DAY"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "LỊCH ĐĂNG"
+        }
+      }
+    },
+    {
+      "name": "Cần cập nhật?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "Cần cập nhật?",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "update",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Ghi kết quả",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "operation": "update",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "value": {},
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "DAN_LINK_GOOGLE_SHEET_VAO_DAY"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "LỊCH ĐĂNG"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Mỗi 15 phút": {
+      "main": [
+        [
+          {
+            "node": "Đọc sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chạy thử": {
+      "main": [
+        [
+          {
+            "node": "Đọc sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc sheet": {
+      "main": [
+        [
+          {
+            "node": "Hỏi Hub cần làm gì",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hỏi Hub cần làm gì": {
+      "main": [
+        [
+          {
+            "node": "Cần soạn bài?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cần soạn bài?": {
+      "main": [
+        [
+          {
+            "node": "Gemini viết",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cần cập nhật?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini viết": {
+      "main": [
+        [
+          {
+            "node": "Lưu bản nháp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lưu bản nháp": {
+      "main": [
+        [
+          {
+            "node": "Ghi bản nháp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cần cập nhật?": {
+      "main": [
+        [
+          {
+            "node": "Ghi kết quả",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh"
+  }
+}

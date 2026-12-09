@@ -151,6 +151,14 @@ export const ADMIN_NAV_GROUPS: readonly { key: string; name: string; links: read
       { href: "/admin/payment", label: "Thanh toán & đăng ký", icon: KeyRound },
     ],
   },
+  {
+    key: "content",
+    name: "Nội dung & tự động",
+    links: [
+      { href: "/admin/posts", label: "Bài viết", icon: Newspaper },
+      { href: "/admin/automation", label: "Tự động hóa (n8n)", icon: Network },
+    ],
+  },
   { key: "tool-settings", name: "Cấu hình tool", links: [{ href: "/admin/tool-settings", label: "Cài đặt theo tool", icon: Server }] },
   {
     key: "system",
