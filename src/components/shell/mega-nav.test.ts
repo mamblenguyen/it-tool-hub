@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { TOOL_KEYS } from "@/core/tools/registry";
 import { Wallet } from "lucide-react";
 import { MEGA_GROUPS, megaGroupOf, NAV_ORDER } from "./nav";
-import { buildMegas, type MegaItem } from "./mega-nav";
+import { buildMegas, utilityItems, type MegaItem } from "./mega-nav";
+import { CALCULATORS } from "@/modules/calculators/catalog";
 
 const item = (key: string, over: Partial<MegaItem> = {}): MegaItem => ({ key, name: key, description: "", href: `/${key}`, icon: Wallet, accent: "", links: [], ...over });
 
@@ -34,5 +35,18 @@ describe("mega menu", () => {
     expect(megas.find((m) => m.id === "media")!.items[0].locked).toBe("upgrade");
     expect(megas.find((m) => m.id === "other")!.items.map((i) => i.key)).toEqual(["tool-moi-chua-xep"]);
     expect(buildMegas([], [], [])).toEqual([]);
+  });
+
+  it("tiện ích tính toán là một nhóm đứng đầu, đủ mọi tiện ích trong danh mục", () => {
+    const utils = utilityItems();
+    expect(utils.map((u) => u.href)).toEqual(CALCULATORS.map((c) => c.href));
+    for (const u of utils) {
+      expect(u.links).toHaveLength(1);
+      expect(u.name.length).toBeGreaterThan(0);
+    }
+    const megas = buildMegas([item("reminders")], [], [], utils);
+    expect(megas[0]).toMatchObject({ id: "util", all: { href: "/tinh" } });
+    expect(megas[0].items).toHaveLength(CALCULATORS.length);
+    expect(buildMegas([item("reminders")], [], []).map((m) => m.id)).toEqual(["life"]);
   });
 });

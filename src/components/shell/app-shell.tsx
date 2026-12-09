@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
-  Calculator,
   ChevronRight,
   ChevronsUpDown,
   CornerDownLeft,
@@ -27,8 +26,8 @@ import type { HubUser } from "@/core/auth/session";
 import { TOOLS, roleLabel, type ToolCategory, type ToolKey } from "@/core/tools/registry";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/core/utils";
-import { ADMIN_NAV_GROUPS, NAV_ORDER, TOOL_NAV, customerNav, isActive, type NavLink } from "./nav";
-import { MegaNav, buildMegas, type MegaItem } from "./mega-nav";
+import { ADMIN_NAV_GROUPS, NAV_ORDER, TOOL_NAV, UTILITY_NAV, customerNav, isActive, type NavLink } from "./nav";
+import { MegaNav, buildMegas, utilityItems, type MegaItem } from "./mega-nav";
 
 type Group = { key: ToolKey | `admin:${string}` | "workspace"; name: string; description: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; category?: ToolCategory };
 
@@ -214,6 +213,7 @@ function SidebarBody({
         groups.filter(isTool).map((g) => toItem(g)),
         locked.map((g) => toItem(g, { locked: user.isCustomer ? "upgrade" : "admin" })),
         groups.filter((g) => !isTool(g) && g.key !== "workspace").map((g) => toItem(g, { showLinks: true })),
+        utilityItems(),
       ),
     [groups, locked, user.isCustomer],
   );
@@ -222,7 +222,6 @@ function SidebarBody({
   const topLinks = [
     { href: "/", label: "Trang chủ", icon: House, on: pathname === "/" },
     { href: "/today", label: "Hôm nay", icon: Sun, on: pathname === "/today" },
-    { href: "/tinh", label: "Tiện ích", icon: Calculator, on: pathname === "/tinh" || pathname.startsWith("/tinh/") },
     ...(workspace ? [{ href: workspace.href, label: workspace.name, icon: workspace.icon, on: groupActive(pathname, workspace) }] : []),
   ];
 
@@ -333,6 +332,7 @@ function QuickSwitcher({ groups, onClose }: { groups: Group[]; onClose: () => vo
     const all = [
       { href: "/", label: "Trang chủ", group: "IT Tool Hub", icon: House },
       ...groups.flatMap((g) => g.links.map((l) => ({ href: l.href, label: l.label, group: g.name, icon: l.icon }))),
+      ...UTILITY_NAV.map((u) => ({ href: u.href, label: u.label, group: "Tiện ích", icon: u.icon })),
       { href: "/account", label: "Tài khoản của tôi", group: "Cá nhân", icon: UserRound },
     ];
     const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();

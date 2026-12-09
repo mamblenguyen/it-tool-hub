@@ -2,19 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Lock, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { Calculator, ChevronDown, ChevronRight, Lock, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/core/utils";
-import { MEGA_GROUPS, isActive, type NavLink } from "./nav";
+import { MEGA_GROUPS, UTILITY_NAV, isActive, type NavLink } from "./nav";
 
 /** Một tool (hoặc một nhóm quản trị) trong menu: tên, mô tả ngắn và các trang con. */
 export type MegaItem = { key: string; name: string; description: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; locked?: "upgrade" | "admin"; showLinks?: boolean };
-export type Mega = { id: string; label: string; hint: string; icon: LucideIcon; accent: string; items: MegaItem[] };
+export type Mega = { id: string; label: string; hint: string; icon: LucideIcon; accent: string; items: MegaItem[]; /** liên kết "xem tất cả" ở đầu bảng */ all?: { href: string; label: string } };
 
 const itemActive = (pathname: string, it: MegaItem) => !it.locked && it.links.some((l) => isActive(pathname, l));
 const megaActive = (pathname: string, m: Mega) => m.items.some((it) => itemActive(pathname, it));
 
+/** Các tiện ích tính toán công khai, dạng mục của mega menu. */
+export const utilityItems = (): MegaItem[] =>
+  UTILITY_NAV.map((u) => ({ key: u.href, name: u.label, description: u.description, href: u.href, icon: u.icon, accent: u.accent, links: [{ href: u.href, label: u.label, icon: u.icon, exact: true }] }));
+
 /** Xếp các tool vào nhóm. Tool chưa có nhóm đi vào "Khác"; nhóm rỗng bị bỏ. */
-export function buildMegas(unlocked: MegaItem[], locked: MegaItem[], admin: MegaItem[]): Mega[] {
+export function buildMegas(unlocked: MegaItem[], locked: MegaItem[], admin: MegaItem[], utilities: MegaItem[] = []): Mega[] {
   const all = [...unlocked, ...locked];
   const megas: Mega[] = MEGA_GROUPS.map((g) => ({
     id: g.id,
@@ -28,12 +32,16 @@ export function buildMegas(unlocked: MegaItem[], locked: MegaItem[], admin: Mega
   const other = all.filter((it) => !placed.has(it.key));
   if (other.length) megas.push({ id: "other", label: "Khác", hint: "Các công cụ còn lại", icon: Sparkles, accent: "bg-slate-500/10 text-slate-600 dark:text-slate-300", items: other });
   if (admin.length) megas.push({ id: "admin", label: "Quản trị", hint: "Kinh doanh, nội dung, hệ thống", icon: ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", items: admin });
+  // tiện ích miễn phí đứng đầu danh sách
+  if (utilities.length) megas.unshift({ id: "util", label: "Tiện ích", hint: "Miễn phí, không cần đăng nhập", icon: Calculator, accent: "bg-teal-500/10 text-teal-600 dark:text-teal-300", items: utilities, all: { href: "/tinh", label: "Xem tất cả tiện ích" } });
   return megas.filter((m) => m.items.length > 0);
 }
 
-/** Thẻ của một tool trong bảng mega. */
+/** Thẻ của một tool trong bảng mega. Có trang con thì thu gọn được: mặc định đóng, riêng tool đang mở thì tự mở. */
 function Card({ it, pathname }: { it: MegaItem; pathname: string }) {
   const active = itemActive(pathname, it);
+  const subs = it.links.length > 1 || it.showLinks ? it.links : [];
+  const [expanded, setExpanded] = useState(active);
   const body = (
     <>
       <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", it.accent)}>
@@ -48,7 +56,7 @@ function Card({ it, pathname }: { it: MegaItem; pathname: string }) {
       </span>
     </>
   );
-  const frame = cn("flex gap-3 rounded-xl p-3 text-sm transition", active ? "bg-accent text-accent-foreground" : "hover:bg-muted");
+  const frame = cn("flex min-w-0 flex-1 gap-3 rounded-xl p-3 text-sm transition", active ? "bg-accent text-accent-foreground" : "hover:bg-muted");
 
   if (it.locked === "admin") {
     return <div title="Liên hệ Super Admin để được cấp quyền" className={cn(frame, "cursor-not-allowed opacity-55 hover:bg-transparent")}>{body}</div>;
@@ -56,14 +64,30 @@ function Card({ it, pathname }: { it: MegaItem; pathname: string }) {
   if (it.locked === "upgrade") {
     return <Link href={`/upgrade/${it.key}`} className={cn(frame, "opacity-70")}>{body}</Link>;
   }
-  const subs = it.links.length > 1 || it.showLinks ? it.links : [];
+  const listId = `mega-subs-${it.key.replace(/[^a-z0-9]/gi, "-")}`;
   return (
     <div className={cn("rounded-xl", active && "bg-accent/40")}>
-      <Link href={it.href} aria-current={active ? "page" : undefined} className={frame}>
-        {body}
-      </Link>
-      {subs.length > 0 && (
-        <ul className="flex flex-wrap gap-1 px-3 pb-2 pl-[68px]">
+      <div className="flex items-start">
+        <Link href={it.href} aria-current={active ? "page" : undefined} className={frame}>
+          {body}
+        </Link>
+        {subs.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={listId}
+            aria-label={`${expanded ? "Thu gọn" : "Mở"} ${subs.length} trang con của ${it.name}`}
+            title={`${subs.length} trang con`}
+            onClick={() => setExpanded((v) => !v)}
+            className="mr-1 mt-2.5 flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <span className="tabular-nums">{subs.length}</span>
+            <ChevronDown className={cn("size-4 transition-transform", expanded && "rotate-180")} />
+          </button>
+        )}
+      </div>
+      {subs.length > 0 && expanded && (
+        <ul id={listId} className="flex flex-wrap gap-1 px-3 pb-2 pl-[68px]">
           {subs.map((l) => {
             const on = isActive(pathname, l);
             return (
@@ -220,7 +244,8 @@ export function MegaNav({ megas, pathname, collapsed, inline }: { megas: Mega[];
                 <h2 className="truncate font-semibold">{current.label}</h2>
                 <p className="truncate text-xs text-muted-foreground">{current.hint}</p>
               </div>
-              <button type="button" onClick={() => setOpen(null)} aria-label="Đóng" className="ml-auto rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted">Esc</button>
+              {current.all && <Link href={current.all.href} className="ml-auto shrink-0 text-xs font-medium text-primary hover:underline">{current.all.label} →</Link>}
+              <button type="button" onClick={() => setOpen(null)} aria-label="Đóng" className={cn("rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted", !current.all && "ml-auto")}>Esc</button>
             </div>
             <div className="grid flex-1 content-start gap-1 overflow-y-auto p-3 sm:grid-cols-2">
               {current.items.map((it) => <Card key={it.key} it={it} pathname={pathname} />)}

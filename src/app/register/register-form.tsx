@@ -7,7 +7,7 @@ import { register } from "@/core/actions/billing";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Select } from "@/components/ui/form";
 
-type PlanOption = { id: string; name: string; free: boolean; month: string | null; year: string | null };
+type PlanOption = { id: string; name: string; free: boolean; periods: { value: string; label: string }[] };
 
 export function RegisterForm({ plans, defaultPlan }: { plans: PlanOption[]; defaultPlan: string }) {
   const [state, action, pending] = useActionState(register, null);
@@ -16,7 +16,8 @@ export function RegisterForm({ plans, defaultPlan }: { plans: PlanOption[]; defa
   const [v, setV] = useState({ planId: defaultPlan, period: "MONTH", name: "", company: "", phone: "", email: "", password: "", accept: false });
   const set = (key: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV((s) => ({ ...s, [key]: e.target.value }));
   const plan = plans.find((p) => p.id === v.planId) ?? plans[0];
-  const period = plan.free ? "MONTH" : v.period === "MONTH" && !plan.month ? "YEAR" : v.period === "YEAR" && !plan.year ? "MONTH" : v.period;
+  // cách mua đang chọn phải có trong gói; không thì lấy cách đầu tiên (trọn đời được xếp trước)
+  const period = plan.free ? "MONTH" : plan.periods.some((o) => o.value === v.period) ? v.period : (plan.periods[0]?.value ?? "MONTH");
 
   const input = (name: "name" | "company" | "phone" | "email" | "password", label: string, props: React.ComponentProps<"input">) => (
     <div>
@@ -39,8 +40,7 @@ export function RegisterForm({ plans, defaultPlan }: { plans: PlanOption[]; defa
           <Label htmlFor="period">Thời hạn</Label>
           <Select id="period" name="period" value={period} onChange={set("period")}>
             {plan.free && <option value="MONTH">Không thời hạn · Miễn phí</option>}
-            {plan.month && <option value="MONTH">1 tháng · {plan.month}</option>}
-            {plan.year && <option value="YEAR">1 năm · {plan.year}</option>}
+            {plan.periods.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </Select>
         </div>
       </div>

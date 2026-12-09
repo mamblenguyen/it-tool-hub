@@ -16,6 +16,8 @@ enum WorkspaceRole {
 enum BillingPeriod {
   MONTH
   YEAR
+  /// Trả một lần, dùng mãi (hạn đặt xa tới năm 9999)
+  LIFETIME
 }
 
 enum OrderStatus {
@@ -50,6 +52,10 @@ model Plan {
   /// VNĐ. 0 = không bán theo kỳ này
   priceMonthly Int      @default(0)
   priceYearly  Int      @default(0)
+  /// VNĐ, trả một lần dùng trọn đời. 0 = không bán theo cách này
+  priceLifetime Int     @default(0)
+  /// true: gói gồm TOÀN BỘ tool (kể cả tool thêm sau này), không dùng danh sách `tools`
+  allTools     Boolean  @default(false)
   /// Khoá tool trong src/core/tools/registry.ts
   tools        String[]
   /// Số tài khoản tối đa của một không gian (tính cả chủ)

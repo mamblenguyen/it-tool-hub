@@ -22,7 +22,7 @@ const refresh = () => {
   revalidatePath("/pricing");
 };
 
-const periodSchema = z.enum(["MONTH", "YEAR"]);
+const periodSchema = z.enum(["MONTH", "YEAR", "LIFETIME"]);
 
 /* ================= Khách hàng ================= */
 
@@ -184,31 +184,41 @@ const planSchema = z.object({
   description: z.string().trim().max(1000),
   priceMonthly: money,
   priceYearly: money,
+  priceLifetime: money,
   maxMembers: z.coerce.number().int().min(1, "Ít nhất 1").max(1000),
   aiPerDay: z.coerce.number().int().min(0).max(10_000),
   position: z.coerce.number().int().min(0).max(1000),
 });
 
+/**
+ * Lưu gói. Hệ thống chỉ có HAI gói: một gói miễn phí (chọn vài tool cơ bản) và một gói trả phí "Trọn bộ" (mọi tool).
+ * Giá của gói trả phí có thể để 0 hết: gói chưa mở bán, bảng giá hiện "giá sẽ được cập nhật".
+ */
 export async function savePlan(id: string | null, fd: FormData): Promise<ActionResult<void>> {
   return run(async () => {
     const me = await requireSuperAdmin();
     const input = parseInput(planSchema, Object.fromEntries(Object.keys(planSchema.shape).map((k) => [k, str(fd, k)])));
-    const tools = fd.getAll("tools").filter((t): t is string => typeof t === "string" && isToolKey(t));
-    if (!tools.length) throw new AppError("VALIDATION", "Chọn ít nhất một tool cho gói", { tools: "Bắt buộc" });
     const isFree = fd.get("isFree") === "on";
-    if (!isFree && !input.priceMonthly && !input.priceYearly) throw new AppError("VALIDATION", "Nhập giá tháng hoặc giá năm", { priceMonthly: "Bắt buộc" });
-    const data = { ...input, ...(isFree ? { priceMonthly: 0, priceYearly: 0 } : {}), tools, isFree, active: fd.get("active") === "on" };
+    const allTools = !isFree;
+    const tools = isFree ? fd.getAll("tools").filter((t): t is string => typeof t === "string" && isToolKey(t)) : [];
+    if (isFree && !tools.length) throw new AppError("VALIDATION", "Chọn ít nhất một tool cho gói miễn phí", { tools: "Bắt buộc" });
+    if (!id && !isFree && (await db.plan.count({ where: { isFree: false, active: true } }))) {
+      throw new AppError("CONFLICT", "Đã có gói trả phí. Hệ thống chỉ bán một gói trả phí: hãy sửa gói hiện có.");
+    }
+    const data = { ...input, ...(isFree ? { priceMonthly: 0, priceYearly: 0, priceLifetime: 0 } : {}), tools, allTools, isFree, active: fd.get("active") === "on" };
     const wasFree = id ? !!(await db.plan.findFirst({ where: { id, isFree: true } })) : false;
     const plan = id ? await db.plan.update({ where: { id }, data }) : await db.plan.create({ data });
-    // Khách đang dùng gói này nhận ngay danh sách tool mới
     if (isFree) await db.plan.updateMany({ where: { id: { not: plan.id }, isFree: true }, data: { isFree: false, active: false } });
+    // chỉ một gói trả phí đang bán
+    if (!isFree && plan.active) await db.plan.updateMany({ where: { id: { not: plan.id }, isFree: false }, data: { active: false } });
+    // Khách đang dùng gói này nhận ngay danh sách tool mới
     if (isFree || wasFree) {
       await syncAllCustomers();
     } else {
       const subscribers = await db.subscription.findMany({ where: { planId: plan.id }, select: { workspaceId: true } });
       for (const s of subscribers) await syncWorkspaceAccess(s.workspaceId);
     }
-    await audit(me.id, "billing.plan_save", "Plan", plan.id, { name: plan.name, tools });
+    await audit(me.id, "billing.plan_save", "Plan", plan.id, { name: plan.name, free: isFree });
     refresh();
   });
 }

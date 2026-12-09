@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "../db";
 import { AppError } from "../errors";
+import { customerToolRole } from "../billing-model";
 import { TOOLS, isValidToolRole, topRole, type ToolKey } from "../tools/registry";
 import type { WorkspaceRole } from "../workspace";
 
@@ -77,7 +78,7 @@ export const getCurrentUser = cache(async (): Promise<HubUser | null> => {
   if (!token) return null;
   const session = await db.session.findUnique({
     where: { tokenHash: sha256(token) },
-    include: { user: { include: { toolAccess: { select: { tool: true, role: true } }, workspace: { select: { kind: true, subscription: { select: { endsAt: true } } } } } } },
+    include: { user: { include: { toolAccess: { select: { tool: true, role: true } }, workspace: { select: { kind: true, subscription: { select: { endsAt: true, plan: { select: { allTools: true } } } } } } } } },
   });
   if (!session || session.expiresAt < new Date() || !session.user.active) return null;
   const u = session.user;
@@ -90,6 +91,8 @@ export const getCurrentUser = cache(async (): Promise<HubUser | null> => {
   } else {
     const free = expired ? new Set((await db.plan.findFirst({ where: { isFree: true, active: true }, select: { tools: true } }))?.tools ?? []) : null;
     for (const a of u.toolAccess) if (isValidToolRole(a.tool, a.role) && (!free || free.has(a.tool))) tools[a.tool as ToolKey] = a.role;
+    // gói "Trọn bộ" còn hạn: có luôn cả tool thêm sau này, không phải chờ ai đồng bộ lại quyền
+    if (isCustomer && !expired && u.workspace.subscription?.plan.allTools) for (const t of TOOLS) tools[t.key] = customerToolRole(t.key, u.workspaceRole);
   }
   return {
     id: u.id,

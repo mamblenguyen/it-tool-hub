@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { db, type Tx } from "@/core/db";
 import { AppError } from "@/core/errors";
-import { addPeriod, customerToolRole, isToolKey, priceFor, type BillingPeriod } from "@/core/billing-model";
+import { addPeriod, customerToolRole, isLifetime, planTools, priceFor, type BillingPeriod } from "@/core/billing-model";
 import { INTERNAL_WORKSPACE_ID } from "@/core/workspace";
 
 /* ---------- Cài đặt thanh toán (lưu ở bảng ToolSetting, tool = "billing") ---------- */
@@ -51,11 +51,11 @@ export async function syncAllCustomers() {
 export async function syncWorkspaceAccess(workspaceId: string, client: Tx | typeof db = db) {
   if (workspaceId === INTERNAL_WORKSPACE_ID) return;
   const [subscription, users, free] = await Promise.all([
-    client.subscription.findUnique({ where: { workspaceId }, include: { plan: { select: { tools: true } } } }),
+    client.subscription.findUnique({ where: { workspaceId }, include: { plan: { select: { tools: true, allTools: true } } } }),
     client.user.findMany({ where: { workspaceId }, select: { id: true, workspaceRole: true } }),
     freePlan(client),
   ]);
-  const tools = [...new Set([...(subscription?.plan.tools ?? []), ...(free?.tools ?? [])])].filter(isToolKey);
+  const tools = [...new Set([...(subscription ? planTools(subscription.plan) : []), ...planTools(free ?? { allTools: false, tools: [] })])];
   await client.toolAccess.deleteMany({ where: { userId: { in: users.map((u) => u.id) } } });
   const rows = users.flatMap((u) => tools.map((tool) => ({ userId: u.id, tool, role: customerToolRole(tool, u.workspaceRole) })));
   if (rows.length) await client.toolAccess.createMany({ data: rows });
@@ -75,6 +75,8 @@ export async function createOrder(workspaceId: string, planId: string, period: B
   if (!plan) throw new AppError("VALIDATION", "Gói không tồn tại hoặc đã ngừng bán", { planId: "Không hợp lệ" });
   const amount = priceFor(plan, period);
   if (amount <= 0) throw new AppError("VALIDATION", "Gói này không bán theo kỳ đã chọn", { period: "Không hợp lệ" });
+  const current = await client.subscription.findUnique({ where: { workspaceId } });
+  if (current && current.planId === plan.id && isLifetime(current.endsAt)) throw new AppError("CONFLICT", "Bạn đã mua trọn đời, không cần mua thêm.");
   if (await client.order.count({ where: { workspaceId, status: "CLAIMED" } })) {
     throw new AppError("CONFLICT", "Bạn đang có một đơn chờ duyệt. Vui lòng đợi hoặc liên hệ quản trị viên.");
   }
@@ -102,7 +104,8 @@ export async function approveOrder(orderId: string, adminId: string) {
     const current = await tx.subscription.findUnique({ where: { workspaceId: order.workspaceId } });
     const extend = !!current && current.planId === order.planId && current.endsAt > now;
     const startsAt = extend ? current.startsAt : now;
-    const endsAt = addPeriod(extend ? current.endsAt : now, order.period);
+    // đã trọn đời mà còn đơn tháng / năm cũ được duyệt: giữ trọn đời, không rút ngắn
+    const endsAt = extend && isLifetime(current.endsAt) ? current.endsAt : addPeriod(extend ? current.endsAt : now, order.period);
     await tx.subscription.upsert({
       where: { workspaceId: order.workspaceId },
       create: { workspaceId: order.workspaceId, planId: order.planId, startsAt, endsAt },

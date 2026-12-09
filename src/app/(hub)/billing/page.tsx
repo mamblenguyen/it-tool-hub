@@ -4,7 +4,7 @@ import { db } from "@/core/db";
 import { requirePageUser } from "@/core/auth/session";
 import { placeOrder, updateOwnOrder } from "@/core/actions/billing";
 import { getBillingSettings, vietQrUrl } from "@/core/billing";
-import { formatVnd, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PERIOD_LABEL } from "@/core/billing-model";
+import { formatVnd, isLifetime, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PERIOD_LABEL, planTools, salePeriods } from "@/core/billing-model";
 import { getTool } from "@/core/tools/registry";
 import { formatDate } from "@/core/utils";
 import { ActionForm, ConfirmButton } from "@/components/ui/action-form";
@@ -21,16 +21,15 @@ export default async function BillingPage() {
   const [subscription, orders, plans, settings] = await Promise.all([
     db.subscription.findUnique({ where: { workspaceId: user.workspaceId }, include: { plan: true } }),
     db.order.findMany({ where: { workspaceId: user.workspaceId }, orderBy: { createdAt: "desc" }, take: 20, include: { plan: { select: { name: true } } } }),
-    db.plan.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { priceMonthly: "asc" }] }),
+    db.plan.findMany({ where: { active: true, isFree: false }, orderBy: { position: "asc" } }),
     getBillingSettings(),
   ]);
   const active = !!subscription && subscription.endsAt > new Date();
   const open = orders.find((o) => o.status === "PENDING" || o.status === "CLAIMED");
   const qr = open ? vietQrUrl(settings, open.amount, open.code) : null;
-  const options = plans.flatMap((p) => [
-    ...(p.priceMonthly > 0 ? [{ planId: p.id, period: "MONTH" as const, label: `${p.name} · 1 tháng · ${formatVnd(p.priceMonthly)}` }] : []),
-    ...(p.priceYearly > 0 ? [{ planId: p.id, period: "YEAR" as const, label: `${p.name} · 1 năm · ${formatVnd(p.priceYearly)}` }] : []),
-  ]);
+  const forever = !!subscription && active && isLifetime(subscription.endsAt);
+  // đã mua trọn đời thì không còn gì để mua thêm
+  const options = forever ? [] : plans.flatMap((p) => salePeriods(p).map((o) => ({ planId: p.id, period: o.period, label: `${p.name} · ${PERIOD_LABEL[o.period]} · ${formatVnd(o.price)}` })));
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 md:px-8">
@@ -43,10 +42,10 @@ export default async function BillingPage() {
         </div>
         {subscription ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            Hạn đến {formatDate(subscription.endsAt)} · tối đa {subscription.plan.maxMembers} tài khoản · {subscription.plan.tools.map((k) => getTool(k)?.name ?? k).join(", ")}
+            {isLifetime(subscription.endsAt) ? "Dùng trọn đời" : `Hạn đến ${formatDate(subscription.endsAt)}`} · tối đa {subscription.plan.maxMembers} tài khoản · {subscription.plan.allTools ? "toàn bộ công cụ" : planTools(subscription.plan).map((k) => getTool(k)?.name ?? k).join(", ")}
           </p>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">Chọn gói bên dưới để mở thêm tool. Chuyển khoản, quản trị viên duyệt xong là dùng được ngay.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Mua gói trọn bộ bên dưới để dùng toàn bộ công cụ. Chuyển khoản, quản trị viên duyệt xong là dùng được ngay.</p>
         )}
         {subscription && !active && <p className="mt-2 text-sm text-destructive">Dữ liệu của bạn vẫn được giữ. Bạn vẫn dùng được các tool miễn phí; mua gói để mở lại toàn bộ.</p>}
       </section>
@@ -75,7 +74,7 @@ export default async function BillingPage() {
 
       {isOwner && open?.status !== "CLAIMED" && options.length > 0 && (
         <section className="rounded-xl border bg-card p-5 shadow-xs">
-          <h2 className="font-semibold">{subscription ? "Gia hạn hoặc đổi gói" : "Chọn gói"}</h2>
+          <h2 className="font-semibold">{subscription ? "Gia hạn hoặc mua thêm" : "Mua gói trọn bộ"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">Gia hạn cùng gói được cộng thêm vào hạn hiện tại. Đổi sang gói khác tính từ ngày duyệt, thời gian còn lại của gói cũ không được cộng.</p>
           <div className="mt-3 space-y-2">
             {options.map((o) => (

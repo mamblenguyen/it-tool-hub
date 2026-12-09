@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { getCurrentUser } from "@/core/auth/session";
 import { getBillingSettings, signupOpen } from "@/core/billing";
-import { formatVnd } from "@/core/billing-model";
+import { formatVnd, PERIOD_LABEL, salePeriods } from "@/core/billing-model";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "Đăng ký", robots: { index: false } };
@@ -16,7 +16,9 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const settings = await getBillingSettings();
   if (!signupOpen(settings)) redirect("/pricing");
   const { plan } = await searchParams;
-  const plans = await db.plan.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { priceMonthly: "asc" }] });
+  const all = await db.plan.findMany({ where: { active: true }, orderBy: [{ isFree: "desc" }, { position: "asc" }] });
+  // gói trả phí chưa nhập giá thì chưa cho đăng ký
+  const plans = all.filter((p) => p.isFree || salePeriods(p).length > 0);
   if (!plans.length) redirect("/pricing");
 
   return (
@@ -33,7 +35,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         </p>
         <RegisterForm
           defaultPlan={plans.some((p) => p.id === plan) ? plan! : plans[0].id}
-          plans={plans.map((p) => ({ id: p.id, name: p.name, free: p.isFree, month: p.priceMonthly > 0 ? formatVnd(p.priceMonthly) : null, year: p.priceYearly > 0 ? formatVnd(p.priceYearly) : null }))}
+          plans={plans.map((p) => ({ id: p.id, name: p.name, free: p.isFree, periods: salePeriods(p).map((o) => ({ value: o.period, label: `${PERIOD_LABEL[o.period]} · ${formatVnd(o.price)}` })) }))}
         />
         <p className="mt-4 text-center text-sm text-muted-foreground">
           Đã có tài khoản? <Link href="/login?next=/billing" className="text-primary underline">Đăng nhập</Link>

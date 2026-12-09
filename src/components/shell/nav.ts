@@ -1,5 +1,6 @@
-import { Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
+import { CALCULATORS } from "@/modules/calculators/catalog";
 
 /**
  * Menu con của từng tool trong sidebar trái. File này dùng được cả ở client lẫn server (không import gì của server).
@@ -205,3 +206,25 @@ export const MEGA_GROUPS: readonly MegaGroupDef[] = [
 
 /** Nhóm của một tool; chưa xếp thì null (menu đưa vào nhóm "Khác"). */
 export const megaGroupOf = (key: ToolKey): MegaGroupDef | null => MEGA_GROUPS.find((g) => g.tools.includes(key)) ?? null;
+
+const UTILITY_ICON: Record<string, LucideIcon> = {
+  "/tinh/luong": Banknote,
+  "/tinh/lai-vay": Landmark,
+  "/tinh/tien-dien": Zap,
+  "/tinh/lai-kep": PiggyBank,
+  "/tinh/phan-tram": Percent,
+  "/tinh/ty-gia": Coins,
+  "/tinh/bmi": HeartPulse,
+  "/tinh/tuoi": Cake,
+  "/tinh/doi-don-vi": Ruler,
+  "/tinh/gpa": GraduationCap,
+  "/tinh/emoji": Smile,
+};
+const UTILITY_ACCENT: Record<string, string> = {
+  "Tiền bạc": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+  "Đời sống": "bg-rose-500/10 text-rose-600 dark:text-rose-300",
+  "Học tập": "bg-sky-500/10 text-sky-600 dark:text-sky-300",
+};
+
+/** Tiện ích tính toán công khai ở /tinh: là một nhóm trong mega menu. Tiện ích mới thêm vào catalog.ts tự có mặt ở đây. */
+export const UTILITY_NAV = CALCULATORS.map((c) => ({ href: c.href, label: c.title, description: c.description, group: c.group, icon: UTILITY_ICON[c.href] ?? CalculatorIcon, accent: UTILITY_ACCENT[c.group] ?? UTILITY_ACCENT["Tiền bạc"] }));

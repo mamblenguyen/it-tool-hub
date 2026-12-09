@@ -88,6 +88,7 @@ describe("gói dịch vụ", () => {
   it("cộng kỳ hạn theo tháng / năm, không tràn sang tháng sau", () => {
     expect(addPeriod(new Date("2027-01-31T00:00:00Z"), "MONTH").toISOString().slice(0, 10)).toBe("2027-02-28");
     expect(addPeriod(new Date("2028-02-29T00:00:00Z"), "YEAR").toISOString().slice(0, 10)).toBe("2029-02-28");
+    expect(addPeriod(new Date("2027-01-31T00:00:00Z"), "LIFETIME").getUTCFullYear()).toBe(9999);
   });
 
   it("chưa duyệt thì không có tool; duyệt một lần mới có quyền; duyệt lại bị từ chối", async () => {
