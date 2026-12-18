@@ -133,8 +133,10 @@ check("word-quest thumbnail served", r.status === 200 && (r.headers.get("content
 r = await get("/");
 check("anonymous / is the introduction page with the price list", r.status === 200 && (await r.text()).includes("Bảng giá"), String(r.status));
 r = await get("/", admin);
+check("signed-in / opens the Today page first", r.status >= 300 && r.status < 400 && loc(r).endsWith("/today"), `${r.status} ${loc(r)}`);
+r = await get("/dashboard", admin);
 const dash = await r.text();
-check("home is the dashboard and lists 365 Word Quest as a module", r.status === 200 && dash.includes("whoami") && dash.includes("365 Word Quest"), String(r.status));
+check("dashboard is still available and lists 365 Word Quest as a module", r.status === 200 && dash.includes("whoami") && dash.includes("365 Word Quest"), String(r.status));
 
 // ---------- PWA: cài được như ứng dụng (tài nguyên công khai, kể cả khi chưa đăng nhập) ----------
 r = await get("/manifest.webmanifest");
@@ -194,6 +196,18 @@ for (const page of ["/today", "/reminders", "/expense", "/qr-pay", "/split-bill"
   r = await get(page, admin);
   check(`super admin ${page} → 200`, r.status === 200, String(r.status));
 }
+
+// Thư mỗi ngày: trang công khai mở được kể cả khi chưa có thư; trang quản trị cần Super Admin
+r = await get("/thu");
+check("anonymous /thu → 200", r.status === 200, String(r.status));
+r = await get("/thu/99999");
+check("unknown letter → 404", r.status === 404, String(r.status));
+r = await get("/thu/abc");
+check("bad letter number → 404", r.status === 404, String(r.status));
+r = await get("/admin/letters");
+check("anonymous /admin/letters → login", r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
+r = await get("/admin/letters", admin);
+check("super admin /admin/letters → 200", r.status === 200, String(r.status));
 
 // ---------- 365 Translate Studio: camera cho phép trên chính site (chụp ảnh để dịch) ----------
 r = await get("/translate-studio", admin);

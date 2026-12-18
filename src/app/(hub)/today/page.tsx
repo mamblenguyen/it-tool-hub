@@ -8,6 +8,8 @@ import { marksFor } from "@/modules/calendar/holidays";
 import { vnToday } from "@/modules/reminders/schedule";
 import { canChiDay, formatDay, goodHours } from "@/modules/today/format";
 import { Weather } from "@/modules/today/Weather";
+import { LetterCard } from "@/modules/letters/LetterCard";
+import { LiveClock } from "@/modules/today/LiveClock";
 
 export const metadata: Metadata = { title: "Hôm nay", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -61,12 +63,19 @@ export default async function TodayPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6 md:px-8">
       <section className="rounded-xl border bg-gradient-to-br from-blue-500/10 to-violet-500/10 p-6">
-        <p className="text-sm text-muted-foreground">Chào {user.name}</p>
-        <h1 className="mt-1 text-3xl font-bold">{formatDay(today)}</h1>
-        <p className="mt-1">Âm lịch: ngày {lunar.day} tháng {lunar.month}{lunar.leap ? " nhuận" : ""} năm {canChiYear(lunar.year)} · ngày {canChiDay(today)}</p>
-        {marks.length > 0 && <p className="mt-1 font-medium text-primary">{marks.map((mark) => mark.label).join(" · ")}</p>}
-        <p className="mt-2 text-sm text-muted-foreground">Giờ hoàng đạo: {goodHours(today).join(", ")}</p>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Chào {user.name}</p>
+            <h1 className="mt-1 text-3xl font-bold">{formatDay(today)}</h1>
+            <p className="mt-1">Âm lịch: ngày {lunar.day} tháng {lunar.month}{lunar.leap ? " nhuận" : ""} năm {canChiYear(lunar.year)} · ngày {canChiDay(today)}</p>
+            {marks.length > 0 && <p className="mt-1 font-medium text-primary">{marks.map((mark) => mark.label).join(" · ")}</p>}
+          </div>
+          <LiveClock />
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">Giờ hoàng đạo: {goodHours(today).join(", ")}</p>
       </section>
+
+      <LetterCard isAdmin={user.systemRole === "SUPER_ADMIN" && !user.isCustomer} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Weather />

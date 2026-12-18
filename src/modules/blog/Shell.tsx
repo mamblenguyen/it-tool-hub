@@ -13,6 +13,7 @@ export function BlogShell({ children }: { children: React.ReactNode }) {
             <img src="/icons/icon-192.png" alt="IT Tool Hub" width={32} height={32} className="size-8 rounded-lg" /> IT Tool Hub
           </Link>
           <nav className="ml-auto flex items-center gap-3 text-sm" aria-label="Chính">
+            <Link href="/thu" className="text-muted-foreground hover:text-foreground">Thư mỗi ngày</Link>
             <Link href="/tin-tuc" className="text-muted-foreground hover:text-foreground">Tin tức</Link>
             <Link href="/pricing" className="text-muted-foreground hover:text-foreground">Bảng giá</Link>
             <ThemeToggle />

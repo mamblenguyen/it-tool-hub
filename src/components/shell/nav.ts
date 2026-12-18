@@ -1,4 +1,4 @@
-import { Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 import { CALCULATORS } from "@/modules/calculators/catalog";
 
@@ -165,6 +165,7 @@ export const ADMIN_NAV_GROUPS: readonly { key: string; name: string; links: read
     name: "Nội dung & tự động",
     links: [
       { href: "/admin/posts", label: "Bài viết", icon: Newspaper },
+      { href: "/admin/letters", label: "Thư mỗi ngày", icon: Mail },
       { href: "/admin/automation", label: "Tự động hóa (n8n)", icon: Network },
     ],
   },

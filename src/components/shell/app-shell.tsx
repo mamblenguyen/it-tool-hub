@@ -121,7 +121,8 @@ export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLin
   }, []);
 
   const crumbs = useMemo(() => {
-    if (pathname === "/") return ["Trang chủ"];
+    if (pathname === "/") return ["Hôm nay"];
+    if (pathname === "/dashboard") return ["Bảng điều khiển"];
     if (pathname.startsWith("/account")) return ["Tài khoản của tôi"];
     if (pathname === "/today") return ["Hôm nay"];
     if (pathname.startsWith("/tinh")) return ["Tiện ích"];
@@ -220,8 +221,8 @@ function SidebarBody({
   const workspace = groups.find((g) => g.key === "workspace");
 
   const topLinks = [
-    { href: "/", label: "Trang chủ", icon: House, on: pathname === "/" },
     { href: "/today", label: "Hôm nay", icon: Sun, on: pathname === "/today" },
+    ...(user.isCustomer ? [] : [{ href: "/dashboard", label: "Bảng điều khiển", icon: House, on: pathname === "/dashboard" }]),
     ...(workspace ? [{ href: workspace.href, label: workspace.name, icon: workspace.icon, on: groupActive(pathname, workspace) }] : []),
   ];
 
@@ -330,7 +331,8 @@ function QuickSwitcher({ groups, onClose }: { groups: Group[]; onClose: () => vo
   const [index, setIndex] = useState(0);
   const items = useMemo(() => {
     const all = [
-      { href: "/", label: "Trang chủ", group: "IT Tool Hub", icon: House },
+      { href: "/today", label: "Hôm nay", group: "IT Tool Hub", icon: Sun },
+      { href: "/dashboard", label: "Bảng điều khiển", group: "IT Tool Hub", icon: House },
       ...groups.flatMap((g) => g.links.map((l) => ({ href: l.href, label: l.label, group: g.name, icon: l.icon }))),
       ...UTILITY_NAV.map((u) => ({ href: u.href, label: u.label, group: "Tiện ích", icon: u.icon })),
       { href: "/account", label: "Tài khoản của tôi", group: "Cá nhân", icon: UserRound },

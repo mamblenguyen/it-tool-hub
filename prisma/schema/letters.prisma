@@ -1,0 +1,18 @@
+// Thư mỗi ngày: mỗi ngày Hub hiện một bức thư (trang Hôm nay và /thu công khai), người xem chia sẻ cho người khác đọc.
+// Thư do Super Admin quản lý ở /admin/letters. Ngày nào hiện thư nào do thứ tự (number) và số ngày quyết định, xem src/modules/letters/model.ts.
+
+model Letter {
+  id        String   @id @default(cuid())
+  /// Số thứ tự, cũng là đường dẫn công khai /thu/<number>. Không đổi sau khi tạo.
+  number    Int      @unique
+  title     String   @default("")
+  body      String
+  /// Tên người viết hoặc nguồn, hiện dưới thư (không bắt buộc)
+  author    String   @default("")
+  /// false = ẩn khỏi vòng quay hằng ngày và khỏi trang công khai
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, number])
+}
