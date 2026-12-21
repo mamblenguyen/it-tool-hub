@@ -24,10 +24,11 @@ import { db } from "@/core/db";
 import { hashPassword } from "@/core/auth/password";
 import { resetRateLimits } from "@/core/rate-limit";
 import { login } from "@/core/actions/auth";
-import { addLibraryLetters, deleteLetter, importLetters, saveLetter } from "./actions";
+import { addLibraryLetters, addMissingLetters, deleteLetter, importLetters, saveLetter } from "./actions";
 import { letterByNumber, letterOfDay, recentLetters } from "./service";
 import { letterIndexFor } from "./model";
 import { LETTER_LIBRARY } from "./library";
+import { LEGACY_SAMPLES } from "./legacy-samples";
 
 const tag = `lt${Date.now().toString(36)}`;
 const PASSWORD = "Correct-Horse-9";
@@ -146,3 +147,57 @@ describe("thư mỗi ngày", () => {
     expect(await db.letter.count()).toBe(998);
   });
 });
+
+describe("nâng cấp từ bộ 30 thư mẫu cũ", () => {
+  const reset = async () => {
+    await db.letter.deleteMany();
+    await db.toolSetting.deleteMany({ where: { tool: "letters" } });
+  };
+  const loadLegacy = () => db.letter.createMany({ data: LEGACY_SAMPLES.map((l, i) => ({ number: i + 1, title: l.title, body: l.body })) });
+
+  it("30 thư mẫu cũ còn nguyên bản thì được thay bằng bộ đầy đủ", async () => {
+    await reset();
+    await loadLegacy();
+    expect(await db.letter.count()).toBe(30);
+    expect(await letterOfDay()).not.toBeNull();
+    expect(await db.letter.count()).toBe(LETTER_LIBRARY.length);
+    expect((await db.letter.findFirstOrThrow({ orderBy: { number: "asc" } })).title).toBe(LETTER_LIBRARY[0].title);
+    // chạy lại không nạp thêm hay đổi gì
+    await letterOfDay();
+    expect(await db.letter.count()).toBe(LETTER_LIBRARY.length);
+  });
+
+  it("đã sửa dù một chữ thì giữ nguyên, không thay gì cả", async () => {
+    await reset();
+    await loadLegacy();
+    const one = await db.letter.findFirstOrThrow({ orderBy: { number: "asc" } });
+    await db.letter.update({ where: { id: one.id }, data: { body: `${one.body} Tôi đã sửa.` } });
+    await letterOfDay();
+    expect(await db.letter.count()).toBe(30);
+    expect((await db.letter.findUniqueOrThrow({ where: { id: one.id } })).body).toContain("Tôi đã sửa.");
+  });
+
+  it("đã thêm thư riêng thì giữ nguyên; nút thêm thư còn thiếu nối vào cuối mà không đụng thư cũ", async () => {
+    await reset();
+    await loadLegacy();
+    await db.letter.create({ data: { number: 31, title: "Thư riêng của tôi", body: "Đây là thư tôi tự viết cho mình, rất riêng." } });
+    await letterOfDay();
+    expect(await db.letter.count()).toBe(31);
+
+    await loginAs("admin");
+    const r = await addMissingLetters();
+    expect(r).toMatchObject({ ok: true });
+    const titles = (await db.letter.findMany({ select: { title: true } })).map((l) => l.title);
+    expect(new Set(titles).size).toBe(titles.length); // không tạo thư trùng
+    expect(titles).toContain("Thư riêng của tôi");
+    // 30 thư mẫu cũ có 7 thư không nằm trong bộ mới, nên tổng = bộ mới + 7 thư cũ đó + 1 thư riêng
+    const legacyOnly = LEGACY_SAMPLES.filter((l) => !LETTER_LIBRARY.some((m) => m.title === l.title)).length;
+    expect(await db.letter.count()).toBe(LETTER_LIBRARY.length + legacyOnly + 1);
+    expect((await db.letter.findMany({ orderBy: { number: "desc" }, take: 1 }))[0].number).toBe(await db.letter.count());
+    // bấm lần nữa: đã đủ
+    expect(await addMissingLetters()).toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+    await loginAs("user");
+    expect(await addMissingLetters()).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+});
+

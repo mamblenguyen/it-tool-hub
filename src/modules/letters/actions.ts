@@ -8,7 +8,7 @@ import { AppError, type ActionResult } from "@/core/errors";
 import { audit } from "@/core/audit";
 import { parseInput } from "@/core/validation";
 import { run, str } from "@/core/actions/_util";
-import { ensureDefaultLetters, loadLibraryLetters } from "./service";
+import { addMissingLibraryLetters, ensureDefaultLetters, loadLibraryLetters } from "./service";
 import { MAX_BODY, MAX_LETTERS, MIN_BODY, parseLetters } from "./model";
 
 const letterSchema = z.object({
@@ -80,6 +80,18 @@ export async function addLibraryLetters(): Promise<ActionResult<number>> {
     const added = await loadLibraryLetters();
     if (!added) throw new AppError("CONFLICT", "Đã có thư rồi, bộ thư của Hub chỉ nạp lại khi danh sách đang trống");
     await audit(me.id, "tool.letter_library", "Letter", "bulk", { added });
+    refresh();
+    return added;
+  });
+}
+
+/** Thêm các thư của Hub còn thiếu vào danh sách đang có (không đụng tới thư đã có, kể cả thư đã sửa). */
+export async function addMissingLetters(): Promise<ActionResult<number>> {
+  return run(async () => {
+    const me = await requireSuperAdmin();
+    const added = await addMissingLibraryLetters();
+    if (!added) throw new AppError("CONFLICT", "Danh sách đã có đủ các thư của Hub");
+    await audit(me.id, "tool.letter_add_missing", "Letter", "bulk", { added });
     refresh();
     return added;
   });

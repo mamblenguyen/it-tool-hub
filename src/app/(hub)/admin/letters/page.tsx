@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { db } from "@/core/db";
 import { requireSuperAdminPage } from "@/core/auth/session";
-import { addLibraryLetters, deleteLetter, importLetters, saveLetter } from "@/modules/letters/actions";
+import { addLibraryLetters, addMissingLetters, deleteLetter, importLetters, saveLetter } from "@/modules/letters/actions";
 import { letterIndexFor, excerpt } from "@/modules/letters/model";
+import { LETTER_LIBRARY } from "@/modules/letters/library";
 import { todayVN } from "@/modules/calculators/dates";
 import { ActionForm, ConfirmButton } from "@/components/ui/action-form";
 import { Badge, Input, Label, Textarea } from "@/components/ui/form";
 
 export const metadata = { title: "Thư mỗi ngày" };
 export const dynamic = "force-dynamic";
+
+const LETTER_TARGET = LETTER_LIBRARY.length;
 
 type Letter = { id: string; number: number; title: string; body: string; author: string; active: boolean };
 
@@ -46,6 +49,14 @@ export default async function LettersPage() {
       <p className="rounded-md border bg-muted/40 p-3 text-sm">
         Hub có sẵn <b>999 thư gốc</b> do chính Hub viết, tự nạp ở lần đầu, đủ gần ba năm không lặp lại. Bạn sửa, ẩn hoặc xóa từng thư được. <b>Về bản quyền:</b> khi tự thêm thư, chỉ nhập thư do bạn viết hoặc nội dung bạn đã được người giữ bản quyền cho phép; Hub không chứa nội dung của sách nào.
       </p>
+
+      {letters.length > 0 && letters.length < LETTER_TARGET && (
+        <section className="rounded-xl border bg-card p-5 shadow-xs">
+          <h2 className="font-semibold">Thêm các thư còn thiếu của Hub</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Danh sách đang có {letters.length} thư. Bấm để thêm các thư của Hub mà bạn chưa có (so theo tiêu đề), nối vào cuối. Thư đã có, kể cả thư bạn đã sửa, được giữ nguyên.</p>
+          <div className="mt-3"><ConfirmButton variant="default" size="default" label="Thêm các thư còn thiếu" action={addMissingLetters} /></div>
+        </section>
+      )}
 
       {letters.length === 0 && (
         <section className="rounded-xl border bg-card p-5 shadow-xs">
