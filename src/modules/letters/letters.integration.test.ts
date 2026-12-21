@@ -24,9 +24,10 @@ import { db } from "@/core/db";
 import { hashPassword } from "@/core/auth/password";
 import { resetRateLimits } from "@/core/rate-limit";
 import { login } from "@/core/actions/auth";
-import { addSampleLetters, deleteLetter, importLetters, saveLetter } from "./actions";
+import { addLibraryLetters, deleteLetter, importLetters, saveLetter } from "./actions";
 import { letterByNumber, letterOfDay, recentLetters } from "./service";
 import { letterIndexFor } from "./model";
+import { LETTER_LIBRARY } from "./library";
 
 const tag = `lt${Date.now().toString(36)}`;
 const PASSWORD = "Correct-Horse-9";
@@ -38,6 +39,7 @@ const form = (o: Record<string, string>) => {
 };
 const ids: string[] = [];
 let saved: Awaited<ReturnType<typeof db.letter.findMany>> = [];
+let savedFlag: Awaited<ReturnType<typeof db.toolSetting.findUnique>> = null;
 
 async function loginAs(who: string) {
   jar.clear();
@@ -47,23 +49,36 @@ async function loginAs(who: string) {
 
 beforeAll(async () => {
   saved = await db.letter.findMany();
+  savedFlag = await db.toolSetting.findUnique({ where: { tool_key: { tool: "letters", key: "SEEDED" } } });
   await db.letter.deleteMany();
+  await db.toolSetting.deleteMany({ where: { tool: "letters" } });
   ids.push((await db.user.create({ data: { email: email("admin"), name: "Admin", passwordHash: await hashPassword(PASSWORD), systemRole: "SUPER_ADMIN" } })).id);
   ids.push((await db.user.create({ data: { email: email("user"), name: "Người dùng", passwordHash: await hashPassword(PASSWORD), systemRole: "USER" } })).id);
 });
 
 afterAll(async () => {
   await db.letter.deleteMany();
+  await db.toolSetting.deleteMany({ where: { tool: "letters" } });
   if (saved.length) await db.letter.createMany({ data: saved });
+  if (savedFlag) await db.toolSetting.create({ data: savedFlag });
   await db.auditLog.deleteMany({ where: { userId: { in: ids } } });
   await db.user.deleteMany({ where: { id: { in: ids } } });
   await db.$disconnect();
 });
 
 describe("thư mỗi ngày", () => {
-  it("chưa có thư thì không hiện gì và Hub không tự nạp nội dung nào", async () => {
+  it("lần đầu mở: Hub tự nạp đủ bộ 999 thư của mình, và chỉ nạp một lần", async () => {
+    expect(await db.letter.count()).toBe(0);
+    const letter = await letterOfDay(new Date("2026-12-18T00:00:00Z"));
+    expect(letter).not.toBeNull();
+    expect(await db.letter.count()).toBe(LETTER_LIBRARY.length);
+    expect((await db.letter.findFirstOrThrow({ orderBy: { number: "asc" } })).title).toBe(LETTER_LIBRARY[0].title);
+    // gọi lại không nạp thêm
+    await recentLetters();
+    expect(await db.letter.count()).toBe(LETTER_LIBRARY.length);
+    // xóa hết rồi mở lại: bộ thư KHÔNG tự quay lại (quản trị viên đã chủ động xóa)
+    await db.letter.deleteMany();
     expect(await letterOfDay()).toBeNull();
-    expect(await recentLetters()).toEqual([]);
     expect(await db.letter.count()).toBe(0);
   });
 
@@ -71,7 +86,7 @@ describe("thư mỗi ngày", () => {
     await loginAs("user");
     expect(await saveLetter(null, form({ title: "x", body: "Nội dung thư đủ dài để hợp lệ.", author: "", active: "on" }))).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
     expect(await importLetters(form({ text: "Nội dung thư đủ dài để hợp lệ.", rights: "on" }))).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
-    expect(await addSampleLetters()).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+    expect(await addLibraryLetters()).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
     expect(await db.letter.count()).toBe(0);
   });
 
@@ -116,18 +131,18 @@ describe("thư mỗi ngày", () => {
     expect(numbers.length).toBeLessThanOrEqual(2);
   });
 
-  it("sửa và xóa thư; bộ thư mẫu chỉ nạp khi danh sách trống", async () => {
+  it("sửa và xóa thư; bộ thư của Hub chỉ nạp lại khi danh sách trống", async () => {
     const l = await db.letter.findFirstOrThrow({ where: { number: 1 } });
     expect(await saveLetter(l.id, form({ title: "Đã sửa", body: "Nội dung đã sửa vẫn đủ dài.", author: "Tôi", active: "on" }))).toMatchObject({ ok: true });
     expect((await db.letter.findUniqueOrThrow({ where: { id: l.id } })).author).toBe("Tôi");
     expect(await saveLetter(l.id, form({ title: "", body: "ngắn", author: "", active: "on" }))).toMatchObject({ ok: false });
-    expect(await addSampleLetters()).toMatchObject({ ok: false, error: { code: "CONFLICT" } });
+    expect(await addLibraryLetters()).toMatchObject({ ok: false, error: { code: "CONFLICT" } });
 
     await db.letter.deleteMany();
-    const added = await addSampleLetters();
-    expect(added).toMatchObject({ ok: true, data: 30 });
+    const added = await addLibraryLetters();
+    expect(added).toMatchObject({ ok: true, data: 999 });
     const one = await db.letter.findFirstOrThrow();
     expect(await deleteLetter(one.id)).toMatchObject({ ok: true });
-    expect(await db.letter.count()).toBe(29);
+    expect(await db.letter.count()).toBe(998);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayNumber, excerpt, letterIndexFor, MAX_BODY, parseLetters } from "./model";
-import { DEFAULT_LETTERS } from "./defaults";
+import { LETTER_LIBRARY, interleave } from "./library";
 
 const day = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -55,13 +55,47 @@ describe("nhập nhiều thư", () => {
   });
 });
 
-describe("bộ thư mẫu", () => {
-  it("đủ 30 thư, không trùng tiêu đề, mỗi thư đủ dài và không quá dài", () => {
-    expect(DEFAULT_LETTERS).toHaveLength(30);
-    expect(new Set(DEFAULT_LETTERS.map((l) => l.title)).size).toBe(30);
-    for (const l of DEFAULT_LETTERS) {
+describe("bộ thư của Hub", () => {
+  const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+  it("đủ 999 thư, không trùng tiêu đề, không trùng nội dung", () => {
+    expect(LETTER_LIBRARY).toHaveLength(999);
+    expect(new Set(LETTER_LIBRARY.map((l) => fold(l.title))).size).toBe(999);
+    expect(new Set(LETTER_LIBRARY.map((l) => fold(l.body))).size).toBe(999);
+  });
+  it("thư nào cũng có độ dài vừa phải và qua được bộ kiểm tra khi nhập", () => {
+    for (const l of LETTER_LIBRARY) {
+      expect(l.title.trim().length, "tiêu đề").toBeGreaterThan(2);
       expect(l.body.length, l.title).toBeGreaterThan(150);
       expect(l.body.length, l.title).toBeLessThan(1200);
+      expect(l.body, l.title).not.toMatch(/["`]/);
     }
+    const asText = LETTER_LIBRARY.map((l) => `# ${l.title}\n${l.body}`).join("\n---\n");
+    const { letters, skipped } = parseLetters(asText);
+    expect(skipped).toEqual([]);
+    expect(letters).toHaveLength(999);
+  });
+  it("không có số liệu, tên sách hay nhắc tới AI", () => {
+    const bad = LETTER_LIBRARY.filter((l) => /\b(AI|ChatGPT|Claude|Gemini|999)\b|thống kê|nghiên cứu cho thấy|%/.test(`${l.title} ${l.body}`));
+    expect(bad.map((l) => l.title)).toEqual([]);
+  });
+  it("không có câu dài nào lặp lại ở hai thư khác nhau", () => {
+    const seen = new Map<string, string>();
+    const dup: string[] = [];
+    for (const l of LETTER_LIBRARY) {
+      for (const sentence of l.body.split(/(?<=[.!?…])\s+|\n+/)) {
+        const k = fold(sentence);
+        if (k.split(" ").length < 7) continue;
+        const first = seen.get(k);
+        if (first && first !== l.title) dup.push(`${first} / ${l.title}`);
+        seen.set(k, l.title);
+      }
+    }
+    expect(dup).toEqual([]);
+  });
+  it("xếp xen kẽ: lần lượt mỗi mảng một thư, mảng ngắn hết trước thì bỏ qua", () => {
+    const g = (n: string, c: number) => Array.from({ length: c }, (_, i) => ({ title: `${n}${i}`, body: "" }));
+    expect(interleave([g("a", 3), g("b", 1), g("c", 2)]).map((l) => l.title)).toEqual(["a0", "b0", "c0", "a1", "c1", "a2"]);
+    expect(interleave([])).toEqual([]);
   });
 });

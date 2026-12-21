@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/core/db";
 import { requireSuperAdminPage } from "@/core/auth/session";
-import { addSampleLetters, deleteLetter, importLetters, saveLetter } from "@/modules/letters/actions";
+import { addLibraryLetters, deleteLetter, importLetters, saveLetter } from "@/modules/letters/actions";
 import { letterIndexFor, excerpt } from "@/modules/letters/model";
 import { todayVN } from "@/modules/calculators/dates";
 import { ActionForm, ConfirmButton } from "@/components/ui/action-form";
@@ -43,15 +43,15 @@ export default async function LettersPage() {
         {today && <p className="mt-2 rounded-md border bg-muted/40 p-3 text-sm">Thư hôm nay: <b>số {today.number}</b>{today.title ? ` · ${today.title}` : ""}</p>}
       </div>
 
-      <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-        <b>Về bản quyền:</b> Hub không có sẵn nội dung của sách nào. Chỉ nhập những bức thư do chính bạn viết, hoặc nội dung bạn đã được tác giả / nhà xuất bản cho phép sử dụng. Sách còn trong thời hạn bản quyền thì cần có sự cho phép bằng văn bản trước khi đăng.
+      <p className="rounded-md border bg-muted/40 p-3 text-sm">
+        Hub có sẵn <b>999 thư gốc</b> do chính Hub viết, tự nạp ở lần đầu, đủ gần ba năm không lặp lại. Bạn sửa, ẩn hoặc xóa từng thư được. <b>Về bản quyền:</b> khi tự thêm thư, chỉ nhập thư do bạn viết hoặc nội dung bạn đã được người giữ bản quyền cho phép; Hub không chứa nội dung của sách nào.
       </p>
 
       {letters.length === 0 && (
         <section className="rounded-xl border bg-card p-5 shadow-xs">
           <h2 className="font-semibold">Chưa có thư nào</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Bạn có thể nhập thư của mình ở bên dưới, hoặc nạp thử 30 thư mẫu do IT Tool Hub tự viết (đủ cho một tháng) để xem Hub hoạt động ra sao. Thư mẫu sửa, xóa được như thư thường.</p>
-          <div className="mt-3"><ConfirmButton variant="default" size="default" label="Nạp 30 thư mẫu" action={addSampleLetters} /></div>
+          <p className="mt-1 text-sm text-muted-foreground">Bạn đã xóa hết thư. Có thể nhập thư của mình ở bên dưới, hoặc nạp lại 999 thư gốc của Hub.</p>
+          <div className="mt-3"><ConfirmButton variant="default" size="default" label="Nạp lại 999 thư của Hub" action={addLibraryLetters} /></div>
         </section>
       )}
 

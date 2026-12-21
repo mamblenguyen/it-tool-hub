@@ -8,7 +8,7 @@ import { AppError, type ActionResult } from "@/core/errors";
 import { audit } from "@/core/audit";
 import { parseInput } from "@/core/validation";
 import { run, str } from "@/core/actions/_util";
-import { loadSampleLetters } from "./service";
+import { ensureDefaultLetters, loadLibraryLetters } from "./service";
 import { MAX_BODY, MAX_LETTERS, MIN_BODY, parseLetters } from "./model";
 
 const letterSchema = z.object({
@@ -35,6 +35,7 @@ export async function saveLetter(id: string | null, fd: FormData): Promise<Actio
       if (!(await db.letter.findUnique({ where: { id }, select: { id: true } }))) throw new AppError("NOT_FOUND", "Không tìm thấy thư");
       await db.letter.update({ where: { id }, data: { ...input, active } });
     } else {
+      await ensureDefaultLetters();
       if ((await db.letter.count()) >= MAX_LETTERS) throw new AppError("CONFLICT", `Tối đa ${MAX_LETTERS} thư`);
       await db.letter.create({ data: { ...input, active, number: await nextNumber() } }).catch(() => {
         throw new AppError("CONFLICT", "Có người vừa thêm thư cùng lúc, hãy bấm lưu lại");
@@ -61,6 +62,7 @@ export async function importLetters(fd: FormData): Promise<ActionResult<{ added:
     if (fd.get("rights") !== "on") throw new AppError("VALIDATION", "Hãy xác nhận bạn có quyền sử dụng nội dung này", { rights: "Bắt buộc" });
     const { letters, skipped } = parseLetters(str(fd, "text"));
     if (!letters.length) throw new AppError("VALIDATION", skipped.length ? `Không thư nào hợp lệ: ${skipped.map((s) => `thư ${s.index} ${s.reason}`).join("; ")}` : "Chưa có thư nào. Các thư cách nhau bằng một dòng chỉ có ---", { text: "Không có thư" });
+    await ensureDefaultLetters();
     const existing = await db.letter.count();
     if (existing + letters.length > MAX_LETTERS) throw new AppError("CONFLICT", `Tối đa ${MAX_LETTERS} thư (đang có ${existing}, định thêm ${letters.length})`);
     const start = await nextNumber();
@@ -71,13 +73,13 @@ export async function importLetters(fd: FormData): Promise<ActionResult<{ added:
   });
 }
 
-/** Nạp bộ thư mẫu (chỉ khi chưa có thư nào). */
-export async function addSampleLetters(): Promise<ActionResult<number>> {
+/** Nạp lại bộ thư của Hub (chỉ khi danh sách đang trống). */
+export async function addLibraryLetters(): Promise<ActionResult<number>> {
   return run(async () => {
     const me = await requireSuperAdmin();
-    const added = await loadSampleLetters();
-    if (!added) throw new AppError("CONFLICT", "Đã có thư rồi, bộ thư mẫu chỉ nạp khi danh sách còn trống");
-    await audit(me.id, "tool.letter_samples", "Letter", "bulk", { added });
+    const added = await loadLibraryLetters();
+    if (!added) throw new AppError("CONFLICT", "Đã có thư rồi, bộ thư của Hub chỉ nạp lại khi danh sách đang trống");
+    await audit(me.id, "tool.letter_library", "Letter", "bulk", { added });
     refresh();
     return added;
   });
