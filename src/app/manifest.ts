@@ -12,7 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Cổng công cụ nội bộ: tài liệu API, công việc, giọng nói, dịch thuật, xử lý ảnh / PDF và trò chơi học tập — một tài khoản cho mọi công cụ.",
     lang: "vi",
     dir: "ltr",
-    start_url: "/today?source=pwa",
+    // điện thoại mở vào /tools, máy tính vào /today (src/app/launch)
+    start_url: "/launch",
     scope: "/",
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone"],
