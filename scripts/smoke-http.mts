@@ -190,7 +190,7 @@ for (const page of ["/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien", 
   r = await get(page);
   check(`anonymous ${page} → 200`, r.status === 200, String(r.status));
 }
-for (const page of ["/today", "/reminders", "/expense", "/qr-pay", "/split-bill", "/scan-pdf", "/color-picker", "/qr-maker", "/id-photo", "/lucky-wheel"]) {
+for (const page of ["/today", "/tools", "/reminders", "/expense", "/qr-pay", "/split-bill", "/scan-pdf", "/color-picker", "/qr-maker", "/id-photo", "/lucky-wheel"]) {
   r = await get(page);
   check(`anonymous ${page} → login`, r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
   r = await get(page, admin);

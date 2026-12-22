@@ -10,6 +10,7 @@ import {
   ChevronsUpDown,
   CornerDownLeft,
   House,
+  LayoutGrid,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -125,6 +126,7 @@ export function AppShell({ user, docsLinks, children }: { user: HubUser; docsLin
     if (pathname === "/dashboard") return ["Bảng điều khiển"];
     if (pathname.startsWith("/account")) return ["Tài khoản của tôi"];
     if (pathname === "/today") return ["Hôm nay"];
+    if (pathname === "/tools") return ["Tất cả công cụ"];
     if (pathname.startsWith("/tinh")) return ["Tiện ích"];
     for (const g of groups) {
       const link = [...g.links].sort((a, b) => b.href.length - a.href.length).find((l) => isActive(pathname, l));
@@ -222,6 +224,7 @@ function SidebarBody({
 
   const topLinks = [
     { href: "/today", label: "Hôm nay", icon: Sun, on: pathname === "/today" },
+    { href: "/tools", label: "Tất cả công cụ", icon: LayoutGrid, on: pathname === "/tools" },
     ...(user.isCustomer ? [] : [{ href: "/dashboard", label: "Bảng điều khiển", icon: House, on: pathname === "/dashboard" }]),
     ...(workspace ? [{ href: workspace.href, label: workspace.name, icon: workspace.icon, on: groupActive(pathname, workspace) }] : []),
   ];
@@ -333,6 +336,7 @@ function QuickSwitcher({ groups, onClose }: { groups: Group[]; onClose: () => vo
     const all = [
       { href: "/today", label: "Hôm nay", group: "IT Tool Hub", icon: Sun },
       { href: "/dashboard", label: "Bảng điều khiển", group: "IT Tool Hub", icon: House },
+      { href: "/tools", label: "Tất cả công cụ", group: "IT Tool Hub", icon: LayoutGrid },
       ...groups.flatMap((g) => g.links.map((l) => ({ href: l.href, label: l.label, group: g.name, icon: l.icon }))),
       ...UTILITY_NAV.map((u) => ({ href: u.href, label: u.label, group: "Tiện ích", icon: u.icon })),
       { href: "/account", label: "Tài khoản của tôi", group: "Cá nhân", icon: UserRound },

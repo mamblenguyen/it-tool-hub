@@ -121,7 +121,7 @@ export default async function TodayPage() {
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        Tiện ích nhanh: <Link href="/tinh/gia-hom-nay" className="text-primary">giá hôm nay</Link> · <Link href="/tinh/xo-so" className="text-primary">xổ số</Link> · <Link href="/tinh/luong" className="text-primary">lương</Link> · <Link href="/tinh/lai-vay" className="text-primary">lãi vay</Link> · <Link href="/tinh/tuoi" className="text-primary">tuổi âm lịch</Link> · <Link href="/tinh/ty-gia" className="text-primary">tỷ giá</Link> · <Link href="/tinh" className="text-primary">xem tất cả</Link>
+        <Link href="/tools" className="font-medium text-primary">Tất cả công cụ</Link> · Tiện ích nhanh: <Link href="/tinh/gia-hom-nay" className="text-primary">giá hôm nay</Link> · <Link href="/tinh/xo-so" className="text-primary">xổ số</Link> · <Link href="/tinh/luong" className="text-primary">lương</Link> · <Link href="/tinh/lai-vay" className="text-primary">lãi vay</Link> · <Link href="/tinh/tuoi" className="text-primary">tuổi âm lịch</Link> · <Link href="/tinh/ty-gia" className="text-primary">tỷ giá</Link> · <Link href="/tinh" className="text-primary">xem tất cả</Link>
       </p>
     </main>
   );
