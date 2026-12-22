@@ -13,6 +13,8 @@ export const USER_DATA_KEYS: Partial<Record<ToolKey, readonly string[]>> = {
   "listen-fill": ["progress"],
   // prompt yêu thích của AI Image Studio (ảnh lưu trên trình duyệt, không lưu ở đây)
   "ai-image-studio": ["prompts"],
+  "do-dung": ["book"],
+  flashcards: ["library"],
 };
 
 /** Giới hạn mỗi bản ghi (JSON), đủ cho vài trăm lượt chơi trong lịch sử. */

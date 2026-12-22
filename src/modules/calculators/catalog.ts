@@ -10,9 +10,9 @@ export const CALCULATORS = [
   { href: "/tinh/bmi", title: "Tính BMI", description: "Chỉ số khối cơ thể, phân loại theo chuẩn châu Á và cân nặng khỏe mạnh cho chiều cao của bạn.", group: "Sức khỏe" },
   { href: "/tinh/tuoi", title: "Tính tuổi, ngày cách nhau", description: "Tuổi chính xác, tuổi âm lịch, đếm ngược sinh nhật, khoảng cách giữa hai ngày.", group: "Đời sống" },
   { href: "/tinh/doi-don-vi", title: "Đổi đơn vị", description: "Chiều dài, khối lượng, nhiệt độ, diện tích (sào, công), thể tích, tốc độ.", group: "Đời sống" },
-  { href: "/tinh/gpa", title: "Tính điểm GPA", description: "Điểm trung bình học kỳ và tích lũy, quy đổi hệ 10 sang hệ 4, điểm cần đạt kỳ tới.", group: "Học tập" },
-  { href: "/tinh/emoji", title: "Bảng emoji", description: "Tìm bằng tiếng Việt, bấm là chép, soạn nhiều emoji một lần.", group: "Học tập" },
-  { href: "/tinh/may-tinh", title: "Máy tính khoa học", description: "Máy tính bỏ túi trên web: phần trăm, lũy thừa, căn, lượng giác, có lịch sử phép tính.", group: "Học tập" },
+  { href: "/tinh/gpa", title: "Tính điểm GPA", description: "Điểm trung bình học kỳ và tích lũy, quy đổi hệ 10 sang hệ 4, điểm cần đạt kỳ tới.", group: "Công việc & học tập" },
+  { href: "/tinh/emoji", title: "Bảng emoji", description: "Tìm bằng tiếng Việt, bấm là chép, soạn nhiều emoji một lần.", group: "Công việc & học tập" },
+  { href: "/tinh/may-tinh", title: "Máy tính khoa học", description: "Máy tính bỏ túi trên web: phần trăm, lũy thừa, căn, lượng giác, có lịch sử phép tính.", group: "Công việc & học tập" },
   { href: "/tinh/doc-so", title: "Đọc số thành chữ", description: "Đổi số tiền thành chữ tiếng Việt để ghi phiếu thu, hợp đồng, rồi chép một chạm.", group: "Tiền bạc" },
   { href: "/tinh/tra-gop", title: "Tính lãi thật khi trả góp", description: "Mua trả góp thật ra chịu lãi bao nhiêu một năm, đắt hơn mua thẳng bao nhiêu.", group: "Tiền bạc" },
   { href: "/tinh/so-gia", title: "So sánh giá theo đơn vị", description: "Gói nào rẻ hơn khi khác khối lượng: tính đơn giá và phần trăm chênh lệch.", group: "Tiền bạc" },
@@ -24,9 +24,11 @@ export const CALCULATORS = [
   { href: "/tinh/du-sinh", title: "Tính ngày dự sinh", description: "Ngày dự sinh, tuổi thai theo tuần và các mốc khám quan trọng.", group: "Sức khỏe" },
   { href: "/tinh/chu-ky", title: "Tính chu kỳ kinh nguyệt", description: "Dự đoán kỳ kinh tới, ngày rụng trứng và khoảng dễ thụ thai.", group: "Sức khỏe" },
   { href: "/tinh/giac-ngu", title: "Tính giờ đi ngủ", description: "Nên ngủ và dậy lúc nào để trọn chu kỳ 90 phút, thức dậy đỡ mệt.", group: "Sức khỏe" },
+  { href: "/tinh/ngay-cong", title: "Đếm ngày công, ngày phép", description: "Số ngày làm việc đã trừ lễ, Tết, nghỉ bù và số ngày phép năm được hưởng.", group: "Công việc & học tập" },
+  { href: "/tinh/mui-gio", title: "Đổi múi giờ", description: "Xem cùng một thời điểm ở Việt Nam, Nhật, Mỹ, châu Âu để hẹn họp cho đúng.", group: "Công việc & học tập" },
 ] as const;
 
-export const CALCULATOR_GROUPS = ["Tiền bạc", "Đời sống", "Sức khỏe", "Học tập"] as const;
+export const CALCULATOR_GROUPS = ["Tiền bạc", "Đời sống", "Sức khỏe", "Công việc & học tập"] as const;
 
 
 /** Thông tin một tiện ích theo đường dẫn (gõ sai đường dẫn thì TypeScript báo ngay). */

@@ -1,4 +1,4 @@
-import { Baby, BedDouble, CalendarHeart, Flame, Fuel, Moon, PaintRoller, Scale, SpellCheck, CreditCard, Timer, Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Car, GalleryVerticalEnd, CalendarCheck, Globe, Baby, BedDouble, CalendarHeart, Flame, Fuel, Moon, PaintRoller, Scale, SpellCheck, CreditCard, Timer, Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 import { CALCULATORS } from "@/modules/calculators/catalog";
 
@@ -19,6 +19,8 @@ export type NavLink = {
 };
 
 export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
+  "do-dung": [{ href: "/do-dung", label: "Xe & đồ dùng", icon: Car, exact: true }],
+  flashcards: [{ href: "/flashcards", label: "Thẻ ghi nhớ", icon: GalleryVerticalEnd, exact: true }],
   voice: [
     { href: "/voice", label: "Đọc văn bản", icon: AudioLines, exact: true },
     { href: "/voice/stt", label: "Nhận dạng giọng nói", icon: Mic },
@@ -124,6 +126,8 @@ export const NAV_ORDER: readonly ToolKey[] = [
   "qr-maker",
   "color-picker",
   "lucky-wheel",
+  "do-dung",
+  "flashcards",
   "voice",
   "tasks",
   "news",
@@ -198,11 +202,11 @@ export function isActive(pathname: string, link: Pick<NavLink, "href" | "exact">
 export type MegaGroupDef = { id: string; label: string; hint: string; icon: LucideIcon; accent: string; tools: readonly ToolKey[] };
 
 export const MEGA_GROUPS: readonly MegaGroupDef[] = [
-  { id: "life", label: "Đời sống & tiền bạc", hint: "Nhắc việc, thu chi, QR, chia tiền", icon: HeartHandshake, accent: "bg-rose-500/10 text-rose-600 dark:text-rose-300", tools: ["reminders", "expense", "qr-pay", "split-bill", "lucky-wheel", "calendar", "news"] },
+  { id: "life", label: "Đời sống & tiền bạc", hint: "Nhắc việc, thu chi, QR, chia tiền", icon: HeartHandshake, accent: "bg-rose-500/10 text-rose-600 dark:text-rose-300", tools: ["reminders", "expense", "qr-pay", "split-bill", "do-dung", "lucky-wheel", "calendar", "news"] },
   { id: "office", label: "Văn phòng & tài liệu", hint: "Công việc, PDF, dịch, giọng nói", icon: Briefcase, accent: "bg-violet-500/10 text-violet-600 dark:text-violet-300", tools: ["tasks", "docs", "scan-pdf", "pdf-to-word", "doc-compare", "translate-studio", "voice"] },
   { id: "media", label: "Ảnh & thiết kế", hint: "Ảnh thẻ, xử lý ảnh, AI, màu, QR", icon: Images, accent: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300", tools: ["id-photo", "image-studio", "ai-image-studio", "color-picker", "qr-maker"] },
   { id: "dev", label: "Lập trình", hint: "Dev Toolbox, database, phân tích dự án", icon: Code2, accent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300", tools: ["dev-studio", "db-studio", "project-analyzer"] },
-  { id: "play", label: "Trò chơi & học tập", hint: "Luyện gõ, nghe điền từ, cờ, giải đố", icon: Gamepad2, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", tools: ["speed-typing", "listen-fill", "word-quest", "unblock-puzzle", "rolling-block", "battleship", "chess", "xiangqi"] },
+  { id: "play", label: "Trò chơi & học tập", hint: "Luyện gõ, nghe điền từ, cờ, giải đố", icon: Gamepad2, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", tools: ["flashcards", "speed-typing", "listen-fill", "word-quest", "unblock-puzzle", "rolling-block", "battleship", "chess", "xiangqi"] },
 ];
 
 /** Nhóm của một tool; chưa xếp thì null (menu đưa vào nhóm "Khác"). */
@@ -232,12 +236,14 @@ const UTILITY_ICON: Record<string, LucideIcon> = {
   "/tinh/du-sinh": Baby,
   "/tinh/chu-ky": CalendarHeart,
   "/tinh/giac-ngu": BedDouble,
+  "/tinh/ngay-cong": CalendarCheck,
+  "/tinh/mui-gio": Globe,
 };
 const UTILITY_ACCENT: Record<string, string> = {
   "Tiền bạc": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
   "Đời sống": "bg-rose-500/10 text-rose-600 dark:text-rose-300",
   "Sức khỏe": "bg-pink-500/10 text-pink-600 dark:text-pink-300",
-  "Học tập": "bg-sky-500/10 text-sky-600 dark:text-sky-300",
+  "Công việc & học tập": "bg-sky-500/10 text-sky-600 dark:text-sky-300",
 };
 
 /** Tiện ích tính toán công khai ở /tinh: là một nhóm trong mega menu. Tiện ích mới thêm vào catalog.ts tự có mặt ở đây. */

@@ -1,4 +1,4 @@
-import { Anchor, AudioLines, BarChart3, BookOpen, Box, CalendarDays, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon, BellRing, QrCode, ScanLine, Users, Wallet, Palette, ScanQrCode, IdCard, Disc3 } from "lucide-react";
+import { Anchor, AudioLines, BarChart3, BookOpen, Box, CalendarDays, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon, BellRing, QrCode, ScanLine, Users, Wallet, Palette, ScanQrCode, IdCard, Disc3, Car, GalleryVerticalEnd } from "lucide-react";
 
 /**
  * Danh sách tool của Hub. THÊM TOOL MỚI = thêm một mục ở đây (+ thư mục src/modules/<key>, route src/app/(hub)/<key>
@@ -486,6 +486,32 @@ export const TOOLS = [
     thumbnail: "/thumbnails/scan-pdf.svg",
     badge: "Mới",
     roles: [{ value: "USER", label: "Người dùng", description: "Tạo PDF từ ảnh chụp" }],
+    settings: [],
+  },
+  {
+    key: "do-dung",
+    category: "tool",
+    name: "Xe & đồ dùng",
+    description: "Nhớ hạn đăng kiểm, bảo hiểm xe; ghi sổ bảo dưỡng và bảo hành đồ dùng.",
+    href: "/do-dung",
+    icon: Car,
+    accent: "bg-orange-500/10 text-orange-600 dark:text-orange-300",
+    thumbnail: "/thumbnails/do-dung.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Quản lý sổ xe và đồ dùng của riêng mình" }],
+    settings: [],
+  },
+  {
+    key: "flashcards",
+    category: "tool",
+    name: "Thẻ ghi nhớ",
+    description: "Tự tạo bộ thẻ từ vựng, kiến thức và ôn lại đúng lúc để nhớ lâu.",
+    href: "/flashcards",
+    icon: GalleryVerticalEnd,
+    accent: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
+    thumbnail: "/thumbnails/flashcards.svg",
+    badge: "Mới",
+    roles: [{ value: "USER", label: "Người dùng", description: "Tạo và ôn thẻ của riêng mình" }],
     settings: [],
   },
 ] as const satisfies readonly ToolDefinition[];

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="THẺ GHI NHỚ">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <rect x="152" y="40" width="96" height="74" rx="10" fill="none" stroke="#818cf8" stroke-width="6"/><path d="M164 130h72M176 144h48M172 66h56M172 86h38" fill="none" stroke="#818cf8" stroke-width="6" stroke-linecap="round"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">THẺ GHI NHỚ</text>
+</svg>
