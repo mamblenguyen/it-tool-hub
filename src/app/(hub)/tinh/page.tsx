@@ -4,7 +4,7 @@ import { CALCULATORS, CALCULATOR_GROUPS } from "@/modules/calculators/Calculator
 
 export const metadata: Metadata = {
   title: "Tiện ích tính toán",
-  description: "Tính lương thực nhận, lãi vay, lãi kép, BMI, tuổi âm lịch, đổi đơn vị, quy đổi tiền tệ, GPA và bảng emoji. Miễn phí, không cần đăng nhập.",
+  description: "Tính lương thực nhận, lãi vay, lãi kép, BMI, tuổi âm lịch, đổi đơn vị, quy đổi tiền tệ, máy tính khoa học, đổi lịch âm, calo, ngày dự sinh, GPA và nhiều tiện ích khác. Miễn phí, không cần đăng nhập.",
 };
 
 export default function CalculatorsIndex() {

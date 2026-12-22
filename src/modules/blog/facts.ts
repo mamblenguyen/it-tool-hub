@@ -1,3 +1,4 @@
+import { CALCULATORS } from "@/modules/calculators/catalog";
 import "server-only";
 import { db } from "@/core/db";
 import { getBillingSettings, signupOpen } from "@/core/billing";
@@ -29,7 +30,7 @@ export async function productFacts(): Promise<{ text: string; prices: number[] }
     "CÁC CÔNG CỤ (chỉ mô tả đúng những gì ghi ở đây):",
     ...TOOLS.filter((t) => sold.size === 0 || sold.has(t.key)).map((t) => `- ${t.name}: ${t.description}`),
     "",
-    `Dùng ngay không cần đăng ký tại ${base}/tinh: tính lương thực nhận, tính lãi vay, tính tiền điện, tính lãi kép, tính phần trăm, quy đổi tiền tệ, tính BMI, tính tuổi và tuổi âm lịch, đổi đơn vị, tính điểm GPA, bảng emoji.`,
+    `Dùng ngay không cần đăng ký tại ${base}/tinh: ${CALCULATORS.map((c) => c.title.toLowerCase()).join(", ")}.`,
   ];
   return { text: lines.join("\n"), prices: plans.flatMap((p) => [p.priceMonthly, p.priceYearly, p.priceLifetime]).filter((n) => n > 0) };
 }

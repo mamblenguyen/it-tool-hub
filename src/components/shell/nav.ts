@@ -1,4 +1,4 @@
-import { Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Baby, BedDouble, CalendarHeart, Flame, Fuel, Moon, PaintRoller, Scale, SpellCheck, CreditCard, Timer, Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 import { CALCULATORS } from "@/modules/calculators/catalog";
 
@@ -220,10 +220,23 @@ const UTILITY_ICON: Record<string, LucideIcon> = {
   "/tinh/doi-don-vi": Ruler,
   "/tinh/gpa": GraduationCap,
   "/tinh/emoji": Smile,
+  "/tinh/may-tinh": CalculatorIcon,
+  "/tinh/doc-so": SpellCheck,
+  "/tinh/tra-gop": CreditCard,
+  "/tinh/so-gia": Scale,
+  "/tinh/tien-xang": Fuel,
+  "/tinh/vat-lieu": PaintRoller,
+  "/tinh/lich-am": Moon,
+  "/tinh/dem-gio": Timer,
+  "/tinh/calo": Flame,
+  "/tinh/du-sinh": Baby,
+  "/tinh/chu-ky": CalendarHeart,
+  "/tinh/giac-ngu": BedDouble,
 };
 const UTILITY_ACCENT: Record<string, string> = {
   "Tiền bạc": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
   "Đời sống": "bg-rose-500/10 text-rose-600 dark:text-rose-300",
+  "Sức khỏe": "bg-pink-500/10 text-pink-600 dark:text-pink-300",
   "Học tập": "bg-sky-500/10 text-sky-600 dark:text-sky-300",
 };
 
