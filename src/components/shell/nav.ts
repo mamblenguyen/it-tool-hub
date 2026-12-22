@@ -1,4 +1,4 @@
-import { Car, GalleryVerticalEnd, CalendarCheck, Globe, Baby, BedDouble, CalendarHeart, Flame, Fuel, Moon, PaintRoller, Scale, SpellCheck, CreditCard, Timer, Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Ticket, PlugZap, Siren, MapPinned, Car, GalleryVerticalEnd, CalendarCheck, Globe, Baby, BedDouble, CalendarHeart, Flame, Fuel, Moon, PaintRoller, Scale, SpellCheck, CreditCard, Timer, Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 import { CALCULATORS } from "@/modules/calculators/catalog";
 
@@ -238,11 +238,17 @@ const UTILITY_ICON: Record<string, LucideIcon> = {
   "/tinh/giac-ngu": BedDouble,
   "/tinh/ngay-cong": CalendarCheck,
   "/tinh/mui-gio": Globe,
+  "/tinh/xo-so": Ticket,
+  "/tinh/gia-hom-nay": TrendingUp,
+  "/tinh/lich-cat-dien": PlugZap,
+  "/tinh/phat-giao-thong": Siren,
+  "/tinh/sap-nhap": MapPinned,
 };
 const UTILITY_ACCENT: Record<string, string> = {
   "Tiền bạc": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
   "Đời sống": "bg-rose-500/10 text-rose-600 dark:text-rose-300",
   "Sức khỏe": "bg-pink-500/10 text-pink-600 dark:text-pink-300",
+  "Tra cứu": "bg-amber-500/10 text-amber-600 dark:text-amber-300",
   "Công việc & học tập": "bg-sky-500/10 text-sky-600 dark:text-sky-300",
 };
 

@@ -12,7 +12,7 @@ export default function CalculatorsIndex() {
     <main className="mx-auto max-w-4xl space-y-8 px-4 py-6 md:px-8">
       <div>
         <h1 className="text-2xl font-bold">Tiện ích tính toán</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Miễn phí, không cần đăng nhập. Mọi phép tính chạy ngay trên trình duyệt của bạn.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Miễn phí, không cần đăng nhập. Phép tính chạy ngay trên trình duyệt; các mục tra cứu lấy dữ liệu từ nguồn ngoài qua máy chủ Hub.</p>
       </div>
       {CALCULATOR_GROUPS.map((group) => (
         <section key={group} aria-labelledby={`g-${group}`}>

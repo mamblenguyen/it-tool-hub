@@ -186,7 +186,7 @@ r = await get("/billing");
 check("anonymous /billing → login", r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
 
 // Daily-life pages: public calculators, everything else needs a session
-for (const page of ["/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien", "/tinh/lai-kep", "/tinh/phan-tram", "/tinh/ty-gia", "/tinh/bmi", "/tinh/tuoi", "/tinh/doi-don-vi", "/tinh/gpa", "/tinh/emoji", "/tinh/may-tinh", "/tinh/doc-so", "/tinh/tra-gop", "/tinh/so-gia", "/tinh/tien-xang", "/tinh/vat-lieu", "/tinh/lich-am", "/tinh/dem-gio", "/tinh/calo", "/tinh/du-sinh", "/tinh/chu-ky", "/tinh/giac-ngu", "/tinh/ngay-cong", "/tinh/mui-gio"]) {
+for (const page of ["/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien", "/tinh/lai-kep", "/tinh/phan-tram", "/tinh/ty-gia", "/tinh/bmi", "/tinh/tuoi", "/tinh/doi-don-vi", "/tinh/gpa", "/tinh/emoji", "/tinh/may-tinh", "/tinh/doc-so", "/tinh/tra-gop", "/tinh/so-gia", "/tinh/tien-xang", "/tinh/vat-lieu", "/tinh/lich-am", "/tinh/dem-gio", "/tinh/calo", "/tinh/du-sinh", "/tinh/chu-ky", "/tinh/giac-ngu", "/tinh/ngay-cong", "/tinh/mui-gio", "/tinh/xo-so", "/tinh/gia-hom-nay", "/tinh/lich-cat-dien", "/tinh/phat-giao-thong", "/tinh/sap-nhap"]) {
   r = await get(page);
   check(`anonymous ${page} → 200`, r.status === 200, String(r.status));
 }

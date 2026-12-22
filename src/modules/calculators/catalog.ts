@@ -26,9 +26,14 @@ export const CALCULATORS = [
   { href: "/tinh/giac-ngu", title: "Tính giờ đi ngủ", description: "Nên ngủ và dậy lúc nào để trọn chu kỳ 90 phút, thức dậy đỡ mệt.", group: "Sức khỏe" },
   { href: "/tinh/ngay-cong", title: "Đếm ngày công, ngày phép", description: "Số ngày làm việc đã trừ lễ, Tết, nghỉ bù và số ngày phép năm được hưởng.", group: "Công việc & học tập" },
   { href: "/tinh/mui-gio", title: "Đổi múi giờ", description: "Xem cùng một thời điểm ở Việt Nam, Nhật, Mỹ, châu Âu để hẹn họp cho đúng.", group: "Công việc & học tập" },
+  { href: "/tinh/xo-so", title: "Kết quả và dò vé số", description: "Xổ số ba miền mới nhất, nhập số vé để biết trúng giải nào.", group: "Tra cứu" },
+  { href: "/tinh/gia-hom-nay", title: "Giá vàng, xăng, tỷ giá hôm nay", description: "Giá vàng trong nước, xăng dầu Petrolimex và tỷ giá ngoại tệ gom một trang.", group: "Tra cứu" },
+  { href: "/tinh/lich-cat-dien", title: "Tra lịch cắt điện", description: "Chọn tỉnh, thành để mở đúng trang tra cứu và tổng đài của điện lực phục vụ bạn.", group: "Tra cứu" },
+  { href: "/tinh/phat-giao-thong", title: "Tra mức phạt giao thông", description: "Mức phạt, trừ điểm bằng lái cho các lỗi ô tô và xe máy thường gặp.", group: "Tra cứu" },
+  { href: "/tinh/sap-nhap", title: "Tra xã, phường sau sáp nhập", description: "Địa chỉ cũ nay thuộc phường, xã nào và phường, xã mới gồm những đâu.", group: "Tra cứu" },
 ] as const;
 
-export const CALCULATOR_GROUPS = ["Tiền bạc", "Đời sống", "Sức khỏe", "Công việc & học tập"] as const;
+export const CALCULATOR_GROUPS = ["Tra cứu", "Tiền bạc", "Đời sống", "Sức khỏe", "Công việc & học tập"] as const;
 
 
 /** Thông tin một tiện ích theo đường dẫn (gõ sai đường dẫn thì TypeScript báo ngay). */
