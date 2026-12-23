@@ -10,6 +10,9 @@ import { canChiDay, formatDay, goodHours } from "@/modules/today/format";
 import { Weather } from "@/modules/today/Weather";
 import { LetterCard } from "@/modules/letters/LetterCard";
 import { LiveClock } from "@/modules/today/LiveClock";
+import { getBillingSettings } from "@/core/billing";
+import { DonateCard } from "@/modules/donate/DonateCard";
+import { qrImageUrl } from "@/modules/qr-pay/banks";
 
 export const metadata: Metadata = { title: "Hôm nay", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -36,7 +39,7 @@ export default async function TodayPage() {
   const tomorrow = new Date(today.getTime() + DAY);
   const marks = marksFor(m, d, lunar, solarToLunar(tomorrow.getUTCDate(), tomorrow.getUTCMonth() + 1, tomorrow.getUTCFullYear()));
 
-  const [reminders, tasks, news, expenses] = await Promise.all([
+  const [reminders, tasks, news, expenses, donate] = await Promise.all([
     user.tools.reminders
       ? db.reminder.findMany({ where: { userId: user.id, eventDate: { gte: today, lte: new Date(today.getTime() + 14 * DAY) } }, orderBy: { eventDate: "asc" }, take: 6 })
       : null,
@@ -56,6 +59,7 @@ export default async function TodayPage() {
     user.tools.expense
       ? db.expense.groupBy({ by: ["kind"], where: { userId: user.id, date: { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) } }, _sum: { amount: true } })
       : null,
+    getBillingSettings(),
   ]);
   const sum = (kind: "IN" | "OUT") => expenses?.find((e) => e.kind === kind)?._sum.amount ?? 0;
   const days = (date: Date) => Math.round((date.getTime() - today.getTime()) / DAY);
@@ -120,6 +124,14 @@ export default async function TodayPage() {
           </Card>
         )}
       </div>
+      {qrImageUrl(donate.BANK_ID, donate.BANK_ACCOUNT) && (
+        <details className="rounded-xl border bg-card p-5 shadow-xs">
+          <summary className="cursor-pointer font-semibold">❤️ Ủng hộ tác giả <span className="text-sm font-normal text-muted-foreground">· mở mã QR và số tài khoản</span></summary>
+          <div className="mt-4">
+            <DonateCard bank={donate.BANK_ID} account={donate.BANK_ACCOUNT} name={donate.BANK_ACCOUNT_NAME} />
+          </div>
+        </details>
+      )}
       <p className="text-sm text-muted-foreground">
         <Link href="/tools" className="font-medium text-primary">Tất cả công cụ</Link> · Tiện ích nhanh: <Link href="/tinh/gia-hom-nay" className="text-primary">giá hôm nay</Link> · <Link href="/tinh/xo-so" className="text-primary">xổ số</Link> · <Link href="/tinh/luong" className="text-primary">lương</Link> · <Link href="/tinh/lai-vay" className="text-primary">lãi vay</Link> · <Link href="/tinh/tuoi" className="text-primary">tuổi âm lịch</Link> · <Link href="/tinh/ty-gia" className="text-primary">tỷ giá</Link> · <Link href="/tinh" className="text-primary">xem tất cả</Link>
       </p>

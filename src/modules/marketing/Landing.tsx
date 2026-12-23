@@ -4,6 +4,8 @@ import { getBillingSettings, signupOpen } from "@/core/billing";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ThemeGrid } from "@/components/theme/ThemePicker";
+import { DonateCard } from "@/modules/donate/DonateCard";
+import { qrImageUrl } from "@/modules/qr-pay/banks";
 
 const FEATURES = [
   { icon: CalendarDays, title: "Mở mỗi sáng", text: "Ngày âm dương, giờ hoàng đạo, thời tiết, việc cần làm và tin nổi bật trên một màn hình." },
@@ -39,7 +41,7 @@ export async function Landing() {
           </Link>
           <nav className="ml-auto flex items-center gap-4 text-sm">
             <a href="#tinh-nang" className="hidden text-muted-foreground hover:text-foreground sm:inline">Tính năng</a>
-            <Link href="/donate" className="text-muted-foreground hover:text-foreground">Ủng hộ</Link>
+            <a href="#ung-ho" className="text-muted-foreground hover:text-foreground">Ủng hộ</a>
             <Link href="/tin-tuc" className="text-muted-foreground hover:text-foreground">Tin tức</Link>
             <ThemeToggle />
             <Button asChild size="sm" variant="outline"><Link href="/login">Đăng nhập</Link></Button>
@@ -86,10 +88,16 @@ export async function Landing() {
         <ThemeGrid className="sm:grid-cols-2 lg:grid-cols-4" />
       </section>
 
-      <section className="mx-auto max-w-3xl px-4 py-12 text-center">
+      <section id="ung-ho" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-12 text-center">
         <h2 className="text-2xl font-bold">Miễn phí cho mọi người</h2>
         <p className="mt-2 text-muted-foreground">Không gói, không hạn dùng. Nếu thấy có ích, bạn có thể ủng hộ để duy trì máy chủ.</p>
-        <Button asChild variant="outline" className="mt-5"><Link href="/donate">Ủng hộ tác giả</Link></Button>
+        {qrImageUrl(settings.BANK_ID, settings.BANK_ACCOUNT) ? (
+          <div className="mt-6 text-left">
+            <DonateCard bank={settings.BANK_ID} account={settings.BANK_ACCOUNT} name={settings.BANK_ACCOUNT_NAME} />
+          </div>
+        ) : (
+          <Button asChild variant="outline" className="mt-5"><Link href="/donate">Ủng hộ tác giả</Link></Button>
+        )}
       </section>
 
       <footer className="border-t">
