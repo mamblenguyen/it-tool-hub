@@ -18,6 +18,7 @@ export const CALCULATORS = [
   { href: "/tinh/so-gia", title: "So sánh giá theo đơn vị", description: "Gói nào rẻ hơn khi khác khối lượng: tính đơn giá và phần trăm chênh lệch.", group: "Tiền bạc" },
   { href: "/tinh/tien-xang", title: "Tính tiền xăng chuyến đi", description: "Nhiên liệu cần, tổng chi phí và mỗi người góp bao nhiêu.", group: "Đời sống" },
   { href: "/tinh/vat-lieu", title: "Tính gạch lát, sơn tường", description: "Cần bao nhiêu viên gạch, mấy hộp, bao nhiêu lít sơn cho một căn phòng.", group: "Đời sống" },
+  { href: "/tinh/quet-qr", title: "Quét mã QR", description: "Quét bằng camera hoặc ảnh: mở liên kết, xem mã chuyển khoản, lấy mật khẩu Wi-Fi.", group: "Đời sống" },
   { href: "/tinh/lich-am", title: "Đổi ngày âm dương", description: "Đổi dương lịch sang âm lịch và ngược lại, xem can chi của ngày và ngày lễ.", group: "Đời sống" },
   { href: "/tinh/dem-gio", title: "Đếm ngược, bấm giờ", description: "Hẹn giờ có chuông, đồng hồ bấm giờ theo vòng và Pomodoro.", group: "Đời sống" },
   { href: "/tinh/calo", title: "Tính calo và nước uống", description: "Năng lượng cần mỗi ngày (BMR, TDEE), mức ăn để giảm hay tăng cân, lượng nước nên uống.", group: "Sức khỏe" },
