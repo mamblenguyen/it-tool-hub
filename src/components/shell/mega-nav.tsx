@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Calculator, ChevronDown, ChevronRight, Lock, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/core/utils";
 import { MEGA_GROUPS, UTILITY_NAV, isActive, type NavLink } from "./nav";

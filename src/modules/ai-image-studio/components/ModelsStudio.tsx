@@ -1,7 +1,7 @@
 "use client";
 // Mô hình & dịch vụ: FLUX trên Cloudflare Workers AI (tạo / sửa ảnh) + mô hình chạy trên trình duyệt (xoá nền, phóng to):
 // dung lượng, giấy phép, nguồn, trạng thái trên máy này, xoá khỏi bộ nhớ đệm, hướng dẫn kết nối Cloudflare.
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { Boxes, Cloud, ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

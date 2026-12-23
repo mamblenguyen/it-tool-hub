@@ -1,7 +1,7 @@
 "use client";
 
 /** Tổng kết sau mỗi bài: điểm, độ chính xác, thời gian, câu sai, transcript, từ vựng cần ôn. */
-import Link from "next/link";
+import Link from "@/components/link";
 import { Award, BookOpen, Clock, Headphones, RotateCcw, Target, Trophy } from "lucide-react";
 import { formatDuration, type AnswerRecord, type Summary } from "../services/scoring";
 import type { Lesson, Question } from "../types/lesson";

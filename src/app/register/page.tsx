@@ -1,6 +1,6 @@
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/core/auth/session";
 import { getBillingSettings, signupOpen } from "@/core/billing";

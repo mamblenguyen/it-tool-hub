@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { letterOfDay, recentLetters } from "@/modules/letters/service";
 import { todayVN } from "@/modules/calculators/dates";
 import { excerpt } from "@/modules/letters/model";

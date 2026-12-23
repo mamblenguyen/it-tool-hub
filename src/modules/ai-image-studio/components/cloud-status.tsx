@@ -1,6 +1,6 @@
 "use client";
 // Trạng thái dịch vụ tạo ảnh (Cloudflare Workers AI) + hạn mức hôm nay của người dùng.
-import Link from "next/link";
+import Link from "@/components/link";
 import { Cloud } from "lucide-react";
 import type { Quota, StudioConfig } from "../lib/types";
 import { Notice } from "./ui";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { BookOpen } from "lucide-react";
 import { db } from "@/core/db";
 import { getNavTree } from "@/modules/docs/services/documents";

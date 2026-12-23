@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { db } from "@/core/db";
 import { can } from "@/modules/docs/auth/permissions";
 import { pickSpace, requireStaff } from "@/modules/docs/admin";

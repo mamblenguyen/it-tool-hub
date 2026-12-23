@@ -1,7 +1,7 @@
 "use client";
 
 /** Thư viện bài nghe (Game Center): giới thiệu, tiến độ, XP, thành tích, bộ lọc và danh sách bài. */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Award, CheckCircle2, Flame, Headphones, Search, Sparkles, Star, Trophy } from "lucide-react";
 import { fetchManifest } from "../services/catalog";

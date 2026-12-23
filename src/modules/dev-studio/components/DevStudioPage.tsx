@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { Binary, Braces, Code2, KeyRound, Regex, ShieldCheck } from "lucide-react";
 import { cn } from "@/core/utils";

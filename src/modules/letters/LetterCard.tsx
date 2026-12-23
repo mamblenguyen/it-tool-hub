@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Mail } from "lucide-react";
 import { todayVN } from "@/modules/calculators/dates";
 import { letterOfDay } from "./service";

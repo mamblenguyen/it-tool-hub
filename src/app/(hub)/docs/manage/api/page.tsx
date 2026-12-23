@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronRight, Download, Plus } from "lucide-react";
 import { db } from "@/core/db";
 import { can } from "@/modules/docs/auth/permissions";

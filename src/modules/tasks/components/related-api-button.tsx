@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { AlertTriangle, Braces, ExternalLink } from "lucide-react";
 import { cn } from "@/core/utils";
 import type { ApiEndpointRef } from "../model";

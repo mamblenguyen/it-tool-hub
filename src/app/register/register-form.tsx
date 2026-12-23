@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Loader2 } from "lucide-react";
 import { register } from "@/core/actions/billing";
 import { Button } from "@/components/ui/button";

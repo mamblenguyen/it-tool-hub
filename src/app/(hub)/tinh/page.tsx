@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CALCULATORS, CALCULATOR_GROUPS } from "@/modules/calculators/CalculatorPage";
 
 export const metadata: Metadata = {

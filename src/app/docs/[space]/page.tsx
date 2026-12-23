@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowRight } from "lucide-react";
 import { db } from "@/core/db";
 import { viewerSpace } from "@/modules/docs/auth/access";

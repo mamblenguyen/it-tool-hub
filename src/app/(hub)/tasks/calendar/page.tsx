@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CalendarX2, ChevronLeft, ChevronRight, GripVertical, History, Inbox, Pencil } from "lucide-react";
 import { cn } from "@/core/utils";
 import {

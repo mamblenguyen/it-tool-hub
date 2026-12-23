@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Heart } from "lucide-react";
 import { getCurrentUser } from "@/core/auth/session";
 import { getBillingSettings } from "@/core/billing";

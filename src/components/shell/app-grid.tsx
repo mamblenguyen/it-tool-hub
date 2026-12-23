@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Search, type LucideIcon } from "lucide-react";
 import { TOOLS, type ToolKey } from "@/core/tools/registry";
 import { cn } from "@/core/utils";

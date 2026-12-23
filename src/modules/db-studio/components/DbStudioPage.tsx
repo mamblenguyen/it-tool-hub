@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { Database, FileCode2, Network, Terminal } from "lucide-react";
 import { cn } from "@/core/utils";

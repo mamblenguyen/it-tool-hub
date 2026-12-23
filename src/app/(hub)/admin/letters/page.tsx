@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { db } from "@/core/db";
 import { requireSuperAdminPage } from "@/core/auth/session";
 import { addLibraryLetters, addMissingLetters, deleteLetter, importLetters, saveLetter } from "@/modules/letters/actions";

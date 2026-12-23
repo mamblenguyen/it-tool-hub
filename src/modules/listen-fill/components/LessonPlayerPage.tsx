@@ -1,7 +1,7 @@
 "use client";
 
 /** Trang một bài nghe: chọn chế độ chơi → chơi → tổng kết. Hỗ trợ chơi thử bản nháp (?draft=1). */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Headphones, Info, Play } from "lucide-react";

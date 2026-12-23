@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Label, Select } from "@/components/ui/form";
 import { card, Note } from "@/modules/calculators/ui";
 import { PROVINCES, UTILITIES } from "./power";

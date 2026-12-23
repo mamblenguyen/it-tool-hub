@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronRight } from "lucide-react";
 
 export function Breadcrumbs({ items }: { items: { label: string; href: string }[] }) {

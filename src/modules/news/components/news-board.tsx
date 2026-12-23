@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Globe2, Loader2, Newspaper, RefreshCw, Settings2 } from "lucide-react";
 import { cn } from "@/core/utils";

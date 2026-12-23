@@ -3,7 +3,7 @@
 // và Gemini (trả phí, key riêng của người dùng).
 // Tuỳ chọn tô vùng: kết quả chỉ được ghép vào vùng đã tô, phần còn lại giữ nguyên ảnh gốc.
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Brush, ImagePlus, Layers, Square, Type, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, Textarea } from "@/components/ui/form";

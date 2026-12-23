@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
 import { TOOLS, roleLabel } from "@/core/tools/registry";
 import type { HubUser } from "@/core/auth/session";

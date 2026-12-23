@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Select } from "@/components/ui/form";

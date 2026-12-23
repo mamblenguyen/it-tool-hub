@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { db } from "@/core/db";
 import { requirePageUser } from "@/core/auth/session";
 import { formatVnd } from "@/core/billing-model";

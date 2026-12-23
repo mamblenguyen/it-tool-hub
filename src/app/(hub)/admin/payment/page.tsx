@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { requireSuperAdminPage } from "@/core/auth/session";
 import { saveBillingSettings } from "@/core/actions/billing";
 import { getBillingSettings } from "@/core/billing";

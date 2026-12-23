@@ -2,7 +2,7 @@
 
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,

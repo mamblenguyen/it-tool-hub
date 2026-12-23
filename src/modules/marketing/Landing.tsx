@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { BellRing, Calculator, CalendarDays, FileText, QrCode, ScanLine, SquareKanban, Wallet } from "lucide-react";
 import { getBillingSettings, signupOpen } from "@/core/billing";
 import { Button } from "@/components/ui/button";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Download } from "lucide-react";
 import { requireStaff } from "@/modules/docs/admin";
 import { highlightCode, renderMarkdown } from "@/modules/docs/lib/markdown";

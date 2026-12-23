@@ -1,7 +1,7 @@
 "use client";
 // Tổng quan: số liệu thật từ thư viện + lịch sử tác vụ (IndexedDB của người dùng), thiết bị, lối tắt tới các công cụ.
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Brush, Eraser, Type, History, Images, Layers, LayoutDashboard, Sparkles, Trash2, Wand, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/form";

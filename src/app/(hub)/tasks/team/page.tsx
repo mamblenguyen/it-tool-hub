@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { cn } from "@/core/utils";
 import { STATUS_LABELS, STATUS_PILL, formatDate, isOverdue } from "@/modules/tasks/model";
 import { roleLabel } from "@/core/tools/registry";

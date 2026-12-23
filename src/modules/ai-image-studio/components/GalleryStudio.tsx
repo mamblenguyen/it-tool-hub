@@ -1,7 +1,7 @@
 "use client";
 // Thư viện ảnh: lưu trên trình duyệt (IndexedDB) theo tài khoản. Tìm kiếm, lọc, xem chi tiết, tải, xoá, tạo lại từ cấu hình.
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Images, RefreshCw, Star, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Input, Select } from "@/components/ui/form";
