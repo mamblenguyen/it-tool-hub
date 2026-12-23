@@ -7,7 +7,6 @@ const tag = `battleship-${Date.now()}`;
 let hostId = ""; let guestId = "";
 
 beforeAll(async () => {
-  delete process.env.NEXT_PUBLIC_SUPABASE_URL; delete process.env.SUPABASE_SECRET_KEY;
   hostId = (await db.user.create({ data: { email: `${tag}-host@test.local`, name: "Host", passwordHash: "test" } })).id;
   guestId = (await db.user.create({ data: { email: `${tag}-guest@test.local`, name: "Guest", passwordHash: "test" } })).id;
 });

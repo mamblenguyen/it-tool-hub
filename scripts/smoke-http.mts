@@ -131,7 +131,7 @@ check("WordNet license shipped with the data", r.status === 200 && (await r.text
 r = await get("/games/word-quest/thumbnail.svg");
 check("word-quest thumbnail served", r.status === 200 && (r.headers.get("content-type") ?? "").includes("svg"), String(r.status));
 r = await get("/");
-check("anonymous / is the introduction page with the price list", r.status === 200 && (await r.text()).includes("Bảng giá"), String(r.status));
+check("anonymous / is the introduction page, free with a donate link", r.status === 200 && (await r.text()).includes("Miễn phí cho mọi người"), String(r.status));
 r = await get("/", admin);
 check("signed-in / opens the Today page first", r.status >= 300 && r.status < 400 && loc(r).endsWith("/today"), `${r.status} ${loc(r)}`);
 r = await get("/dashboard", admin);
@@ -169,21 +169,21 @@ check("super admin /admin/tool-settings shows the value in use", r.status === 20
 r = await get("/admin/tool-settings", reviewer);
 check("non super admin /admin/tool-settings → denied", r.status >= 300 && r.status < 400, `${r.status} ${loc(r)}`);
 
-// Selling by plan: new admin pages are Super Admin only; public pages answer without a session
-for (const page of ["/admin", "/admin/orders", "/admin/plans", "/admin/customers", "/admin/payment", "/admin/tool-settings", "/admin/tool-settings/docs"]) {
+// Admin pages are Super Admin only; public pages answer without a session
+for (const page of ["/admin", "/admin/customers", "/admin/payment", "/admin/tool-settings", "/admin/tool-settings/docs"]) {
   r = await get(page, admin);
   check(`super admin ${page} → 200`, r.status === 200, String(r.status));
   r = await get(page, reviewer);
   check(`non super admin ${page} → denied`, r.status >= 300 && r.status < 400, `${r.status} ${loc(r)}`);
 }
-for (const page of ["/pricing", "/terms", "/privacy"]) {
+for (const page of ["/donate", "/terms", "/privacy"]) {
   r = await get(page);
   check(`anonymous ${page} → 200`, r.status === 200, String(r.status));
 }
 r = await get("/register");
-check("registration is closed until the admin opens it", r.status >= 300 && loc(r).includes("/pricing"), `${r.status} ${loc(r)}`);
-r = await get("/billing");
-check("anonymous /billing → login", r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
+check("registration is closed until the admin opens it", r.status >= 300 && loc(r).includes("/login"), `${r.status} ${loc(r)}`);
+r = await get("/pricing");
+check("old /pricing → /donate", r.status >= 300 && loc(r).includes("/donate"), `${r.status} ${loc(r)}`);
 
 // Daily-life pages: public calculators, everything else needs a session
 for (const page of ["/tinh", "/tinh/luong", "/tinh/lai-vay", "/tinh/tien-dien", "/tinh/lai-kep", "/tinh/phan-tram", "/tinh/ty-gia", "/tinh/bmi", "/tinh/tuoi", "/tinh/doi-don-vi", "/tinh/gpa", "/tinh/emoji", "/tinh/may-tinh", "/tinh/doc-so", "/tinh/tra-gop", "/tinh/so-gia", "/tinh/tien-xang", "/tinh/vat-lieu", "/tinh/lich-am", "/tinh/dem-gio", "/tinh/calo", "/tinh/du-sinh", "/tinh/chu-ky", "/tinh/giac-ngu", "/tinh/ngay-cong", "/tinh/mui-gio", "/tinh/xo-so", "/tinh/gia-hom-nay", "/tinh/lich-cat-dien", "/tinh/phat-giao-thong", "/tinh/sap-nhap"]) {

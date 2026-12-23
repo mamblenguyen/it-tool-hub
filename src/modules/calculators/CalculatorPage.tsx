@@ -26,7 +26,7 @@ export async function CalculatorPage({ title, description, children }: { title: 
       {children}
       {!user && (
         <p className="rounded-xl border bg-card p-4 text-sm">
-          Muốn được nhắc đóng tiền điện, ghi sổ thu chi, xem lịch âm? <Link href="/pricing" className="font-medium text-primary underline">Dùng IT Tool Hub</Link>
+          Muốn được nhắc đóng tiền điện, ghi sổ thu chi, xem lịch âm? <Link href="/" className="font-medium text-primary underline">Dùng IT Tool Hub</Link> · <Link href="/donate" className="underline">Ủng hộ</Link>
         </p>
       )}
     </main>

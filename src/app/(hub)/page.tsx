@@ -11,10 +11,8 @@ export const metadata: Metadata = {
 
 export default async function HubHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const user = await getCurrentUser();
-  // Người chưa đăng nhập thấy trang giới thiệu và bảng giá thay vì bị đẩy sang /login.
+  // Người chưa đăng nhập thấy trang giới thiệu thay vì bị đẩy sang /login.
   if (!user) return <Landing />;
-  // Khách chưa có gói còn hạn không có tool nào để hiện: đưa tới trang thanh toán.
-  if (user.isCustomer && Object.keys(user.tools).length === 0) redirect("/billing");
   // Trang đầu tiên khi mở Hub là "Hôm nay". Chỉ khi vừa bị từ chối quyền thì mới sang bảng điều khiển để hiện lời báo.
   const { denied } = await searchParams;
   if (denied && !user.isCustomer) redirect(`/dashboard?denied=${encodeURIComponent(denied)}`);

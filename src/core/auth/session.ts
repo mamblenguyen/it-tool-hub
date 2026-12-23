@@ -26,7 +26,7 @@ export type HubUser = {
   /** Data of "Công việc" and "Tài liệu API" is only visible inside the same workspace */
   workspaceId: string;
   workspaceRole: WorkspaceRole;
-  /** true: an account of a paying customer (its tools come from the plan) */
+  /** true: a self-registered account, separate from the internal team (every tool, free) */
   isCustomer: boolean;
 };
 
@@ -78,21 +78,19 @@ export const getCurrentUser = cache(async (): Promise<HubUser | null> => {
   if (!token) return null;
   const session = await db.session.findUnique({
     where: { tokenHash: sha256(token) },
-    include: { user: { include: { toolAccess: { select: { tool: true, role: true } }, workspace: { select: { kind: true, subscription: { select: { endsAt: true, plan: { select: { allTools: true } } } } } } } } },
+    include: { user: { include: { toolAccess: { select: { tool: true, role: true } }, workspace: { select: { kind: true } } } } },
   });
   if (!session || session.expiresAt < new Date() || !session.user.active) return null;
   const u = session.user;
   const isCustomer = u.workspace.kind === "CUSTOMER";
-  // A customer without a running subscription keeps the account and the data, and only the tools of the free plan.
-  const expired = isCustomer && !(u.workspace.subscription && u.workspace.subscription.endsAt > new Date());
   const tools: HubUser["tools"] = {};
-  if (u.systemRole === "SUPER_ADMIN" && !isCustomer) {
+  if (isCustomer) {
+    // miễn phí cho mọi người: tài khoản đăng ký dùng được mọi tool, kể cả tool thêm sau này
+    for (const t of TOOLS) tools[t.key] = customerToolRole(t.key, u.workspaceRole);
+  } else if (u.systemRole === "SUPER_ADMIN") {
     for (const t of TOOLS) tools[t.key] = topRole(t.key);
   } else {
-    const free = expired ? new Set((await db.plan.findFirst({ where: { isFree: true, active: true }, select: { tools: true } }))?.tools ?? []) : null;
-    for (const a of u.toolAccess) if (isValidToolRole(a.tool, a.role) && (!free || free.has(a.tool))) tools[a.tool as ToolKey] = a.role;
-    // gói "Trọn bộ" còn hạn: có luôn cả tool thêm sau này, không phải chờ ai đồng bộ lại quyền
-    if (isCustomer && !expired && u.workspace.subscription?.plan.allTools) for (const t of TOOLS) tools[t.key] = customerToolRole(t.key, u.workspaceRole);
+    for (const a of u.toolAccess) if (isValidToolRole(a.tool, a.role)) tools[a.tool as ToolKey] = a.role;
   }
   return {
     id: u.id,
@@ -139,8 +137,7 @@ export async function requirePageUser(next: string): Promise<HubUser> {
 export async function requireToolPage(tool: ToolKey, next: string): Promise<{ user: HubUser; role: string }> {
   const user = await requirePageUser(next);
   const role = toolRole(user, tool);
-  // customers see what the tool does and how to get it; staff are told to ask an administrator
-  if (!role) redirect(user.isCustomer ? `/upgrade/${tool}` : `/?denied=${tool}`);
+  if (!role) redirect(`/?denied=${tool}`);
   return { user, role };
 }
 

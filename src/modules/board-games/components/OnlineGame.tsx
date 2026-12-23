@@ -1,10 +1,10 @@
-/* eslint-disable react-hooks/purity -- đồng hồ ván đấu tính theo Date.now() mỗi giây (state `tick` buộc vẽ lại) */
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { LiveStatus } from "@/core/realtime/LiveStatus";
+import { useLiveMatch, useNow } from "@/core/realtime/use-live-match";
 import { chessFrom, chessStatus, legalChessMoves } from "../chess/engine";
 import { legalXiangqiMoves, xiangqiStatus, type XState } from "../xiangqi/engine";
-import { subscribeBoardGame } from "../multiplayer/realtime-client";
 import { GameShell } from "./ChessGame";
 import { ChatPanel, type ChatMessage } from "./ChatPanel";
 import styles from "./board-games.module.css";
@@ -15,7 +15,7 @@ import online from "./online.module.css";
 type Kind = "CHESS" | "XIANGQI";
 type Player = { id: string; name: string };
 type Match = {
-  id: string; kind: Kind; roomCode: string; realtimeTopic: string; status: "WAITING" | "ACTIVE" | "FINISHED"; side: "host" | "guest";
+  id: string; kind: Kind; roomCode: string; status: "WAITING" | "ACTIVE" | "FINISHED" | "ABANDONED"; version: number; side: "host" | "guest";
   host: Player; guest: Player | null; state: unknown; moves: { by: string; notation: string; at: string }[]; messages?: ChatMessage[];
   turnUserId: string | null; winnerId: string | null; result: string | null; hostTimeMs: number; guestTimeMs: number; lastMoveAt: string | null;
 };
@@ -27,7 +27,7 @@ const XG = {
 } as const;
 /** lý do kết thúc (engine cờ vua / cờ tướng + máy chủ) → tiếng Việt */
 const RESULT: Record<string, string> = {
-  checkmate: "Chiếu hết", stalemate: "Hết nước đi (hòa)", "no-legal-moves": "Hết nước đi", resign: "Đầu hàng", timeout: "Hết giờ", draw: "Hòa",
+  checkmate: "Chiếu hết", "timeout-draw": "Hết giờ nhưng đối thủ không đủ quân (hòa)", stalemate: "Hết nước đi (hòa)", "no-legal-moves": "Hết nước đi", resign: "Đầu hàng", timeout: "Hết giờ", draw: "Hòa",
   "threefold-repetition": "Lặp lại 3 lần (hòa)", "insufficient-material": "Không đủ quân chiếu hết (hòa)", "fifty-move-or-draw": "Luật 50 nước (hòa)",
 };
 
@@ -35,61 +35,65 @@ async function request(url: string, init?: RequestInit) {
   const response = await fetch(url, init);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Không thể kết nối máy chủ");
-  return data as { match: Match };
+  return data as { match: Match | null; serverNow: number };
 }
 const post = (url: string, body?: object) => request(url, { method: "POST", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
 const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const fmt = (ms: number) => `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
+const API = "/api/board-games/matches";
+
 export function OnlineGame({ kind, userId, onBack }: { kind: Kind; userId: string; onBack: () => void }) {
-  const [match, setMatch] = useState<Match | null>(null);
+  const { match, offset, opponent, connection, apply, leave } = useLiveMatch<Match>(API);
+  const [resume, setResume] = useState<{ match: Match; serverNow: number } | null>(null);
   const [room, setRoom] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [, tick] = useState(0);
+  // ô đang chọn gắn với số nước lúc chọn: có nước mới thì tự bỏ chọn
+  const [pick, setPick] = useState<{ value: string; ply: number } | null>(null);
+  const now = useNow();
 
-  const load = useCallback(async (id: string) => {
-    try { setMatch((await request(`/api/board-games/matches/${id}`, { cache: "no-store" })).match); }
-    catch (e) { setError(message(e, "Lỗi kết nối")); }
-  }, []);
-
-  const matchId = match?.id, topic = match?.realtimeTopic;
+  // trận còn dở (tải lại trang, đổi máy, lỡ thoát ra)
+  const inMatch = !!match;
   useEffect(() => {
-    if (!matchId || !topic) return;
-    // Realtime (Supabase, nếu có cấu hình) báo ngay; hỏi lại máy chủ mỗi 4 giây để không phụ thuộc realtime.
-    const stop = subscribeBoardGame(topic, () => void load(matchId));
-    const poll = window.setInterval(() => { if (!document.hidden) void load(matchId); }, 4000);
-    return () => { stop(); window.clearInterval(poll); };
-  }, [load, matchId, topic]);
-  useEffect(() => {
-    const timer = window.setInterval(() => tick((v) => v + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (inMatch) return;
+    let stale = false;
+    void request(`${API}?kind=${kind}`, { cache: "no-store" })
+      .then((d) => !stale && setResume(d.match ? { match: d.match, serverNow: d.serverNow } : null))
+      .catch(() => {});
+    return () => { stale = true; };
+  }, [kind, inMatch]);
 
+  const run = async (url: string, body: object | undefined, fallback: string) => {
+    setError("");
+    try {
+      const data = await post(url, body);
+      if (data.match) apply({ match: data.match, serverNow: data.serverNow });
+      return true;
+    } catch (e) { setError(message(e, fallback)); return false; }
+  };
   const act = async (action: "create" | "join") => {
-    setBusy(true); setError("");
-    try { setMatch((await post("/api/board-games/matches", { action, kind, code: room })).match); }
-    catch (e) { setError(message(e, "Lỗi")); }
-    finally { setBusy(false); }
+    setBusy(true);
+    await run(API, { action, kind, code: room }, "Lỗi");
+    setBusy(false);
   };
   const send = async (move: object) => {
     if (!match || busy) return;
-    setBusy(true); setError("");
-    try { setMatch((await post(`/api/board-games/matches/${match.id}/move`, move)).match); setSelected(null); }
-    catch (e) { setError(message(e, "Lỗi")); }
-    finally { setBusy(false); }
+    setBusy(true);
+    await run(`${API}/${match.id}/move`, { ...move, ply: match.moves.length }, "Không gửi được nước đi");
+    setPick(null);
+    setBusy(false);
   };
   const chat = async (text: string, messageKind: "text" | "sticker") => {
-    if (!match) return;
-    try { setMatch((await post(`/api/board-games/matches/${match.id}/messages`, { text, kind: messageKind })).match); }
-    catch (e) { setError(message(e, "Không thể gửi tin nhắn")); }
+    if (match) await run(`${API}/${match.id}/messages`, { text, kind: messageKind }, "Không thể gửi tin nhắn");
   };
   const resign = async () => {
     if (!match || !confirm("Bạn chắc chắn muốn đầu hàng?")) return;
-    try { setMatch((await post(`/api/board-games/matches/${match.id}/resign`)).match); }
-    catch (e) { setError(message(e, "Không thể đầu hàng")); }
+    await run(`${API}/${match.id}/resign`, undefined, "Không thể đầu hàng");
+  };
+  const cancel = async () => {
+    if (match && (await run(`${API}/${match.id}/resign`, undefined, "Không thể hủy phòng"))) { leave(); setResume(null); }
   };
   const copyCode = async () => {
     if (!match) return;
@@ -124,6 +128,11 @@ export function OnlineGame({ kind, userId, onBack }: { kind: Kind; userId: strin
             </form>
           </section>
         </div>
+        {resume && (
+          <p>
+            <button type="button" className={`${online.btn} ${online.create}`} onClick={() => apply(resume)}>VÀO LẠI TRẬN {resume.match.roomCode}</button>
+          </p>
+        )}
         {error && <p className={online.error} role="alert">{error}</p>}
         <button type="button" className={online.back} onClick={onBack}>← VỀ MENU GAME</button>
       </main>
@@ -132,7 +141,10 @@ export function OnlineGame({ kind, userId, onBack }: { kind: Kind; userId: strin
 
   const mine = match.turnUserId === userId;
   const flipped = match.side === "guest"; // khách cầm Đen → quân của mình ở dưới
-  const elapsed = match.lastMoveAt && match.status === "ACTIVE" ? Date.now() - new Date(match.lastMoveAt).getTime() : 0;
+  const selected = pick?.ply === match.moves.length ? pick.value : null;
+  const setSelected = (value: string | null) => setPick(value ? { value, ply: match.moves.length } : null);
+  // đồng hồ theo giờ máy chủ, không phụ thuộc giờ trên máy người chơi
+  const elapsed = match.lastMoveAt && match.status === "ACTIVE" ? Math.max(0, now + offset - new Date(match.lastMoveAt).getTime()) : 0;
   const clock = (side: "host" | "guest") => {
     const player = side === "host" ? match.host : match.guest;
     return Math.max(0, (side === "host" ? match.hostTimeMs : match.guestTimeMs) - (player && match.turnUserId === player.id ? elapsed : 0));
@@ -140,6 +152,7 @@ export function OnlineGame({ kind, userId, onBack }: { kind: Kind; userId: strin
   const colors = kind === "CHESS" ? { host: "TRẮNG", guest: "ĐEN" } : { host: "ĐỎ", guest: "ĐEN" };
   const result = match.result ? RESULT[match.result] ?? match.result : "";
   const subtitle = match.status === "WAITING" ? `Đang chờ đối thủ · Mã phòng ${match.roomCode}`
+    : match.status === "ABANDONED" ? "Phòng đã hủy"
     : match.status === "FINISHED" ? `${match.winnerId === userId ? "BẠN THẮNG" : match.winnerId ? "BẠN THUA" : "HÒA"}${result ? ` · ${result}` : ""}`
     : mine ? `LƯỢT CỦA BẠN · bạn cầm quân ${colors[match.side]}` : `LƯỢT ĐỐI THỦ · bạn cầm quân ${colors[match.side]}`;
   const checked = match.status === "ACTIVE" && (kind === "CHESS" ? chessStatus(chessFrom((match.state as { fen: string }).fen)).reason === "check" : xiangqiStatus(match.state as XState).reason === "check");
@@ -156,7 +169,7 @@ export function OnlineGame({ kind, userId, onBack }: { kind: Kind; userId: strin
   };
 
   return (
-    <GameShell title={kind === "CHESS" ? "CỜ VUA ONLINE" : "CỜ TƯỚNG ONLINE"} subtitle={subtitle} onBack={onBack}>
+    <GameShell title={kind === "CHESS" ? "CỜ VUA ONLINE" : "CỜ TƯỚNG ONLINE"} subtitle={subtitle} onBack={() => { if (match.status === "FINISHED" || match.status === "ABANDONED") leave(); else onBack(); }}>
       {checked && <div className={polish.alert}>{kind === "CHESS" ? "CHIẾU VUA" : "CHIẾU TƯỚNG"} — NGƯỜI ĐANG ĐẾN LƯỢT PHẢI HÓA GIẢI</div>}
       <div className={online.onlineMeta}>
         {seat(flipped ? "guest" : "host")}
@@ -166,11 +179,12 @@ export function OnlineGame({ kind, userId, onBack }: { kind: Kind; userId: strin
         </div>
         {seat(flipped ? "host" : "guest")}
       </div>
-      {match.status === "WAITING" && <p className={online.waiting}>Gửi mã <b>{match.roomCode}</b> cho đối thủ. Ván đấu bắt đầu ngay khi họ vào phòng.</p>}
+      <LiveStatus connection={connection} opponent={opponent} offset={offset} />
+      {match.status === "WAITING" && <p className={online.waiting}>Gửi mã <b>{match.roomCode}</b> cho đối thủ. Ván đấu bắt đầu ngay khi họ vào phòng. <button type="button" className={online.copy} onClick={() => void cancel()}>HỦY PHÒNG</button></p>}
       <div className={styles.playLayout}>
         {kind === "CHESS"
-          ? <OnlineChess match={match} flipped={flipped} mine={mine && !busy} selected={selected} setSelected={setSelected} send={send} />
-          : <OnlineXiangqi match={match} flipped={flipped} mine={mine && !busy} selected={selected} setSelected={setSelected} send={send} />}
+          ? <OnlineChess match={match} flipped={flipped} mine={mine && !busy && match.status === "ACTIVE"} selected={selected} setSelected={setSelected} send={send} />
+          : <OnlineXiangqi match={match} flipped={flipped} mine={mine && !busy && match.status === "ACTIVE"} selected={selected} setSelected={setSelected} send={send} />}
         <ChatPanel messages={match.messages ?? []} userId={userId} disabled={!match.guest} onSend={chat} footer={match.status === "ACTIVE" ? <button type="button" onClick={() => void resign()}>ĐẦU HÀNG</button> : undefined} />
       </div>
       {error && <p className={online.error} role="alert">{error}</p>}

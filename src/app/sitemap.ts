@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   return [
     ...posts.map((p) => ({ url: `${base}/tin-tuc/${p.slug}`, lastModified: p.updatedAt })),
-    ...["", "/tin-tuc", "/thu", "/pricing", "/tinh", ...CALCULATORS.map((c) => c.href)].map((p) => ({ url: `${base}${p}` })),
+    ...["", "/tin-tuc", "/thu", "/donate", "/tinh", ...CALCULATORS.map((c) => c.href)].map((p) => ({ url: `${base}${p}` })),
     ...spaces.map((s) => ({ url: `${base}/docs/${s.slug}`, lastModified: s.updatedAt })),
     ...docs.map((d) => ({ url: `${base}/docs/${d.space.slug}/${d.slug}`, lastModified: d.updatedAt })),
     ...groups.map((g) => ({ url: `${base}/docs/${g.version.space.slug}/api/${g.version.label}/${g.slug}` })),

@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   CornerDownLeft,
+  Heart,
   House,
   LayoutGrid,
   LogOut,
@@ -90,8 +91,8 @@ function buildGroups(user: HubUser, docsLinks: string[]): { groups: Group[]; loc
       groups.push({ key: `admin:${g.key}`, name: g.name, description: "", href: g.links[0].href, icon: g.links[0].icon ?? ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: [...g.links] });
     }
   }
-  if (user.isCustomer) {
-    groups.push({ key: "workspace", name: "Tài khoản của đội", description: "", href: "/billing", icon: ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: customerNav(user.workspaceRole === "OWNER") });
+  if (user.isCustomer && user.workspaceRole === "OWNER") {
+    groups.push({ key: "workspace", name: "Tài khoản của đội", description: "", href: "/team", icon: ShieldCheck, accent: "bg-amber-500/10 text-amber-600 dark:text-amber-300", links: customerNav(user.workspaceRole === "OWNER") });
   }
   return { groups, locked };
 }
@@ -214,7 +215,7 @@ function SidebarBody({
     () =>
       buildMegas(
         groups.filter(isTool).map((g) => toItem(g)),
-        locked.map((g) => toItem(g, { locked: user.isCustomer ? "upgrade" : "admin" })),
+        locked.map((g) => toItem(g, { locked: "admin" })),
         groups.filter((g) => !isTool(g) && g.key !== "workspace").map((g) => toItem(g, { showLinks: true })),
         utilityItems(),
       ),
@@ -227,6 +228,7 @@ function SidebarBody({
     { href: "/tools", label: "Tất cả công cụ", icon: LayoutGrid, on: pathname === "/tools" },
     ...(user.isCustomer ? [] : [{ href: "/dashboard", label: "Bảng điều khiển", icon: House, on: pathname === "/dashboard" }]),
     ...(workspace ? [{ href: workspace.href, label: workspace.name, icon: workspace.icon, on: groupActive(pathname, workspace) }] : []),
+    { href: "/donate", label: "Ủng hộ tác giả", icon: Heart, on: false },
   ];
 
   return (

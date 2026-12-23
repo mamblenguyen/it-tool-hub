@@ -7,7 +7,7 @@ import { cn } from "@/core/utils";
 import { MEGA_GROUPS, UTILITY_NAV, isActive, type NavLink } from "./nav";
 
 /** Một tool (hoặc một nhóm quản trị) trong menu: tên, mô tả ngắn và các trang con. */
-export type MegaItem = { key: string; name: string; description: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; locked?: "upgrade" | "admin"; showLinks?: boolean };
+export type MegaItem = { key: string; name: string; description: string; href: string; icon: LucideIcon; accent: string; links: NavLink[]; locked?: "admin"; showLinks?: boolean };
 export type Mega = { id: string; label: string; hint: string; icon: LucideIcon; accent: string; items: MegaItem[]; /** liên kết "xem tất cả" ở đầu bảng */ all?: { href: string; label: string } };
 
 const itemActive = (pathname: string, it: MegaItem) => !it.locked && it.links.some((l) => isActive(pathname, l));
@@ -60,9 +60,6 @@ function Card({ it, pathname }: { it: MegaItem; pathname: string }) {
 
   if (it.locked === "admin") {
     return <div title="Liên hệ Super Admin để được cấp quyền" className={cn(frame, "cursor-not-allowed opacity-55 hover:bg-transparent")}>{body}</div>;
-  }
-  if (it.locked === "upgrade") {
-    return <Link href={`/upgrade/${it.key}`} className={cn(frame, "opacity-70")}>{body}</Link>;
   }
   const listId = `mega-subs-${it.key.replace(/[^a-z0-9]/gi, "-")}`;
   return (
@@ -159,7 +156,7 @@ export function MegaNav({ megas, pathname, collapsed, inline }: { megas: Mega[];
                   {m.items.map((it) => (
                     <li key={it.key}>
                       {it.locked ? (
-                        <Link href={it.locked === "upgrade" ? `/upgrade/${it.key}` : "#"} aria-disabled={it.locked === "admin"} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground/80">
+                        <Link href="#" aria-disabled className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground/80">
                           <it.icon className="size-3.5 shrink-0" /><span className="flex-1 truncate">{it.name}</span><Lock className="size-3" />
                         </Link>
                       ) : (

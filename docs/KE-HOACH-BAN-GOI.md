@@ -1,5 +1,7 @@
 # Kế hoạch: bán IT Tool Hub theo gói
 
+> **Đã dừng bán gói (12/2026):** Hub miễn phí toàn bộ công cụ, ai muốn thì ủng hộ tại `/donate`. Số tài khoản và việc mở đăng ký cài ở Quản trị → **Ủng hộ & đăng ký**. Nội dung dưới đây chỉ giữ để tham khảo; bảng dữ liệu đơn hàng, gói vẫn còn trong database.
+
 Trạng thái: **đã viết code** trên nhánh `feat/ban-goi`, chưa deploy.
 
 ## Mở bán (làm theo thứ tự, sau khi deploy)

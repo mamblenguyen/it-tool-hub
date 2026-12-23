@@ -4,6 +4,7 @@ import { db } from "@/core/db";
 import { requirePageUser } from "@/core/auth/session";
 import { addMember, resetMemberPassword, setMemberActive } from "@/core/actions/billing";
 import { PASSWORD_MIN } from "@/core/validation";
+import { FREE_MAX_MEMBERS } from "@/core/billing-model";
 import { ActionForm, ConfirmButton } from "@/components/ui/action-form";
 import { Badge, Input, Label } from "@/components/ui/form";
 
@@ -13,19 +14,14 @@ export const dynamic = "force-dynamic";
 export default async function TeamPage() {
   const user = await requirePageUser("/team");
   if (!user.isCustomer || user.workspaceRole !== "OWNER") redirect("/");
-  const [members, subscription] = await Promise.all([
-    db.user.findMany({ where: { workspaceId: user.workspaceId }, orderBy: [{ workspaceRole: "asc" }, { name: "asc" }], select: { id: true, name: true, email: true, active: true, workspaceRole: true } }),
-    db.subscription.findUnique({ where: { workspaceId: user.workspaceId }, include: { plan: { select: { maxMembers: true } } } }),
-  ]);
-  const active = !!subscription && subscription.endsAt > new Date();
+  const members = await db.user.findMany({ where: { workspaceId: user.workspaceId }, orderBy: [{ workspaceRole: "asc" }, { name: "asc" }], select: { id: true, name: true, email: true, active: true, workspaceRole: true } });
   const used = members.filter((m) => m.active).length;
-  const max = subscription?.plan.maxMembers ?? 1;
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 md:px-8">
       <div>
         <h1 className="text-2xl font-bold">Thành viên</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Đang dùng {used} / {max} tài khoản của gói. Thành viên cùng thấy dữ liệu Công việc và Tài liệu của đội.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Đang dùng {used} / {FREE_MAX_MEMBERS} tài khoản. Thành viên cùng thấy dữ liệu Công việc và Tài liệu của đội.</p>
       </div>
 
       <section className="divide-y rounded-xl border bg-card shadow-xs">
@@ -50,7 +46,7 @@ export default async function TeamPage() {
         ))}
       </section>
 
-      {active && used < max ? (
+      {used < FREE_MAX_MEMBERS ? (
         <section className="rounded-xl border bg-card p-5 shadow-xs">
           <h2 className="font-semibold">Thêm thành viên</h2>
           <p className="mt-1 text-sm text-muted-foreground">Gửi mật khẩu tạm cho người đó qua kênh riêng; họ phải đổi ở lần đăng nhập đầu.</p>
@@ -63,7 +59,7 @@ export default async function TeamPage() {
           </ActionForm>
         </section>
       ) : (
-        <p className="text-sm text-muted-foreground">{active ? "Đã đủ số tài khoản của gói. Đổi gói lớn hơn ở trang Gói & thanh toán." : "Gói chưa kích hoạt hoặc đã hết hạn nên chưa thêm được thành viên."}</p>
+        <p className="text-sm text-muted-foreground">Đội đã đủ số tài khoản.</p>
       )}
     </main>
   );

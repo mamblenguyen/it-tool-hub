@@ -17,6 +17,11 @@ export function playChessMove(fen: string, move: GameMove) {
     return { fen: game.fen(), move: result.san, status: chessStatus(game) };
   } catch { return null; }
 }
+/** Thế cờ để so lặp lại: quân, lượt đi, quyền nhập thành, bắt tốt qua đường (không tính số đếm nước). */
+export const chessPositionKey = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
+/** Một bên chỉ còn vua thì không thể thắng, kể cả khi đối phương hết giờ. */
+export const hasMatingMaterial = (fen: string, color: "w" | "b") => chessFrom(fen).board().some((row) => row.some((p) => p?.color === color && p.type !== "k"));
+
 export function chessStatus(game: Chess) {
   if (game.isCheckmate()) return { over: true, reason: "checkmate", winner: game.turn() === "w" ? "black" : "white" } as const;
   if (game.isStalemate()) return { over: true, reason: "stalemate", winner: null } as const;

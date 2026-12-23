@@ -72,7 +72,7 @@ export function xiangqiStatus(state: XState) {
   if (!moves.length) return { over: true, reason: isInCheck(state, state.turn) ? "checkmate" : "no-legal-moves", winner: state.turn === "red" ? "black" : "red" } as const;
   return { over: false, reason: isInCheck(state, state.turn) ? "check" : "playing", winner: null } as const;
 }
-export function positionKey(state: XState) { return `${state.turn}|${[...state.pieces].sort((a, b) => a.id.localeCompare(b.id)).map((piece) => `${piece.id}:${piece.x},${piece.y}`).join(";")}`; }
+export function positionKey(state: XState) { return `${state.turn}|${state.pieces.map((piece) => `${piece.color}-${piece.type}:${piece.x},${piece.y}`).sort().join(";")}`; }
 function evaluate(state: XState) { return state.pieces.reduce((sum, piece) => sum + (piece.color === "red" ? 1 : -1) * (VALUES[piece.type] + (piece.type === "pawn" && crossed(piece.color, piece.y) ? 30 : 0)), 0); }
 function minimax(state: XState, depth: number, alpha: number, beta: number): number {
   const moves = legalXiangqiMoves(state); if (!depth || !moves.length) return evaluate(state); const max = state.turn === "red"; let best = max ? -Infinity : Infinity;

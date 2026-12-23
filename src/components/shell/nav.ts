@@ -155,13 +155,11 @@ export const NAV_ORDER: readonly ToolKey[] = [
 export const ADMIN_NAV_GROUPS: readonly { key: string; name: string; links: readonly NavLink[] }[] = [
   {
     key: "business",
-    name: "Kinh doanh",
+    name: "Người dùng & ủng hộ",
     links: [
       { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true },
-      { href: "/admin/orders", label: "Đơn hàng", icon: ClipboardCheck },
-      { href: "/admin/customers", label: "Khách hàng", icon: Briefcase },
-      { href: "/admin/plans", label: "Gói dịch vụ", icon: Layers },
-      { href: "/admin/payment", label: "Thanh toán & đăng ký", icon: KeyRound },
+      { href: "/admin/customers", label: "Người đăng ký", icon: Briefcase },
+      { href: "/admin/payment", label: "Ủng hộ & đăng ký", icon: KeyRound },
     ],
   },
   {
@@ -184,11 +182,8 @@ export const ADMIN_NAV_GROUPS: readonly { key: string; name: string; links: read
   },
 ];
 
-/** Menu của khách mua gói (chủ không gian thấy thêm quản lý thành viên). */
-export const customerNav = (isOwner: boolean): NavLink[] => [
-  { href: "/billing", label: "Gói & thanh toán", icon: Layers },
-  ...(isOwner ? [{ href: "/team", label: "Thành viên", icon: Users }] : []),
-];
+/** Menu thêm của người dùng đăng ký: chủ đội quản lý thành viên. */
+export const customerNav = (isOwner: boolean): NavLink[] => (isOwner ? [{ href: "/team", label: "Thành viên", icon: Users }] : []);
 
 export function isActive(pathname: string, link: Pick<NavLink, "href" | "exact">) {
   return link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);

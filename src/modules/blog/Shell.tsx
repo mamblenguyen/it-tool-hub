@@ -15,7 +15,7 @@ export function BlogShell({ children }: { children: React.ReactNode }) {
           <nav className="ml-auto flex items-center gap-3 text-sm" aria-label="Chính">
             <Link href="/thu" className="text-muted-foreground hover:text-foreground">Thư mỗi ngày</Link>
             <Link href="/tin-tuc" className="text-muted-foreground hover:text-foreground">Tin tức</Link>
-            <Link href="/pricing" className="text-muted-foreground hover:text-foreground">Bảng giá</Link>
+            <Link href="/donate" className="text-muted-foreground hover:text-foreground">Ủng hộ</Link>
             <ThemeToggle />
             <Button asChild size="sm" variant="outline"><Link href="/">Vào ứng dụng</Link></Button>
           </nav>

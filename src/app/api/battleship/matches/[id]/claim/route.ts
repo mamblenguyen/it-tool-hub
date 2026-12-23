@@ -1,0 +1,14 @@
+import { NextResponse } from "next/server";
+import { assertSameOrigin } from "@/core/auth/session";
+import { multiplayerError } from "@/modules/battleship/multiplayer/http";
+import { claimMatch, getMatchForUser, requireBattleshipPlayer } from "@/modules/battleship/multiplayer/service";
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    assertSameOrigin(req);
+    const user = await requireBattleshipPlayer();
+    const { id } = await params;
+    await claimMatch(id, user.id);
+    return NextResponse.json({ match: await getMatchForUser(id, user.id), serverNow: Date.now() });
+  } catch (error) { return multiplayerError(error); }
+}

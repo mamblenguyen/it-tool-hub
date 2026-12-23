@@ -4,7 +4,6 @@ import { getBillingSettings, signupOpen } from "@/core/billing";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ThemeGrid } from "@/components/theme/ThemePicker";
-import { activePlans, PlanCards } from "./PlanCards";
 
 const FEATURES = [
   { icon: CalendarDays, title: "Mở mỗi sáng", text: "Ngày âm dương, giờ hoàng đạo, thời tiết, việc cần làm và tin nổi bật trên một màn hình." },
@@ -25,12 +24,10 @@ const CALCULATORS = [
   { href: "/tinh", label: "Xem tất cả tiện ích →" },
 ] as const;
 
-/** Trang chủ cho người chưa đăng nhập: giới thiệu và bảng giá. */
+/** Trang chủ cho người chưa đăng nhập: giới thiệu, đăng ký miễn phí và ủng hộ. */
 export async function Landing() {
-  const [plans, settings] = await Promise.all([activePlans(), getBillingSettings()]);
+  const settings = await getBillingSettings();
   const open = signupOpen(settings);
-  const trialDays = Number(settings.TRIAL_DAYS) || 0;
-  const free = plans.find((p) => p.isFree);
 
   return (
     <main className="min-h-screen">
@@ -42,7 +39,7 @@ export async function Landing() {
           </Link>
           <nav className="ml-auto flex items-center gap-4 text-sm">
             <a href="#tinh-nang" className="hidden text-muted-foreground hover:text-foreground sm:inline">Tính năng</a>
-            <a href="#bang-gia" className="text-muted-foreground hover:text-foreground">Bảng giá</a>
+            <Link href="/donate" className="text-muted-foreground hover:text-foreground">Ủng hộ</Link>
             <Link href="/tin-tuc" className="text-muted-foreground hover:text-foreground">Tin tức</Link>
             <ThemeToggle />
             <Button asChild size="sm" variant="outline"><Link href="/login">Đăng nhập</Link></Button>
@@ -55,10 +52,9 @@ export async function Landing() {
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Một ứng dụng cho việc hằng ngày và công việc</h1>
           <p className="mt-4 text-lg text-muted-foreground">Lịch âm, nhắc việc, thu chi, giấy tờ, quản lý công việc. Dùng trên điện thoại và máy tính.</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            {open && free && <Button asChild><Link href={`/register?plan=${free.id}`}>Bắt đầu miễn phí</Link></Button>}
-            <Button asChild variant={open && free ? "outline" : "default"}><a href="#bang-gia">Xem bảng giá</a></Button>
+            {open && <Button asChild><Link href="/register">Đăng ký miễn phí</Link></Button>}
+            <Button asChild variant={open ? "outline" : "default"}><Link href="/tinh">Dùng thử tiện ích</Link></Button>
           </div>
-          {open && trialDays > 0 && <p className="mt-3 text-sm text-muted-foreground">Gói trả phí được dùng thử {trialDays} ngày, chưa cần trả tiền.</p>}
         </div>
       </section>
 
@@ -90,10 +86,10 @@ export async function Landing() {
         <ThemeGrid className="sm:grid-cols-2 lg:grid-cols-4" />
       </section>
 
-      <section id="bang-gia" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-12">
-        <h2 className="text-center text-2xl font-bold">Bảng giá</h2>
-        <p className="mb-8 mt-2 text-center text-muted-foreground">Chuyển khoản bằng mã QR, được duyệt là dùng. Không tự động trừ tiền.</p>
-        <PlanCards plans={plans} open={open} trialDays={trialDays} isCustomer={false} signedIn={false} />
+      <section className="mx-auto max-w-3xl px-4 py-12 text-center">
+        <h2 className="text-2xl font-bold">Miễn phí cho mọi người</h2>
+        <p className="mt-2 text-muted-foreground">Không gói, không hạn dùng. Nếu thấy có ích, bạn có thể ủng hộ để duy trì máy chủ.</p>
+        <Button asChild variant="outline" className="mt-5"><Link href="/donate">Ủng hộ tác giả</Link></Button>
       </section>
 
       <footer className="border-t">

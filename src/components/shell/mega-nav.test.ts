@@ -28,11 +28,11 @@ describe("mega menu", () => {
   it("dựng nhóm: giữ thứ tự khai báo, tool khóa vẫn hiện, nhóm rỗng bị bỏ, tool lạ vào 'Khác', quản trị đứng cuối", () => {
     const megas = buildMegas(
       [item("reminders"), item("dev-studio"), item("tool-moi-chua-xep")],
-      [item("id-photo", { locked: "upgrade" })],
+      [item("id-photo", { locked: "admin" })],
       [item("admin:business", { showLinks: true })],
     );
     expect(megas.map((m) => m.id)).toEqual(["life", "media", "dev", "other", "admin"]);
-    expect(megas.find((m) => m.id === "media")!.items[0].locked).toBe("upgrade");
+    expect(megas.find((m) => m.id === "media")!.items[0].locked).toBe("admin");
     expect(megas.find((m) => m.id === "other")!.items.map((i) => i.key)).toEqual(["tool-moi-chua-xep"]);
     expect(buildMegas([], [], [])).toEqual([]);
   });

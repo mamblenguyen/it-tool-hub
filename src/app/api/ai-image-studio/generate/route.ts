@@ -67,10 +67,10 @@ export async function POST(req: Request) {
       images.push(new Blob([bytes], { type: `image/${kind}` }));
     }
 
-    // Khách mua gói dùng chung hạn mức ảnh / ngày của gói (token Cloudflare là của chủ nền tảng)
+    // Người dùng đăng ký có trần ảnh / ngày cho cả đội (token Cloudflare là của chủ trang)
     if (!paid && user.isCustomer) {
-      await rateLimit(`ai-studio-ws:${user.workspaceId}`, await aiPerDay(user.workspaceId), 24 * 60 * 60_000).catch(() => {
-        throw new AppError("RATE_LIMITED", "Không gian của bạn đã dùng hết hạn mức ảnh trong ngày của gói.");
+      await rateLimit(`ai-studio-ws:${user.workspaceId}`, await aiPerDay(), 24 * 60 * 60_000).catch(() => {
+        throw new AppError("RATE_LIMITED", "Không gian của bạn đã dùng hết hạn mức ảnh trong ngày.");
       });
     }
 

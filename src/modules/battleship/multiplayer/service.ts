@@ -6,9 +6,11 @@ import { AppError } from "@/core/errors";
 import { requireUser, toolRole } from "@/core/auth/session";
 import { fire, hasWon, keyOf } from "../engine";
 import { BOARD_SIZE, FLEET, type Board, type Coordinate } from "../types";
-import { broadcastMatchEvent } from "../realtime/server";
+import { presence, publish } from "@/core/realtime/hub";
 
-type MatchWithPlayers = BattleshipMatch & { host: { id: string; name: string }; guest: { id: string; name: string } | null };
+const json = (value: unknown) => value as Prisma.InputJsonValue;
+/** Phòng bỏ quên lâu hơn mức này không mời vào lại nữa. */
+const RESUME_MS = 24 * 3_600_000;
 type ShotLog = { by: string; coordinate: string; result: "hit" | "miss" | "sunk"; at: string };
 type ChatMessage = { id: string; userId: string; name: string; text: string; kind: "text" | "sticker"; at: string };
 
@@ -46,10 +48,7 @@ export function validateFleet(value: unknown): Board {
 
 const roomCode = () => randomBytes(4).toString("base64url").replace(/[-_]/g, "A").slice(0, 6).toUpperCase();
 const includePlayers = { host: { select: { id: true, name: true } }, guest: { select: { id: true, name: true } } } as const;
-async function notify(topic: string, event: Parameters<typeof broadcastMatchEvent>[1]) {
-  try { await broadcastMatchEvent(topic, event); }
-  catch (error) { console.error("Supabase Battleship broadcast failed; clients will use polling fallback", error); }
-}
+const label = ({ row, col }: Coordinate) => `${"ABCDEFGHIJ"[col]}${row + 1}`;
 
 export async function createMatch(userId: string) {
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -60,90 +59,137 @@ export async function createMatch(userId: string) {
   throw new AppError("INTERNAL", "Không thể tạo mã phòng");
 }
 
-export async function joinMatch(userId: string, code: string) {
-  const normalized = code.trim().toUpperCase();
-  if (!/^[A-Z0-9]{6}$/.test(normalized)) throw new AppError("VALIDATION", "Mã phòng phải có 6 ký tự");
-  const match = await db.battleshipMatch.findUnique({ where: { roomCode: normalized } });
-  if (!match) throw new AppError("NOT_FOUND", "Không tìm thấy phòng");
-  if (match.hostId === userId || match.guestId === userId) return getRawMatch(match.id);
-  if (match.guestId || match.status !== "WAITING") throw new AppError("CONFLICT", "Phòng đã đủ người hoặc đã bắt đầu");
-  const result = await db.battleshipMatch.updateMany({ where: { id: match.id, guestId: null, status: "WAITING", version: match.version }, data: { guestId: userId, status: "PLACEMENT", version: { increment: 1 } } });
-  if (!result.count) throw new AppError("CONFLICT", "Có người khác vừa tham gia phòng");
-  const updated = await getRawMatch(match.id);
-  await notify(updated.realtimeTopic, { type: "player_joined", matchId: updated.id, version: updated.version });
-  return updated;
-}
-
 async function getRawMatch(id: string) {
   const match = await db.battleshipMatch.findUnique({ where: { id }, include: includePlayers });
   if (!match) throw new AppError("NOT_FOUND", "Không tìm thấy trận đấu");
   return match;
 }
 
+const sideOf = (match: { hostId: string; guestId: string | null }, userId: string) => {
+  if (match.hostId === userId) return "host" as const;
+  if (match.guestId === userId) return "guest" as const;
+  throw new AppError("FORBIDDEN", "Bạn không tham gia trận này");
+};
+
+/** Mọi thay đổi của một trận đi qua đây: khóa dòng nên hai yêu cầu cùng lúc được xử lần lượt, không đè nhau. */
+async function locked(id: string, change: (match: BattleshipMatch, tx: Tx) => Promise<Prisma.BattleshipMatchUncheckedUpdateInput | null>) {
+  const changed = await db.$transaction(async (tx: Tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "BattleshipMatch" WHERE "id" = ${id} FOR UPDATE`;
+    const match = await tx.battleshipMatch.findUnique({ where: { id } });
+    if (!match) throw new AppError("NOT_FOUND", "Không tìm thấy trận đấu");
+    const data = await change(match, tx);
+    if (data) await tx.battleshipMatch.update({ where: { id }, data: { ...data, version: { increment: 1 } } });
+    return !!data;
+  });
+  if (changed) publish(id);
+}
+
+export async function joinMatch(userId: string, code: string) {
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(normalized)) throw new AppError("VALIDATION", "Mã phòng phải có 6 ký tự");
+  const found = await db.battleshipMatch.findUnique({ where: { roomCode: normalized } });
+  if (!found) throw new AppError("NOT_FOUND", "Không tìm thấy phòng");
+  await locked(found.id, async (match) => {
+    if (match.hostId === userId || match.guestId === userId) return null;
+    if (match.guestId || match.status !== "WAITING") throw new AppError("CONFLICT", "Phòng đã đủ người hoặc đã đóng");
+    return { guestId: userId, status: "PLACEMENT" };
+  });
+  return getRawMatch(found.id);
+}
+
 export async function getMatchForUser(id: string, userId: string) {
   const match = await getRawMatch(id);
-  const side = match.hostId === userId ? "host" : match.guestId === userId ? "guest" : null;
-  if (!side) throw new AppError("FORBIDDEN", "Bạn không tham gia trận này");
+  const side = sideOf(match, userId);
   const own = asBoard(side === "host" ? match.hostBoard : match.guestBoard);
   const opponent = asBoard(side === "host" ? match.guestBoard : match.hostBoard);
+  // Bảo mật: chỉ gửi tàu đối thủ đã chìm
   const safeOpponent = opponent ? { shots: opponent.shots, ships: opponent.ships.filter((ship) => ship.hits.length === ship.size) } : null;
   return {
-    id: match.id, roomCode: match.roomCode, realtimeTopic: match.realtimeTopic, status: match.status, version: match.version,
+    id: match.id, roomCode: match.roomCode, status: match.status, version: match.version,
     side, host: match.host, guest: match.guest, hostReady: match.hostReady, guestReady: match.guestReady,
     ownBoard: own, opponentBoard: safeOpponent, turnUserId: match.turnUserId, winnerId: match.winnerId,
     shots: match.shots as unknown as ShotLog[], messages: match.messages as unknown as ChatMessage[],
   };
 }
 
+export async function battleshipSnapshot(id: string, userId: string) {
+  const match = await getMatchForUser(id, userId);
+  return { match, opponentId: (match.side === "host" ? match.guest?.id : match.host.id) ?? null };
+}
+export const battleshipVersion = async (id: string) => (await db.battleshipMatch.findUnique({ where: { id }, select: { version: true } }))?.version ?? -1;
+
+/** Trận còn dở gần nhất của người chơi, để vào lại sau khi tải lại trang hoặc đổi máy. */
+export async function currentMatch(userId: string) {
+  const match = await db.battleshipMatch.findFirst({
+    where: { status: { in: ["WAITING", "PLACEMENT", "ACTIVE"] }, updatedAt: { gte: new Date(Date.now() - RESUME_MS) }, OR: [{ hostId: userId }, { guestId: userId }] },
+    orderBy: { updatedAt: "desc" }, select: { id: true },
+  });
+  return match ? getMatchForUser(match.id, userId) : null;
+}
+
 export async function sendBattleshipMessage(id: string, userId: string, input: { text?: unknown; kind?: unknown }) {
-  const match = await getRawMatch(id); const player = match.hostId === userId ? match.host : match.guestId === userId ? match.guest : null;
-  if (!player) throw new AppError("FORBIDDEN", "Bạn không tham gia trận này");
-  const text = typeof input.text === "string" ? input.text.trim() : ""; const kind = input.kind === "sticker" ? "sticker" : "text";
+  const text = typeof input?.text === "string" ? input.text.trim() : ""; const kind = input?.kind === "sticker" ? "sticker" : "text";
   if (!text || text.length > 200) throw new AppError("VALIDATION", "Tin nhắn phải có từ 1 đến 200 ký tự");
-  const current = match.messages as unknown as ChatMessage[]; const last = [...current].reverse().find(item => item.userId === userId);
-  if (last && Date.now() - new Date(last.at).getTime() < 700) throw new AppError("CONFLICT", "Bạn đang gửi tin nhắn quá nhanh");
-  const message: ChatMessage = { id: randomUUID(), userId, name: player.name, text, kind, at: new Date().toISOString() };
-  const changed = await db.battleshipMatch.updateMany({ where: { id, version: match.version }, data: { messages: [...current, message].slice(-100) as unknown as Prisma.InputJsonValue, version: { increment: 1 } } });
-  if (!changed.count) throw new AppError("CONFLICT", "Trận vừa cập nhật, hãy gửi lại"); const updated = await getRawMatch(id); await notify(updated.realtimeTopic, { type: "state_invalidated", matchId: id, version: updated.version }); return updated;
+  await locked(id, async (match, tx) => {
+    sideOf(match, userId);
+    const current = match.messages as unknown as ChatMessage[]; const last = [...current].reverse().find((item) => item.userId === userId);
+    if (last && Date.now() - new Date(last.at).getTime() < 700) throw new AppError("RATE_LIMITED", "Bạn đang gửi tin nhắn quá nhanh");
+    const { name } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } });
+    const message: ChatMessage = { id: randomUUID(), userId, name, text, kind, at: new Date().toISOString() };
+    return { messages: json([...current, message].slice(-100)) };
+  });
 }
 
 export async function readyMatch(id: string, userId: string, input: unknown) {
-  const board = validateFleet(input); const match = await getRawMatch(id);
-  const side = match.hostId === userId ? "host" : match.guestId === userId ? "guest" : null;
-  if (!side) throw new AppError("FORBIDDEN", "Bạn không tham gia trận này");
-  if (!match.guestId) throw new AppError("CONFLICT", "Đang chờ đối thủ tham gia");
-  if (match.status !== "PLACEMENT") throw new AppError("CONFLICT", "Không thể đổi đội hình lúc này");
-  const otherReady = side === "host" ? match.guestReady : match.hostReady;
-  const data: Prisma.BattleshipMatchUpdateManyMutationInput = side === "host" ? { hostBoard: board as unknown as Prisma.InputJsonValue, hostReady: true } : { guestBoard: board as unknown as Prisma.InputJsonValue, guestReady: true };
-  Object.assign(data, otherReady ? { status: "ACTIVE", turnUserId: match.hostId } : {}, { version: { increment: 1 } });
-  const result = await db.battleshipMatch.updateMany({ where: { id, version: match.version, status: "PLACEMENT" }, data });
-  if (!result.count) throw new AppError("CONFLICT", "Trạng thái trận vừa thay đổi, vui lòng thử lại");
-  const updated = await getRawMatch(id);
-  await notify(updated.realtimeTopic, { type: "player_ready", matchId: id, version: updated.version });
-  return updated;
+  const board = validateFleet(input);
+  await locked(id, async (match) => {
+    const side = sideOf(match, userId);
+    if (!match.guestId) throw new AppError("CONFLICT", "Đang chờ đối thủ tham gia");
+    if (match.status !== "PLACEMENT") throw new AppError("CONFLICT", "Không thể đổi đội hình lúc này");
+    if (side === "host" ? match.hostReady : match.guestReady) throw new AppError("CONFLICT", "Bạn đã sẵn sàng rồi");
+    const both = side === "host" ? match.guestReady : match.hostReady;
+    return {
+      ...(side === "host" ? { hostBoard: json(board), hostReady: true } : { guestBoard: json(board), guestReady: true }),
+      ...(both ? { status: "ACTIVE" as const, turnUserId: match.hostId } : {}),
+    };
+  });
 }
 
 export async function fireMatch(id: string, userId: string, coordinate: Coordinate) {
   if (!Number.isInteger(coordinate?.row) || !Number.isInteger(coordinate?.col) || coordinate.row < 0 || coordinate.row >= BOARD_SIZE || coordinate.col < 0 || coordinate.col >= BOARD_SIZE) throw new AppError("VALIDATION", "Tọa độ không hợp lệ");
-  const outcome = await db.$transaction(async (tx: Tx) => {
-    const match = await tx.battleshipMatch.findUnique({ where: { id }, include: includePlayers });
-    if (!match) throw new AppError("NOT_FOUND", "Không tìm thấy trận đấu");
+  await locked(id, async (match) => {
+    const hostFiring = sideOf(match, userId) === "host";
     if (match.status !== "ACTIVE" || match.turnUserId !== userId) throw new AppError("CONFLICT", "Chưa đến lượt của bạn");
-    const hostFiring = match.hostId === userId; if (!hostFiring && match.guestId !== userId) throw new AppError("FORBIDDEN", "Bạn không tham gia trận này");
     const target = asBoard(hostFiring ? match.guestBoard : match.hostBoard); if (!target) throw new AppError("CONFLICT", "Đối thủ chưa bố trí hạm đội");
     const result = fire(target, coordinate); if (!result) throw new AppError("CONFLICT", "Ô này đã được bắn");
     const won = hasWon(result.board); const opponentId = hostFiring ? match.guestId! : match.hostId;
-    const shots = [...(match.shots as unknown as ShotLog[]), { by: userId, coordinate: `${"ABCDEFGHIJ"[coordinate.col]}${coordinate.row + 1}`, result: result.kind, at: new Date().toISOString() }];
-    const data: Prisma.BattleshipMatchUpdateManyMutationInput = {
-      ...(hostFiring ? { guestBoard: result.board as unknown as Prisma.InputJsonValue } : { hostBoard: result.board as unknown as Prisma.InputJsonValue }),
-      shots: shots as unknown as Prisma.InputJsonValue, turnUserId: won ? null : result.kind === "miss" ? opponentId : userId,
-      ...(won ? { status: "FINISHED", winnerId: userId, finishedAt: new Date() } : {}), version: { increment: 1 },
+    return {
+      ...(hostFiring ? { guestBoard: json(result.board) } : { hostBoard: json(result.board) }),
+      shots: json([...(match.shots as unknown as ShotLog[]), { by: userId, coordinate: label(coordinate), result: result.kind, at: new Date().toISOString() }]),
+      turnUserId: won ? null : result.kind === "miss" ? opponentId : userId,
+      ...(won ? { status: "FINISHED" as const, winnerId: userId, finishedAt: new Date() } : {}),
     };
-    const changed = await tx.battleshipMatch.updateMany({ where: { id, version: match.version, turnUserId: userId, status: "ACTIVE" }, data });
-    if (!changed.count) throw new AppError("CONFLICT", "Lượt bắn đã được xử lý ở thiết bị khác");
-    return { match: await tx.battleshipMatch.findUniqueOrThrow({ where: { id } }), result: result.kind, won };
   });
-  await notify(outcome.match.realtimeTopic, { type: outcome.won ? "match_finished" : "shot_resolved", matchId: id, version: outcome.match.version, ...(!outcome.won ? { coordinate: `${"ABCDEFGHIJ"[coordinate.col]}${coordinate.row + 1}`, result: outcome.result } : {}) } as Parameters<typeof broadcastMatchEvent>[1]);
-  return outcome;
 }
 
+/** Đầu hàng khi đã có đối thủ; hủy phòng khi còn chờ. */
+export async function resignMatch(id: string, userId: string) {
+  await locked(id, async (match) => {
+    const side = sideOf(match, userId);
+    if (match.status === "WAITING") return { status: "ABANDONED", finishedAt: new Date() };
+    if (match.status !== "PLACEMENT" && match.status !== "ACTIVE") throw new AppError("CONFLICT", "Trận đấu đã kết thúc");
+    return { status: "FINISHED", winnerId: side === "host" ? match.guestId : match.hostId, turnUserId: null, finishedAt: new Date() };
+  });
+}
+
+/** Xử thắng khi đối thủ đang nợ lượt (hoặc chưa xếp tàu) và đã rời trận đủ lâu. */
+export async function claimMatch(id: string, userId: string) {
+  await locked(id, async (match) => {
+    const side = sideOf(match, userId);
+    const opponentId = side === "host" ? match.guestId : match.hostId;
+    const waitingOnThem = (match.status === "ACTIVE" && match.turnUserId === opponentId) || (match.status === "PLACEMENT" && !(side === "host" ? match.guestReady : match.hostReady));
+    const claimAt = opponentId ? presence(id, opponentId)?.claimAt : null;
+    if (!waitingOnThem || !claimAt || Date.now() < claimAt) throw new AppError("CONFLICT", "Chưa thể xử thắng: đối thủ chưa rời trận đủ lâu");
+    return { status: "FINISHED", winnerId: userId, turnUserId: null, finishedAt: new Date() };
+  });
+}

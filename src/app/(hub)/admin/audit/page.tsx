@@ -28,7 +28,7 @@ const HUB_ACTIONS: Record<string, string> = {
   "billing.set_end": "Đổi hạn thuê bao",
   "billing.plan_save": "Lưu gói dịch vụ",
   "billing.plan_delete": "Xóa gói dịch vụ",
-  "billing.settings": "Cài đặt thanh toán",
+  "billing.settings": "Cài đặt ủng hộ & đăng ký",
   "team.add": "Thêm thành viên",
   "team.set_active": "Khóa / mở thành viên",
   "team.reset_password": "Đặt lại mật khẩu thành viên",

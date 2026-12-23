@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined, set: () => {}, delete: () => {} }),
@@ -14,7 +14,6 @@ import { findPost } from "./queries";
 import { moneyAmounts, seoIssues, unknownPrices } from "./seo";
 
 const tag = `blog${Date.now().toString(36)}`;
-let planId = "";
 
 const body = (extra = "") =>
   `Cách nhắc ngày giỗ ${tag} trên điện thoại rất đơn giản.\n\n## Vì sao\n\n${"nội dung ".repeat(300)}\n\n## Cách làm\n\n${"hướng dẫn ".repeat(300)}\n\n${extra}`;
@@ -23,13 +22,8 @@ const gemini = (content: string) => ({
 });
 const row = (over: Record<string, unknown> = {}): Row => ({ row_number: 2, [COL.topic]: `Nhắc giỗ ${tag}`, [COL.keyword]: "nhắc ngày giỗ", [COL.notes]: "", [COL.status]: "", ...over });
 
-beforeAll(async () => {
-  planId = (await db.plan.create({ data: { name: `Gói ${tag}`, priceMonthly: 123_000, priceYearly: 1_230_000, tools: ["reminders"] } })).id;
-});
-
 afterAll(async () => {
   await db.post.deleteMany({ where: { title: { contains: tag } } });
-  await db.plan.deleteMany({ where: { id: planId } });
   await db.toolSetting.deleteMany({ where: { tool: "automation" } });
   await db.$disconnect();
 });
@@ -56,11 +50,11 @@ describe("kiểm tra số liệu và SEO", () => {
 describe("quy trình sheet → nháp → duyệt → đăng", () => {
   let id = "";
 
-  it("dòng mới: Hub đưa yêu cầu cho Gemini kèm giá thật", async () => {
+  it("dòng mới: Hub đưa yêu cầu cho Gemini nói rõ sản phẩm miễn phí", async () => {
     const r = await planRow(row(), "gemini-test");
     expect(r.action).toBe("generate");
     expect(r.gemini?.url).toContain("gemini-test:generateContent");
-    expect(JSON.stringify(r.gemini?.body)).toContain("123.000");
+    expect(JSON.stringify(r.gemini?.body)).toContain("MIỄN PHÍ");
     expect((await planRow(row({ [COL.status]: STATUS.waiting }), "m")).action).toBe("skip");
     expect((await planRow(row({ [COL.topic]: "" }), "m")).action).toBe("skip");
   });
@@ -84,8 +78,8 @@ describe("quy trình sheet → nháp → duyệt → đăng", () => {
     expect((await db.post.findUniqueOrThrow({ where: { id } })).status).toBe("DRAFT");
   });
 
-  it("sửa đúng giá rồi duyệt thì đăng; ngày tương lai thì chưa hiện", async () => {
-    const approved = row({ [COL.id]: id, [COL.status]: STATUS.approved, [COL.content]: body("Chỉ 123.000đ mỗi tháng."), [COL.date]: "01/01/2099" });
+  it("bỏ giá bịa rồi duyệt thì đăng; ngày tương lai thì chưa hiện", async () => {
+    const approved = row({ [COL.id]: id, [COL.status]: STATUS.approved, [COL.content]: body("Dùng miễn phí."), [COL.date]: "01/01/2099" });
     const r = await planRow(approved, "m");
     expect(r[COL.status]).toBe(STATUS.published);
     const post = await db.post.findUniqueOrThrow({ where: { id } });

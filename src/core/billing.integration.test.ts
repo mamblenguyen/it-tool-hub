@@ -25,14 +25,13 @@ import { hashPassword } from "@/core/auth/password";
 import { getCurrentUser } from "@/core/auth/session";
 import { resetRateLimits } from "@/core/rate-limit";
 import { login } from "@/core/actions/auth";
-import { approveOrder, createOrder } from "@/core/billing";
-import { addMember, register, updateOwnOrder } from "@/core/actions/billing";
+import { addMember, register } from "@/core/actions/billing";
 import { setToolAccess } from "@/core/actions/admin";
 import { syncWorkspaceAccess } from "@/core/billing";
 import { dispatchReminders } from "@/modules/reminders/dispatch";
 import { isPushEndpoint } from "@/modules/reminders/push";
 import { addReminder, deleteReminder } from "@/modules/reminders/actions";
-import { addPeriod } from "@/core/billing-model";
+import { TOOL_KEYS } from "@/core/tools/registry";
 import { createProject, createTask, deleteTask, getActivity, refreshSnapshot, updateTask } from "@/modules/tasks/actions";
 import { deleteSpace, saveSpace } from "@/modules/docs/actions/structure";
 import { memberSpaceIds, listVisibleSpaces } from "@/modules/docs/auth/access";
@@ -59,15 +58,14 @@ const taskInput = (projectId: string, over: Partial<TaskInput> = {}): TaskInput 
   apiEndpointIds: [], assigneeId: null, dueDate: "", startDate: "", endDate: "", projectId, ...over,
 });
 
-let planId = "";
 const workspaces: Record<"a" | "b", string> = { a: "", b: "" };
 const users: Record<"a" | "b", string> = { a: "", b: "" };
 
 beforeAll(async () => {
-  planId = (await db.plan.create({ data: { name: `Plan ${tag}`, priceMonthly: 100_000, tools: ["tasks", "docs", "news"], maxMembers: 2 } })).id;
   for (const k of ["a", "b"] as const) {
     workspaces[k] = (await db.workspace.create({ data: { name: `${tag}-${k}` } })).id;
     users[k] = (await db.user.create({ data: { email: email(k), name: `Khách ${k}`, passwordHash: await hashPassword(PASSWORD), workspaceId: workspaces[k], workspaceRole: "OWNER" } })).id;
+    await syncWorkspaceAccess(workspaces[k]);
   }
 });
 
@@ -79,39 +77,15 @@ afterAll(async () => {
   await db.auditLog.deleteMany({ where: { userId: { in: Object.values(users) } } });
   await db.user.deleteMany({ where: { workspaceId: { in: ids } } });
   await db.workspace.deleteMany({ where: { id: { in: ids } } });
-  await db.order.deleteMany({ where: { planId } });
-  await db.plan.deleteMany({ where: { id: planId } });
   await db.$disconnect();
 });
 
-describe("gói dịch vụ", () => {
-  it("cộng kỳ hạn theo tháng / năm, không tràn sang tháng sau", () => {
-    expect(addPeriod(new Date("2027-01-31T00:00:00Z"), "MONTH").toISOString().slice(0, 10)).toBe("2027-02-28");
-    expect(addPeriod(new Date("2028-02-29T00:00:00Z"), "YEAR").toISOString().slice(0, 10)).toBe("2029-02-28");
-    expect(addPeriod(new Date("2027-01-31T00:00:00Z"), "LIFETIME").getUTCFullYear()).toBe(9999);
-  });
-
-  it("chưa duyệt thì không có tool; duyệt một lần mới có quyền; duyệt lại bị từ chối", async () => {
-    const order = await createOrder(workspaces.a, planId, "MONTH");
+describe("miễn phí cho mọi người", () => {
+  it("tài khoản đăng ký dùng được mọi tool, không cần gói hay thuê bao", async () => {
     await loginAs("a");
-    expect((await getCurrentUser())?.tools).toEqual({});
-
-    const { endsAt } = await approveOrder(order.id, users.a);
-    expect((await getCurrentUser())?.tools).toEqual({ tasks: "ADMIN", docs: "ADMIN", news: "READER" });
-    await expect(approveOrder(order.id, users.a)).rejects.toThrow();
-
-    const renewal = await createOrder(workspaces.a, planId, "MONTH");
-    const second = await approveOrder(renewal.id, users.a);
-    expect(second.endsAt.getTime()).toBe(addPeriod(endsAt, "MONTH").getTime());
-  });
-
-  it("hết hạn thì khóa tool, tài khoản vẫn đăng nhập được", async () => {
-    await db.subscription.update({ where: { workspaceId: workspaces.a }, data: { endsAt: new Date(Date.now() - 1000) } });
-    await loginAs("a");
-    const user = await getCurrentUser();
-    expect(user?.id).toBe(users.a);
-    expect(user?.tools).toEqual({});
-    await db.subscription.update({ where: { workspaceId: workspaces.a }, data: { endsAt: new Date(Date.now() + 86_400_000) } });
+    const user = (await getCurrentUser())!;
+    expect(Object.keys(user.tools).sort()).toEqual([...TOOL_KEYS].sort());
+    expect(user).toMatchObject({ isCustomer: true, systemRole: "USER", tools: { tasks: "ADMIN", docs: "ADMIN" } });
   });
 });
 
@@ -121,8 +95,6 @@ describe("hai khách không thấy dữ liệu của nhau", () => {
   let spaceA = "";
 
   beforeAll(async () => {
-    const order = await createOrder(workspaces.b, planId, "MONTH");
-    await approveOrder(order.id, users.b);
 
     await loginAs("a");
     projectA = snapshot(await createProject({ name: `Bí mật ${tag}`, description: "" })).projects[0].id;
@@ -164,9 +136,8 @@ describe("hai khách không thấy dữ liệu của nhau", () => {
   });
 });
 
-describe("khách tự đăng ký", () => {
-  const settings = [["BANK_ID", "VCB"], ["BANK_ACCOUNT", "0123456789"], ["SIGNUP_ENABLED", "true"], ["TRIAL_DAYS", "0"]] as const;
-  const signup = () => register(null, form({ name: "Khách mới", company: "", phone: "0901234567", email: email("new"), password: PASSWORD, planId, period: "MONTH", accept: "on" }));
+describe("tự đăng ký", () => {
+  const signup = () => register(null, form({ name: "Người mới", email: email("new"), password: PASSWORD, accept: "on" }));
   let created = "";
 
   afterAll(async () => {
@@ -184,66 +155,42 @@ describe("khách tự đăng ký", () => {
     expect(await db.user.count({ where: { email: email("new") } })).toBe(0);
   });
 
-  it("đăng ký → báo đã chuyển khoản → duyệt → thêm thành viên đúng giới hạn gói", async () => {
-    for (const [key, value] of settings) await db.toolSetting.create({ data: { tool: "billing", key, value } });
+  it("mở đăng ký: dùng được ngay mọi tool, chủ đội thêm được thành viên", async () => {
+    await db.toolSetting.create({ data: { tool: "billing", key: "SIGNUP_ENABLED", value: "true" } });
     jar.clear();
     await resetRateLimits();
-    await expect(signup()).rejects.toMatchObject({ digest: "NEXT_REDIRECT;/billing" });
+    await expect(signup()).rejects.toMatchObject({ digest: "NEXT_REDIRECT;/tools" });
     const owner = (await getCurrentUser())!;
     created = owner.workspaceId;
-    expect(owner).toMatchObject({ isCustomer: true, workspaceRole: "OWNER", systemRole: "USER", tools: {} });
-
-    const order = await db.order.findFirstOrThrow({ where: { workspaceId: created } });
-    expect(order).toMatchObject({ amount: 100_000, status: "PENDING" });
-    expect((await updateOwnOrder(order.id, "claim")).ok).toBe(true);
-    // khách không tự cấp quyền được cho mình
+    expect(owner).toMatchObject({ isCustomer: true, workspaceRole: "OWNER", systemRole: "USER" });
+    expect(Object.keys(owner.tools)).toHaveLength(TOOL_KEYS.length);
+    // người đăng ký không tự cấp quyền quản trị cho mình được
     expect((await setToolAccess(owner.id, "voice", "USER")).ok).toBe(false);
-    await approveOrder(order.id, users.a);
 
-    const member = (n: string) => addMember(form({ name: n, email: email(n), password: PASSWORD }));
-    expect((await member("m1")).ok).toBe(true);
-    expect((await member("m2")).ok).toBe(false); // gói chỉ có 2 tài khoản
+    expect((await addMember(form({ name: "m1", email: email("m1"), password: PASSWORD }))).ok).toBe(true);
     const m1 = await db.user.findUniqueOrThrow({ where: { email: email("m1") }, include: { toolAccess: true } });
     expect(m1.workspaceId).toBe(created);
-    expect(Object.fromEntries(m1.toolAccess.map((a) => [a.tool, a.role]))).toEqual({ tasks: "MEMBER", docs: "EDITOR", news: "READER" });
+    expect(m1.toolAccess.find((a) => a.tool === "tasks")?.role).toBe("MEMBER");
   });
 });
 
-describe("dùng thử, gói miễn phí và nhắc việc", () => {
-  let freeId = "";
+describe("nhắc việc", () => {
   let trialWs = "";
 
-  afterAll(async () => {
-    await db.toolSetting.deleteMany({ where: { tool: "billing" } });
-    if (trialWs) {
-      await db.auditLog.deleteMany({ where: { user: { workspaceId: trialWs } } });
-      await db.user.deleteMany({ where: { workspaceId: trialWs } });
-      await db.workspace.delete({ where: { id: trialWs } });
-    }
-    await db.plan.deleteMany({ where: { id: freeId } });
+  beforeAll(async () => {
+    trialWs = (await db.workspace.create({ data: { name: `${tag}-nhac` } })).id;
+    await db.user.create({ data: { email: email("trial"), name: "Nhắc", passwordHash: await hashPassword(PASSWORD), workspaceId: trialWs, workspaceRole: "OWNER" } });
+    await syncWorkspaceAccess(trialWs);
+    await loginAs("trial");
   });
 
-  it("đăng ký gói trả phí là được dùng thử ngay; hết hạn còn lại tool miễn phí", async () => {
-    freeId = (await db.plan.create({ data: { name: `Free ${tag}`, tools: ["reminders", "news"], isFree: true } })).id;
-    for (const [key, value] of [["BANK_ID", "VCB"], ["BANK_ACCOUNT", "0123456789"], ["SIGNUP_ENABLED", "true"]]) await db.toolSetting.create({ data: { tool: "billing", key, value } });
-    jar.clear();
-    await resetRateLimits();
-    const phone = `09${Date.now().toString().slice(-8)}`;
-    await expect(register(null, form({ name: "Thử", company: "", phone, email: email("trial"), password: PASSWORD, planId, period: "MONTH", accept: "on" }))).rejects.toMatchObject({ digest: "NEXT_REDIRECT;/" });
-    const user = (await getCurrentUser())!;
-    trialWs = user.workspaceId;
-    expect(Object.keys(user.tools).sort()).toEqual(["docs", "news", "reminders", "tasks"]);
-    expect(await db.order.count({ where: { workspaceId: trialWs } })).toBe(0);
-    const sub = await db.subscription.findUniqueOrThrow({ where: { workspaceId: trialWs } });
-    expect(sub.trial).toBe(true);
-    expect(Math.round((sub.endsAt.getTime() - sub.startsAt.getTime()) / 86_400_000)).toBe(7);
-
-    await db.subscription.update({ where: { workspaceId: trialWs }, data: { endsAt: new Date(Date.now() - 1000) } });
-    expect(Object.keys((await getCurrentUser())!.tools).sort()).toEqual(["news", "reminders"]);
+  afterAll(async () => {
+    await db.auditLog.deleteMany({ where: { user: { workspaceId: trialWs } } });
+    await db.user.deleteMany({ where: { workspaceId: trialWs } });
+    await db.workspace.delete({ where: { id: trialWs } });
   });
 
   it("lời nhắc gửi đúng một lần rồi chuyển sang kỳ sau; không xóa được của người khác", async () => {
-    await syncWorkspaceAccess(trialWs);
     const vn = new Date(Date.now() + 7 * 3_600_000);
     expect((await addReminder(form({ title: `Giỗ ${tag}`, note: "", calendar: "SOLAR", repeat: "YEARLY", day: String(vn.getUTCDate() === 29 && vn.getUTCMonth() === 1 ? 28 : vn.getUTCDate()), month: String(vn.getUTCMonth() + 1), year: "2026", daysBefore: "0", hour: "23" }))).ok).toBe(true);
     const mine = await db.reminder.findFirstOrThrow({ where: { title: `Giỗ ${tag}` } });

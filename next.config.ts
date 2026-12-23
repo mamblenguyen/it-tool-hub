@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
     "/docs/manage/import-guide": ["./samples/**/*"],
     "/api/admin/templates/[file]": ["./samples/**/*"],
   },
+  // trang bán gói đã bỏ: đường dẫn cũ (đã gửi đi, đã đánh dấu) dẫn sang trang ủng hộ
+  async redirects() {
+    return ["/pricing", "/billing", "/upgrade/:tool"].map((source) => ({ source, destination: "/donate", permanent: false }));
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
