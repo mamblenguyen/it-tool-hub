@@ -19,6 +19,7 @@ export const CALCULATORS = [
   { href: "/tinh/tien-xang", title: "Tính tiền xăng chuyến đi", description: "Nhiên liệu cần, tổng chi phí và mỗi người góp bao nhiêu.", group: "Đời sống" },
   { href: "/tinh/vat-lieu", title: "Tính gạch lát, sơn tường", description: "Cần bao nhiêu viên gạch, mấy hộp, bao nhiêu lít sơn cho một căn phòng.", group: "Đời sống" },
   { href: "/tinh/quet-qr", title: "Quét mã QR", description: "Quét bằng camera hoặc ảnh: mở liên kết, xem mã chuyển khoản, lấy mật khẩu Wi-Fi.", group: "Đời sống" },
+  { href: "/tinh/loi-chuc", title: "Lời chúc theo dịp", description: "Lời chúc sinh nhật, đám cưới, tân gia, Tết cho bạn bè, gia đình, sếp; điền tên rồi chép.", group: "Đời sống" },
   { href: "/tinh/lich-am", title: "Đổi ngày âm dương", description: "Đổi dương lịch sang âm lịch và ngược lại, xem can chi của ngày và ngày lễ.", group: "Đời sống" },
   { href: "/tinh/dem-gio", title: "Đếm ngược, bấm giờ", description: "Hẹn giờ có chuông, đồng hồ bấm giờ theo vòng và Pomodoro.", group: "Đời sống" },
   { href: "/tinh/calo", title: "Tính calo và nước uống", description: "Năng lượng cần mỗi ngày (BMR, TDEE), mức ăn để giảm hay tăng cân, lượng nước nên uống.", group: "Sức khỏe" },
@@ -32,6 +33,7 @@ export const CALCULATORS = [
   { href: "/tinh/gia-hom-nay", title: "Giá vàng, xăng, tỷ giá hôm nay", description: "Giá vàng trong nước, xăng dầu Petrolimex và tỷ giá ngoại tệ gom một trang.", group: "Tra cứu" },
   { href: "/tinh/lich-cat-dien", title: "Tra lịch cắt điện", description: "Chọn tỉnh, thành để mở đúng trang tra cứu và tổng đài của điện lực phục vụ bạn.", group: "Tra cứu" },
   { href: "/tinh/phat-giao-thong", title: "Tra mức phạt giao thông", description: "Mức phạt, trừ điểm bằng lái cho các lỗi ô tô và xe máy thường gặp.", group: "Tra cứu" },
+  { href: "/tinh/bien-so", title: "Tra biển số xe", description: "Đầu số biển xe thuộc tỉnh, thành nào sau sáp nhập, và tra ngược mã theo tên tỉnh.", group: "Tra cứu" },
   { href: "/tinh/sap-nhap", title: "Tra xã, phường sau sáp nhập", description: "Địa chỉ cũ nay thuộc phường, xã nào và phường, xã mới gồm những đâu.", group: "Tra cứu" },
 ] as const;
 
