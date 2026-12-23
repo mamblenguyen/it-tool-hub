@@ -1,4 +1,4 @@
-import { Ticket, PlugZap, Siren, MapPinned, Car, GalleryVerticalEnd, CalendarCheck, Globe, Baby, BedDouble, CalendarHeart, Flame, Fuel, Moon, PaintRoller, Scale, SpellCheck, CreditCard, Timer, Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Ticket, PlugZap, Siren, MapPinned, Car, GalleryVerticalEnd, CalendarCheck, Globe, Baby, BedDouble, CalendarHeart, Flame, Fuel, Moon, PaintRoller, Scale, SpellCheck, CreditCard, Timer, Mail, Banknote, Cake, Calculator as CalculatorIcon, Coins, GraduationCap, HeartPulse, Landmark, Percent, PiggyBank, Ruler, Smile, Zap, Gamepad2, HeartHandshake, Palette, ScanQrCode, IdCard, Disc3, Binary, Box, Braces, Code2, Database, FileCode2, KeyRound, Network, Regex, ShieldCheck, Terminal, AlertOctagon, Boxes, Type, Brush, Eraser, Images, Layers, Sparkles, Wand, ZoomIn, Anchor, AudioLines, BarChart3, Briefcase, CalendarDays, ClipboardCheck, FileText, FileUp, FolderKanban, FolderTree, GitCompareArrows, Headphones, History, Image as ImageIcon, Keyboard, Languages, LayoutDashboard, MessageSquare, Mic, Newspaper, Server, SquarePen, Swords, TrendingUp, Users, type LucideIcon, BookUser, StickyNote, ShoppingBasket, CheckCheck } from "lucide-react";
 import type { ToolKey } from "@/core/tools/registry";
 import { CALCULATORS } from "@/modules/calculators/catalog";
 
@@ -20,6 +20,10 @@ export type NavLink = {
 
 export const TOOL_NAV: Record<ToolKey, readonly NavLink[]> = {
   "do-dung": [{ href: "/do-dung", label: "Xe & đồ dùng", icon: Car, exact: true }],
+  "so-dia-chi": [{ href: "/so-dia-chi", label: "Sổ địa chỉ", icon: BookUser, exact: true }],
+  "ghi-chu": [{ href: "/ghi-chu", label: "Ghi chú nhanh", icon: StickyNote, exact: true }],
+  "di-cho": [{ href: "/di-cho", label: "Đi chợ & ăn gì", icon: ShoppingBasket, exact: true }],
+  "thoi-quen": [{ href: "/thoi-quen", label: "Thói quen", icon: CheckCheck, exact: true }],
   flashcards: [{ href: "/flashcards", label: "Thẻ ghi nhớ", icon: GalleryVerticalEnd, exact: true }],
   voice: [
     { href: "/voice", label: "Đọc văn bản", icon: AudioLines, exact: true },
@@ -128,6 +132,10 @@ export const NAV_ORDER: readonly ToolKey[] = [
   "lucky-wheel",
   "do-dung",
   "flashcards",
+  "so-dia-chi",
+  "ghi-chu",
+  "di-cho",
+  "thoi-quen",
   "voice",
   "tasks",
   "news",
@@ -197,7 +205,7 @@ export function isActive(pathname: string, link: Pick<NavLink, "href" | "exact">
 export type MegaGroupDef = { id: string; label: string; hint: string; icon: LucideIcon; accent: string; tools: readonly ToolKey[] };
 
 export const MEGA_GROUPS: readonly MegaGroupDef[] = [
-  { id: "life", label: "Đời sống & tiền bạc", hint: "Nhắc việc, thu chi, QR, chia tiền", icon: HeartHandshake, accent: "bg-rose-500/10 text-rose-600 dark:text-rose-300", tools: ["reminders", "expense", "qr-pay", "split-bill", "do-dung", "lucky-wheel", "calendar", "news"] },
+  { id: "life", label: "Đời sống & tiền bạc", hint: "Nhắc việc, thu chi, QR, chia tiền", icon: HeartHandshake, accent: "bg-rose-500/10 text-rose-600 dark:text-rose-300", tools: ["ghi-chu", "so-dia-chi", "di-cho", "thoi-quen", "reminders", "expense", "qr-pay", "split-bill", "do-dung", "lucky-wheel", "calendar", "news"] },
   { id: "office", label: "Văn phòng & tài liệu", hint: "Công việc, PDF, dịch, giọng nói", icon: Briefcase, accent: "bg-violet-500/10 text-violet-600 dark:text-violet-300", tools: ["tasks", "docs", "scan-pdf", "pdf-to-word", "doc-compare", "translate-studio", "voice"] },
   { id: "media", label: "Ảnh & thiết kế", hint: "Ảnh thẻ, xử lý ảnh, AI, màu, QR", icon: Images, accent: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300", tools: ["id-photo", "image-studio", "ai-image-studio", "color-picker", "qr-maker"] },
   { id: "dev", label: "Lập trình", hint: "Dev Toolbox, database, phân tích dự án", icon: Code2, accent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300", tools: ["dev-studio", "db-studio", "project-analyzer"] },

@@ -26,6 +26,8 @@ const SOLID: Record<string, string> = {
   slate: "from-slate-500 to-slate-700",
   teal: "from-teal-400 to-teal-600",
   violet: "from-violet-400 to-violet-600",
+  yellow: "from-yellow-400 to-amber-500",
+  green: "from-green-400 to-green-600",
 };
 export const solidOf = (accent: string) => SOLID[/bg-([a-z]+)-/.exec(accent)?.[1] ?? ""] ?? SOLID.slate;
 

@@ -15,6 +15,10 @@ export const USER_DATA_KEYS: Partial<Record<ToolKey, readonly string[]>> = {
   "ai-image-studio": ["prompts"],
   "do-dung": ["book"],
   flashcards: ["library"],
+  "so-dia-chi": ["book"],
+  "ghi-chu": ["notes"],
+  "di-cho": ["list"],
+  "thoi-quen": ["habits"],
 };
 
 /** Giới hạn mỗi bản ghi (JSON), đủ cho vài trăm lượt chơi trong lịch sử. */

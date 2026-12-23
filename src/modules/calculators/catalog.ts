@@ -26,6 +26,7 @@ export const CALCULATORS = [
   { href: "/tinh/giac-ngu", title: "Tính giờ đi ngủ", description: "Nên ngủ và dậy lúc nào để trọn chu kỳ 90 phút, thức dậy đỡ mệt.", group: "Sức khỏe" },
   { href: "/tinh/ngay-cong", title: "Đếm ngày công, ngày phép", description: "Số ngày làm việc đã trừ lễ, Tết, nghỉ bù và số ngày phép năm được hưởng.", group: "Công việc & học tập" },
   { href: "/tinh/mui-gio", title: "Đổi múi giờ", description: "Xem cùng một thời điểm ở Việt Nam, Nhật, Mỹ, châu Âu để hẹn họp cho đúng.", group: "Công việc & học tập" },
+  { href: "/tinh/nghi-le", title: "Lịch nghỉ lễ", description: "Còn bao lâu đến kỳ nghỉ, nghỉ mấy ngày, xin phép ngày nào để được nghỉ dài hơn.", group: "Tra cứu" },
   { href: "/tinh/xo-so", title: "Kết quả và dò vé số", description: "Xổ số ba miền mới nhất, nhập số vé để biết trúng giải nào.", group: "Tra cứu" },
   { href: "/tinh/gia-hom-nay", title: "Giá vàng, xăng, tỷ giá hôm nay", description: "Giá vàng trong nước, xăng dầu Petrolimex và tỷ giá ngoại tệ gom một trang.", group: "Tra cứu" },
   { href: "/tinh/lich-cat-dien", title: "Tra lịch cắt điện", description: "Chọn tỉnh, thành để mở đúng trang tra cứu và tổng đài của điện lực phục vụ bạn.", group: "Tra cứu" },

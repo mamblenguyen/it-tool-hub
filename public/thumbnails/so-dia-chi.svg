@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" role="img" aria-label="SỔ ĐỊA CHỈ">
+  <rect width="400" height="200" fill="#0b1020"/>
+  <path d="M160 46h80v96h-80zM176 46v96M194 74h30M194 94h30M194 114h20" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="200" y="186" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">SỔ ĐỊA CHỈ</text>
+</svg>
