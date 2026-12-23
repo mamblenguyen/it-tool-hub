@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Prisma, type BoardGameKind, type BoardGameMatch } from "@/generated/prisma/client";
 import { db, type Tx } from "@/core/db";
+import { ONLINE_GAMES_ENABLED } from "@/core/features";
 import { AppError } from "@/core/errors";
 import { requireUser, toolRole } from "@/core/auth/session";
 import { publish } from "@/core/realtime/hub";
@@ -23,6 +24,7 @@ const toolOf = (kind: BoardGameKind) => (kind === "CHESS" ? "chess" : "xiangqi")
 const RESUME_MS = 24 * 3_600_000;
 
 export async function requireBoardGamePlayer(kind?: BoardGameKind) {
+  if (!ONLINE_GAMES_ENABLED) throw new AppError("NOT_FOUND", "Chế độ đấu online đang tắt");
   const user = await requireUser();
   if (kind && !toolRole(user, toolOf(kind))) throw new AppError("FORBIDDEN", "Bạn chưa được cấp quyền chơi game này");
   return user;

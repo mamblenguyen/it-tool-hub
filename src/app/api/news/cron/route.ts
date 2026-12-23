@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { NEWS_ENABLED } from "@/core/features";
 import { logger } from "@/core/logger";
 import { collectIfDue } from "@/modules/news/collector";
 
@@ -21,6 +22,7 @@ function authorized(req: Request): boolean {
 }
 
 export async function GET(req: Request) {
+  if (!NEWS_ENABLED) return NextResponse.json({ ran: false, reason: "Bản tin đang tắt" }, { status: 404 });
   if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
     const r = await collectIfDue();

@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { Prisma, type BattleshipMatch } from "@/generated/prisma/client";
 import { db, type Tx } from "@/core/db";
+import { ONLINE_GAMES_ENABLED } from "@/core/features";
 import { AppError } from "@/core/errors";
 import { requireUser, toolRole } from "@/core/auth/session";
 import { fire, hasWon, keyOf } from "../engine";
@@ -15,6 +16,7 @@ type ShotLog = { by: string; coordinate: string; result: "hit" | "miss" | "sunk"
 type ChatMessage = { id: string; userId: string; name: string; text: string; kind: "text" | "sticker"; at: string };
 
 export async function requireBattleshipPlayer() {
+  if (!ONLINE_GAMES_ENABLED) throw new AppError("NOT_FOUND", "Chế độ đấu online đang tắt");
   const user = await requireUser();
   if (!toolRole(user, "battleship")) throw new AppError("FORBIDDEN", "Bạn chưa được cấp quyền chơi Battleship");
   return user;

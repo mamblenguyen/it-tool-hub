@@ -22,6 +22,9 @@ export function vnToday(now = new Date()): Date {
   return utc(vn.getUTCFullYear(), vn.getUTCMonth() + 1, vn.getUTCDate());
 }
 
+/** Thời điểm cuối cùng của ngày hôm nay theo giờ Việt Nam. */
+export const endOfVNDay = (now = new Date()) => new Date(vnToday(now).getTime() + DAY - 7 * 3_600_000 - 1);
+
 /** Ngày âm `day` khớp với `date`; tháng thiếu thì ngày 30 rơi vào ngày 29 (ngày cuối tháng). */
 function matchesLunarDay(date: Date, day: number): boolean {
   const l = lunarOf(date);

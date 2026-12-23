@@ -46,7 +46,7 @@ export default async function RemindersPage() {
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 md:px-8">
       <div>
         <h1 className="text-2xl font-bold">Nhắc việc</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Giỗ, sinh nhật theo âm lịch, hóa đơn, đáo hạn. Đến ngày, thông báo hiện trên thiết bị của bạn.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Giỗ, sinh nhật theo âm lịch, hóa đơn, đáo hạn. Đến ngày, thông báo hiện trên thiết bị của bạn.{process.env.VERCEL ? " Bản này gửi một lượt vào khoảng 7 giờ sáng cho mọi lời nhắc trong ngày." : ""}</p>
       </div>
       <PushToggle publicKey={keys.publicKey} />
 

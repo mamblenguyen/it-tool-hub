@@ -1,9 +1,9 @@
 # Triển khai IT Tool Hub lên Vercel (CI/CD qua GitHub, một database PostgreSQL)
 
-Sau khi cài đặt xong, **mỗi lần push lên `main` và CI xanh, website tự động cập nhật**. Commit làm hỏng test **không bao giờ lên Production**. Database PostgreSQL được tạo và nối vào project ngay trong dashboard Vercel (mục **Storage**).
+Sau khi cài đặt xong, **mỗi lần push lên `production_vercel` và CI xanh, website tự động cập nhật**. Commit làm hỏng test **không bao giờ lên Production**. Database PostgreSQL được tạo và nối vào project ngay trong dashboard Vercel (mục **Storage**).
 
 ```
-push main ─▶ GitHub Actions "CI": lint · typecheck · test (DB thật) · build · smoke test
+push production_vercel ─▶ GitHub Actions "CI": lint · typecheck · test (DB thật) · build · smoke test
                 │ xanh
                 ▼
              GitHub Actions "Deploy Vercel" ─▶ Vercel build: prisma generate → prisma migrate deploy → next build
@@ -11,7 +11,7 @@ push main ─▶ GitHub Actions "CI": lint · typecheck · test (DB thật) · b
 push nhánh khác / Pull Request ─▶ CI  +  Vercel tự tạo bản Preview (địa chỉ riêng, không chạy migration)
 ```
 
-`vercel.json` tắt việc Vercel tự deploy nhánh `main` (`git.deploymentEnabled`), nên Production chỉ được phát hành qua workflow `deploy-vercel.yml` sau khi CI xanh.
+`vercel.json` tắt việc Vercel tự deploy nhánh `main` và `production_vercel` (`git.deploymentEnabled`), nên Production chỉ được phát hành qua workflow `deploy-vercel.yml` sau khi CI xanh.
 
 ## Bước 0. Những điều cần biết trước
 
@@ -22,9 +22,46 @@ push nhánh khác / Pull Request ─▶ CI  +  Vercel tự tạo bản Preview (
 | Giới hạn tốc độ (rate limit) | Lưu trong chính database (bảng `RateLimit`), nên mọi instance của Vercel dùng chung bộ đếm. Không cần Redis. |
 | Kích thước upload | Vercel từ chối request lớn hơn khoảng 4.5MB, nên file OpenAPI tối đa **4MB**, ảnh tối đa 2MB. |
 | Tìm kiếm | Không phân biệt hoa/thường nhưng **có phân biệt dấu** tiếng Việt (gõ "sap" sẽ không ra "sắp"). |
-| Gói Vercel | **Hub dùng cho công ty nên phải dùng gói Pro**: điều khoản gói Hobby chỉ cho dự án cá nhân, phi thương mại. Database Neon có gói miễn phí riêng, có thể nâng cấp khi cần. |
+| Gói Vercel | Điều khoản gói Hobby chỉ cho dự án **cá nhân hoặc phi thương mại**. Dùng cho công ty hoặc có doanh thu thì phải lên gói Pro. |
 | Công cụ Giọng nói | Chạy trên trình duyệt người dùng: lần đầu tải mô hình từ `huggingface.co` và thư viện WASM từ `cdn.jsdelivr.net` / `cdnjs.cloudflare.com`. Nếu mạng công ty chặn các tên miền này, công cụ không chạy được. |
 | Bí mật | Chuỗi kết nối chỉ nằm trong Vercel (và máy bạn khi cần chạy lệnh), **không bao giờ commit** vào Git. |
+
+## Khác biệt so với bản chạy trên VPS
+
+| Phần | Trên Vercel | Muốn đổi |
+|---|---|---|
+| Bản tin tổng hợp từ báo | **Tắt** (mở công khai thì cần giấy phép trang tổng hợp) | Thêm biến `FEATURE_NEWS=1` rồi Redeploy |
+| Đấu online cờ vua, cờ tướng, Battleship | **Tắt** (game người chơi đấu nhau qua máy chủ thuộc diện phải cấp phép). Vẫn chơi với máy và hai người một máy | Thêm biến `FEATURE_ONLINE_GAMES=1` rồi Redeploy |
+| Thông báo nhắc việc | Gửi **một lượt khoảng 7 giờ sáng** cho mọi lời nhắc trong ngày | Xem "Nhắc đúng giờ" bên dưới |
+| Sao lưu `/api/automation/backup` | Không chạy (không có `pg_dump`) | Dùng khôi phục của Neon, hoặc `pg_dump` từ máy bạn |
+| File MP3 bài nghe | Tối đa 4MB | |
+
+**Nhắc đúng giờ (không bắt buộc):** đặt biến `CRON_SECRET` (chuỗi ngẫu nhiên dài), rồi dùng một dịch vụ hẹn giờ ngoài gọi `GET https://TEN-MIEN/api/reminders/cron?exact=1` kèm header `Authorization: Bearer <CRON_SECRET>`. Mỗi lần gọi đánh thức database khoảng 5 phút: gọi mỗi 30 phút tốn chừng 30 CU-giờ một tháng trong hạn mức 100 của Neon miễn phí, gọi mỗi 5 phút thì database không bao giờ nghỉ và sẽ hết hạn mức.
+
+## Chuyển dữ liệu từ VPS sang Neon
+
+Làm khi đã quyết định dừng VPS. Dữ liệu trong Neon sẽ bị **thay toàn bộ** bằng dữ liệu của VPS.
+
+1. Trên VPS, dừng ứng dụng để không có dữ liệu mới, rồi sao lưu:
+   ```bash
+   sudo systemctl stop it-tool-hub
+   /opt/it-tool-hub/bin/backup.sh manual
+   ls -t /opt/it-tool-hub/backups | head -1
+   du -sh /opt/it-tool-hub/backups/*      # bản nén; Neon miễn phí chứa tối đa 1 GB
+   ```
+2. Trong trang Neon, lấy chuỗi kết nối **trực tiếp** (không qua pooler). Nếu database Neon đang có dữ liệu cần giữ, sao lưu nó trước.
+3. Trên VPS (đã có sẵn công cụ PostgreSQL 17), xóa sạch database Neon rồi khôi phục. **Lệnh đầu xóa mọi thứ đang có trong Neon**, kiểm tra kỹ chuỗi kết nối:
+   ```bash
+   export NEON='postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require'
+   psql "$NEON" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+   pg_restore --no-owner --single-transaction --dbname="$NEON" /opt/it-tool-hub/backups/TEN-FILE.dump
+   unset NEON
+   ```
+   Neon nên dùng PostgreSQL 17 trở lên (cùng hoặc mới hơn VPS).
+4. Deploy Vercel (đẩy `production_vercel`), mở `/api/health`, đăng nhập bằng tài khoản cũ và kiểm tra vài công cụ.
+5. Ổn rồi mới tắt hẳn VPS; giữ lại file `.dump` ở nơi an toàn. Chưa ổn thì `sudo systemctl start it-tool-hub` để chạy lại VPS.
+
+Đổi địa chỉ trang thì mọi người phải đăng nhập lại và **bật lại thông báo**; dữ liệu chỉ lưu trong trình duyệt (ví dụ thành tích game) không đi theo sang tên miền mới.
 
 ## Bước 1. Chuẩn bị tài khoản
 
@@ -141,7 +178,7 @@ Làm một lần, trước khi mọi người bắt đầu dùng Hub: xem [CHUYE
 
 | Bạn làm | CI (GitHub Actions) | CD (Vercel) |
 |---|---|---|
-| Push lên `main` | Chạy kiểm tra | **Chỉ khi CI xanh**: workflow "Deploy Vercel" build trên Vercel và **phát hành Production**, tự chạy migration database, rồi kiểm tra `/api/health` |
+| Push lên `production_vercel` | Chạy kiểm tra | **Chỉ khi CI xanh**: workflow "Deploy Vercel" build trên Vercel và **phát hành Production**, tự chạy migration database, rồi kiểm tra `/api/health` |
 | Push lên nhánh khác / mở Pull Request | Chạy kiểm tra | Tạo bản **Preview** với địa chỉ riêng; **không** chạy migration |
 
 - **CI** (`.github/workflows/ci.yml`): dựng PostgreSQL tạm, áp migration, chạy lint, typecheck, toàn bộ test (có test tích hợp với database thật), build production, và `npm run smoke` (kiểm tra bảo mật/phân quyền qua HTTP). Kết quả hiện ở tab **Actions** và dấu ✓/✗ cạnh commit.

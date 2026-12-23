@@ -1,4 +1,5 @@
 "use client";
+import { ONLINE_GAMES_ENABLED } from "@/core/features";
 
 import { useEffect, useMemo, useState } from "react";
 import { type PieceSymbol, type Square } from "chess.js";
@@ -62,7 +63,7 @@ export function ChessGame({ onOnline }: { onOnline: () => void }) {
 }
 
 function GameMenu({ title, subtitle, difficulty, setDifficulty, onMode }: { title: string; subtitle: string; difficulty: Difficulty; setDifficulty: (value: Difficulty) => void; onMode: (mode: Mode) => void }) {
-  return <main className={`${styles.landing} ${polish.landing} ${menuPolish.menu}`}><p>STRATEGY GAME STUDIO</p><h1>{title}</h1><h2>{subtitle}</h2><label>Độ khó AI <select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>{DIFFICULTIES.map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}</select></label><div className={styles.modeCards}><button onClick={() => onMode("ai")}><Bot /><b>ĐẤU VỚI MÁY</b><span>5 cấp độ AI</span></button><button onClick={() => onMode("local")}><Users /><b>HAI NGƯỜI CÙNG MÁY</b><span>Luân phiên trên một bàn</span></button><button onClick={() => onMode("online")}><Swords /><b>MULTIPLAYER</b><span>Phòng riêng realtime</span></button><button onClick={() => onMode("training")}><Lightbulb /><b>LUYỆN TẬP</b><span>Luật và cách đi quân</span></button></div></main>;
+  return <main className={`${styles.landing} ${polish.landing} ${menuPolish.menu}`}><p>STRATEGY GAME STUDIO</p><h1>{title}</h1><h2>{subtitle}</h2><label>Độ khó AI <select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>{DIFFICULTIES.map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}</select></label><div className={styles.modeCards}><button onClick={() => onMode("ai")}><Bot /><b>ĐẤU VỚI MÁY</b><span>5 cấp độ AI</span></button><button onClick={() => onMode("local")}><Users /><b>HAI NGƯỜI CÙNG MÁY</b><span>Luân phiên trên một bàn</span></button>{ONLINE_GAMES_ENABLED && <button onClick={() => onMode("online")}><Swords /><b>MULTIPLAYER</b><span>Phòng riêng realtime</span></button>}<button onClick={() => onMode("training")}><Lightbulb /><b>LUYỆN TẬP</b><span>Luật và cách đi quân</span></button></div></main>;
 }
 export function GameShell({ title, subtitle, onBack, children }: { title: string; subtitle: string; onBack: () => void; children: React.ReactNode }) { return <main className={`${styles.gameShell} ${polish.shell}`}><header><div><p>LIVE MATCH</p><h1>{title}</h1><span>{subtitle}</span></div><button onClick={onBack}>VỀ MENU</button></header>{children}</main>; }
 export function Training({ title, items, onBack }: { title: string; items: string[]; onBack: () => void }) { return <main className={styles.training}><p>TRAINING ACADEMY</p><h1>{title}</h1><div>{items.map((item, index) => <article key={item}><b>{String(index + 1).padStart(2, "0")}</b><p>{item}</p></article>)}</div><button onClick={onBack}>HOÀN THÀNH</button></main>; }

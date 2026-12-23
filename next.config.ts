@@ -9,7 +9,14 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
 ];
 
+// xem src/core/features.ts
+const feature = (name: string) => process.env[name] || (process.env.VERCEL ? "0" : "1");
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_FEATURE_NEWS: feature("FEATURE_NEWS"),
+    NEXT_PUBLIC_FEATURE_ONLINE_GAMES: feature("FEATURE_ONLINE_GAMES"),
+  },
   poweredByHeader: false,
   // VPS deployments (deploy/vps, .github/workflows/deploy-vps.yml) ship a self-contained server (`node server.js`)
   // instead of the whole node_modules. Vercel builds leave this unset and behave exactly as before.

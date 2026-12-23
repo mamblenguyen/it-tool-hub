@@ -1,3 +1,4 @@
+import { NEWS_ENABLED, ONLINE_GAMES_ENABLED } from "../features";
 import { Anchor, AudioLines, BarChart3, BookOpen, Box, CalendarDays, Code2, Database, FileText, GitCompareArrows, Headphones, ImageIcon, Keyboard, Languages, Newspaper, SquareKanban, Swords, WandSparkles, type LucideIcon, BellRing, QrCode, ScanLine, Users, Wallet, Palette, ScanQrCode, IdCard, Disc3, Car, GalleryVerticalEnd, BookUser, StickyNote, ShoppingBasket, CheckCheck } from "lucide-react";
 
 /**
@@ -56,7 +57,7 @@ export type ToolDefinition = {
 export type ToolCategory = "tool" | "game";
 export const TOOL_CATEGORY_LABEL: Record<ToolCategory, string> = { tool: "Công cụ", game: "Trò chơi" };
 
-export const TOOLS = [
+const ALL_TOOLS = [
   {
     key: "docs",
     category: "tool",
@@ -331,15 +332,15 @@ export const TOOLS = [
   },
   {
     key: "chess", category: "game", name: "Cờ vua", href: "/chess", icon: Swords,
-    description: "Cờ vua luật chuẩn: đấu AI 5 cấp độ, hai người cùng máy hoặc phòng realtime có đồng hồ.",
+    description: ONLINE_GAMES_ENABLED ? "Cờ vua luật chuẩn: đấu AI 5 cấp độ, hai người cùng máy hoặc phòng realtime có đồng hồ." : "Cờ vua luật chuẩn: đấu AI 5 cấp độ hoặc hai người cùng máy.",
     accent: "bg-slate-500/10 text-slate-700 dark:text-slate-300", thumbnail: "/games/chess/thumbnail.svg", badge: "Mới",
-    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi với máy, tại chỗ và multiplayer realtime" }], settings: [],
+    roles: [{ value: "PLAYER", label: "Người chơi", description: ONLINE_GAMES_ENABLED ? "Chơi với máy, tại chỗ và multiplayer realtime" : "Chơi với máy và tại chỗ" }], settings: [],
   },
   {
     key: "xiangqi", category: "game", name: "Cờ tướng", href: "/xiangqi", icon: Swords,
-    description: "Cờ tướng đầy đủ luật: đấu AI 5 cấp độ, hai người cùng máy hoặc phòng realtime có đồng hồ.",
+    description: ONLINE_GAMES_ENABLED ? "Cờ tướng đầy đủ luật: đấu AI 5 cấp độ, hai người cùng máy hoặc phòng realtime có đồng hồ." : "Cờ tướng đầy đủ luật: đấu AI 5 cấp độ hoặc hai người cùng máy.",
     accent: "bg-red-500/10 text-red-700 dark:text-red-300", thumbnail: "/games/xiangqi/thumbnail.svg", badge: "Mới",
-    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi với máy, tại chỗ và multiplayer realtime" }], settings: [],
+    roles: [{ value: "PLAYER", label: "Người chơi", description: ONLINE_GAMES_ENABLED ? "Chơi với máy, tại chỗ và multiplayer realtime" : "Chơi với máy và tại chỗ" }], settings: [],
   },
   {
     key: "dev-studio",
@@ -568,8 +569,11 @@ export const TOOLS = [
   },
 ] as const satisfies readonly ToolDefinition[];
 
-export type ToolKey = (typeof TOOLS)[number]["key"];
-export type ToolRoleOf<K extends ToolKey> = Extract<(typeof TOOLS)[number], { key: K }>["roles"][number]["value"];
+/** Tool đang bật ở bản triển khai này: tool đã tắt không có trong menu, không cấp quyền được, không mở được. */
+export const TOOLS: readonly (typeof ALL_TOOLS)[number][] = ALL_TOOLS.filter((t) => NEWS_ENABLED || t.key !== "news");
+
+export type ToolKey = (typeof ALL_TOOLS)[number]["key"];
+export type ToolRoleOf<K extends ToolKey> = Extract<(typeof ALL_TOOLS)[number], { key: K }>["roles"][number]["value"];
 
 export const TOOL_KEYS = TOOLS.map((t) => t.key) as ToolKey[];
 

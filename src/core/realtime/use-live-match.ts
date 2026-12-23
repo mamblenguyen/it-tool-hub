@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { shouldPause } from "./idle";
 import type { LivePayload } from "./stream";
 
 export type Connection = "connecting" | "live" | "offline";
@@ -32,18 +33,33 @@ export function useLiveMatch<T extends Versioned>(base: string) {
   }, []);
 
   const id = live?.match.id;
+  const status = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    status.current = (live?.match as { status?: string } | undefined)?.status;
+  });
   useEffect(() => {
     if (!id) return;
     let source: EventSource | null = null;
     let open = false;
+    let paused = false;
+    let activeAt = Date.now();
+    let lastData = "";
     const start = () => {
+      paused = false;
       source?.close();
       source = new EventSource(`${base}/${id}/stream`);
       source.onopen = () => {
         open = true;
         setConnection("live");
       };
-      source.onmessage = (event) => apply(JSON.parse(event.data));
+      source.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        // nối lại cũng nhận một bản y như cũ: chỉ tính là có chuyện mới khi trận thật sự đổi
+        const key = JSON.stringify(data.match);
+        if (key !== lastData) activeAt = Date.now();
+        lastData = key;
+        apply(data);
+      };
       source.onerror = () => {
         open = false;
         setConnection("offline");
@@ -52,7 +68,7 @@ export function useLiveMatch<T extends Versioned>(base: string) {
     start();
     // luồng đứt: vẫn cập nhật bằng GET và thử mở lại nếu trình duyệt đã bỏ cuộc
     const fallback = window.setInterval(async () => {
-      if (open || document.hidden) return;
+      if (open || paused || document.hidden) return;
       try {
         const res = await fetch(`${base}/${id}`, { cache: "no-store" });
         if (res.ok) apply(await res.json());
@@ -63,14 +79,33 @@ export function useLiveMatch<T extends Versioned>(base: string) {
     }, 3_000);
     // điện thoại mở lại sau khi khóa màn hình: nối lại ngay
     const wake = () => {
-      if (!document.hidden) start();
+      if (document.hidden) return;
+      activeAt = Date.now();
+      start();
     };
+    // người chơi chạm lại vào trang: nối lại nếu đã tạm ngừng
+    const touch = () => {
+      activeAt = Date.now();
+      if (paused) start();
+    };
+    const idle = window.setInterval(() => {
+      if (paused || !shouldPause(status.current, document.hidden, Date.now() - activeAt)) return;
+      paused = true;
+      open = false;
+      source?.close();
+      setConnection("offline");
+    }, 15_000);
+    window.addEventListener("pointerdown", touch);
+    window.addEventListener("keydown", touch);
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
     return () => {
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
       window.clearInterval(fallback);
+      window.clearInterval(idle);
+      window.removeEventListener("pointerdown", touch);
+      window.removeEventListener("keydown", touch);
       source?.close();
     };
   }, [base, id, apply]);
