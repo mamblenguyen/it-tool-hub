@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluate, formatResult, toInput } from "./scientific";
-import { moneyToWords, numberToWords } from "./words";
+import { moneyToWords, numberToWords, readNumber } from "./words";
 import { flatPayment, installment } from "./installment";
 import { compareUnitPrices, paint, tiles, tripCost } from "./household";
 import { cycles, energy, parseClock, pregnancy, sleepTimes } from "./wellness";
@@ -50,8 +50,35 @@ describe("đọc số thành chữ", () => {
     expect(numberToWords("1.000.000.000.001")).toBe("một nghìn tỷ không trăm linh một");
     expect(moneyToWords("12.500.000")).toBe("Mười hai triệu năm trăm nghìn đồng");
   });
-  it("từ chối số lẻ, chữ và số quá dài", () => {
-    for (const bad of ["", "1,5", "abc", "1".repeat(19)]) expect(numberToWords(bad)).toBeNull();
+  it("từ chối chữ, dấu chấm đặt sai và số quá dài", () => {
+    for (const bad of ["", "abc", "3.5", "12.50", "1,", ",5", "1,2,3", "1".repeat(19), "1,1234567"]) expect(numberToWords(bad)).toBeNull();
+  });
+  it("số lẻ", () => {
+    expect(numberToWords("3,5")).toBe("ba phẩy năm");
+    expect(numberToWords("3,50")).toBe("ba phẩy năm");
+    expect(numberToWords("3,05")).toBe("ba phẩy không năm");
+    expect(numberToWords("0,25")).toBe("không phẩy hai mươi lăm");
+    expect(numberToWords("3,14159")).toBe("ba phẩy một bốn một năm chín");
+    expect(numberToWords("-0,5")).toBe("âm không phẩy năm");
+    expect(numberToWords("-0")).toBe("không");
+  });
+  it("đơn vị và chữ chẵn", () => {
+    expect(readNumber("12.500.000", { unit: "vnd", even: true })).toBe("Mười hai triệu năm trăm nghìn đồng chẵn");
+    expect(readNumber("12,5", { unit: "usd", even: true })).toBe("Mười hai đô la Mỹ và năm mươi xu");
+    expect(readNumber("2", { unit: "eur", even: true })).toBe("Hai euro chẵn");
+    expect(readNumber("75,5", { unit: "m2", even: true })).toBe("Bảy mươi lăm phẩy năm mét vuông");
+    expect(readNumber("2", { unit: "kg" })).toBe("Hai ki-lô-gam");
+  });
+  it("tiếng Anh", () => {
+    const en = (v: string, unit: "none" | "usd" | "vnd" | "m2" = "none", even = false) => readNumber(v, { unit, even, lang: "en" });
+    expect(en("0")).toBe("zero");
+    expect(en("115")).toBe("one hundred fifteen");
+    expect(en("1.000.021")).toBe("one million twenty-one");
+    expect(en("2.000.000.000.000.000")).toBe("two quadrillion");
+    expect(en("12.500.000", "vnd", true)).toBe("Twelve million five hundred thousand Vietnamese dong only");
+    expect(en("1", "usd", true)).toBe("One US dollar only");
+    expect(en("1,01", "usd")).toBe("One US dollar and one cent");
+    expect(en("-3,5", "m2")).toBe("Minus three point five square metres");
   });
 });
 

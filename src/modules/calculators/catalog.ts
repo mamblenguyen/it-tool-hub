@@ -13,7 +13,7 @@ export const CALCULATORS = [
   { href: "/tinh/gpa", title: "Tính điểm GPA", description: "Điểm trung bình học kỳ và tích lũy, quy đổi hệ 10 sang hệ 4, điểm cần đạt kỳ tới.", group: "Công việc & học tập" },
   { href: "/tinh/emoji", title: "Bảng emoji", description: "Tìm bằng tiếng Việt, bấm là chép, soạn nhiều emoji một lần.", group: "Công việc & học tập" },
   { href: "/tinh/may-tinh", title: "Máy tính khoa học", description: "Máy tính bỏ túi trên web: phần trăm, lũy thừa, căn, lượng giác, có lịch sử phép tính.", group: "Công việc & học tập" },
-  { href: "/tinh/doc-so", title: "Đọc số thành chữ", description: "Đổi số tiền thành chữ tiếng Việt để ghi phiếu thu, hợp đồng, rồi chép một chạm.", group: "Tiền bạc" },
+  { href: "/tinh/doc-so", title: "Đọc số thành chữ", description: "Đổi số tiền, diện tích, khối lượng thành chữ tiếng Việt và tiếng Anh để ghi phiếu thu, hợp đồng, hóa đơn.", group: "Tiền bạc" },
   { href: "/tinh/tra-gop", title: "Tính lãi thật khi trả góp", description: "Mua trả góp thật ra chịu lãi bao nhiêu một năm, đắt hơn mua thẳng bao nhiêu.", group: "Tiền bạc" },
   { href: "/tinh/so-gia", title: "So sánh giá theo đơn vị", description: "Gói nào rẻ hơn khi khác khối lượng: tính đơn giá và phần trăm chênh lệch.", group: "Tiền bạc" },
   { href: "/tinh/tien-xang", title: "Tính tiền xăng chuyến đi", description: "Nhiên liệu cần, tổng chi phí và mỗi người góp bao nhiêu.", group: "Đời sống" },

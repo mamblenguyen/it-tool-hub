@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Label, Select } from "@/components/ui/form";
 import { flatPayment, installment } from "./installment";
-import { moneyToWords, numberToWords, MAX_DIGITS } from "./words";
+import { isCurrency, readNumber, MAX_DECIMALS, MAX_DIGITS, UNITS, type Unit } from "./words";
 import { compareUnitPrices } from "./household";
 import { card, Field, Line, Note, num, Tabs, vnd } from "./ui";
 
@@ -11,9 +12,13 @@ const pct = (n: number) => `${n.toLocaleString("vi-VN", { maximumFractionDigits:
 
 export function NumberToWords() {
   const [value, setValue] = useState("12.500.000");
+  const [unit, setUnit] = useState<Unit>("vnd");
+  const [even, setEven] = useState(false);
   const [copied, setCopied] = useState("");
-  const money = moneyToWords(value);
-  const plain = numberToWords(value);
+  const vi = readNumber(value, { unit, even });
+  const en = readNumber(value, { unit, even, lang: "en" });
+  // có đơn vị thì là một câu trên chứng từ, thêm dấu chấm cuối
+  const end = unit === "none" ? "" : ".";
 
   const copy = async (text: string) => {
     try {
@@ -26,10 +31,22 @@ export function NumberToWords() {
 
   return (
     <section className={`${card} space-y-3`}>
-      <Field id="words-n" label="Số cần đọc" value={value} onChange={setValue} inputMode="numeric" hint={`Số nguyên, tối đa ${MAX_DIGITS} chữ số. Gõ kèm dấu chấm ngăn nghìn cũng được.`} />
-      {money && plain ? (
+      <Field id="words-n" label="Số cần đọc" value={value} onChange={setValue} inputMode="decimal" hint={`Dấu chấm ngăn nghìn, dấu phẩy cho phần lẻ (vd 1.250,5). Tối đa ${MAX_DIGITS} chữ số, ${MAX_DECIMALS} số lẻ.`} />
+      <div>
+        <Label htmlFor="words-unit">Đơn vị</Label>
+        <Select id="words-unit" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
+          {UNITS.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
+        </Select>
+      </div>
+      {isCurrency(unit) && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={even} onChange={(e) => setEven(e.target.checked)} />
+          Thêm “chẵn” (tiếng Anh: “only”) khi số tiền không lẻ
+        </label>
+      )}
+      {vi && en ? (
         <>
-          {[{ title: "Đọc tiền (ghi phiếu thu, hợp đồng)", text: `${money}.` }, { title: "Đọc số", text: plain }].map((r) => (
+          {[{ title: "Tiếng Việt", text: `${vi}${end}` }, { title: "Tiếng Anh", text: `${en}${end}` }].map((r) => (
             <div key={r.title} className="rounded-lg border bg-muted/40 p-3">
               <p className="text-xs text-muted-foreground">{r.title}</p>
               <p className="mb-2 text-lg font-semibold">{r.text}</p>
@@ -38,7 +55,7 @@ export function NumberToWords() {
           ))}
         </>
       ) : (
-        <p role="alert" className="text-sm text-destructive">Chỉ nhập số nguyên, không có chữ hay phần lẻ.</p>
+        <p role="alert" className="text-sm text-destructive">Số chưa đúng. Ví dụ hợp lệ: 3,5 hoặc 12.500.000 (phần lẻ dùng dấu phẩy, không dùng dấu chấm).</p>
       )}
     </section>
   );
