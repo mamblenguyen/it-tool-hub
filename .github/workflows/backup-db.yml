@@ -1,0 +1,75 @@
+name: Sao lưu database
+
+# Mỗi ngày: pg_dump database Neon → mã hóa → tải lên Google Drive, giữ 30 ngày. Cách cài và khôi phục: docs/SAO-LUU.md
+# Repo công khai thì nhật ký chạy ai cũng đọc được: không in chuỗi kết nối, không lưu file làm artifact.
+on:
+  schedule:
+    - cron: "17 19 * * *" # 02:17 sáng giờ Việt Nam (GitHub có thể chạy trễ)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # chưa cài đặt thì bỏ qua, không báo lỗi mỗi ngày
+    if: vars.BACKUP_ENABLED == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEON_URL: ${{ secrets.NEON_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      RCLONE_CONFIG_GDRIVE_TYPE: drive
+      RCLONE_CONFIG_GDRIVE_SCOPE: drive.file # rclone chỉ thấy file do chính nó tạo
+      RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+      RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+      RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
+      FOLDER: gdrive:it-tool-hub-backup
+    steps:
+      - name: Kiểm tra cài đặt và che thông tin database
+        run: |
+          for v in NEON_URL BACKUP_PASSPHRASE RCLONE_CONFIG_GDRIVE_CLIENT_ID RCLONE_CONFIG_GDRIVE_CLIENT_SECRET RCLONE_CONFIG_GDRIVE_TOKEN; do
+            [ -n "${!v}" ] || { echo "::error::Thiếu secret cho $v (xem docs/SAO-LUU.md)"; exit 1; }
+          done
+          python3 -c 'import os, urllib.parse as u
+          p = u.urlsplit(os.environ["NEON_URL"])
+          for part in (p.hostname, p.password):
+              if part: print("::add-mask::" + part)'
+
+      - name: Cài pg_dump 18 và rclone
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common rclone >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-18 >/dev/null
+
+      - name: Sao lưu, mã hóa và kiểm tra lại
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          PG=/usr/lib/postgresql/18/bin
+          name="hub-$(TZ=Asia/Ho_Chi_Minh date +%Y%m%d-%H%M%S).dump"
+          "$PG/pg_dump" --format=custom --no-owner --file="$name" --dbname="$NEON_URL"
+          # file rỗng hoặc thiếu bảng tài khoản thì không được coi là bản sao lưu
+          "$PG/pg_restore" --list "$name" | grep 'TABLE DATA public User ' >/dev/null || { echo "::error::Bản sao lưu thiếu bảng User"; exit 1; }
+          gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "$name.gpg" "$name" <<<"$BACKUP_PASSPHRASE"
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 0 --decrypt "$name.gpg" <<<"$BACKUP_PASSPHRASE" | cmp - "$name"
+          rm "$name"
+          echo "FILE=$name.gpg" >>"$GITHUB_ENV"
+
+      - name: Tải lên Google Drive
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          rclone copy "$FILE" "$FOLDER/"
+          [ "$(rclone lsf --format s "$FOLDER/$FILE")" = "$(stat -c %s "$FILE")" ] || { echo "::error::File trên Drive không khớp kích thước"; exit 1; }
+          echo "Đã tải $FILE ($(du -h "$FILE" | cut -f1))"
+
+      # chỉ chạy khi bản mới đã lên Drive; bản cũ vào Thùng rác của Drive
+      - name: Bỏ bản cũ hơn 30 ngày
+        run: rclone delete "$FOLDER/" --min-age 30d --include "hub-*.dump.gpg"
