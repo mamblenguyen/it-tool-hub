@@ -3,7 +3,8 @@
   "framework": "nextjs",
   "buildCommand": "npm run build:vercel",
   "crons": [
-    { "path": "/api/reminders/cron", "schedule": "0 0 * * *" }
+    { "path": "/api/reminders/cron", "schedule": "0 0 * * *" },
+    { "path": "/api/backup/cron", "schedule": "0 19 * * *" }
   ],
   "regions": [
     "sin1"

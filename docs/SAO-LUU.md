@@ -1,76 +1,37 @@
-# Sao lưu database Neon lên Google Drive
+# Sao lưu database lên Google Drive
 
-Mỗi ngày khoảng 2 giờ sáng, GitHub Actions ([backup-db.yml](../.github/workflows/backup-db.yml)) xuất toàn bộ database,
-mã hóa bằng mật khẩu của bạn, tải vào thư mục `it-tool-hub-backup` trên Google Drive và giữ 30 ngày.
+## Cách dùng: trang Quản trị → Sao lưu
 
-## Cài một lần
+Đăng nhập tài khoản Super Admin, mở `/admin/backup` và làm ba bước ghi trên trang:
 
-### 1. Tạo mã đăng nhập Google của riêng bạn
+1. Tạo ứng dụng Google: bật **Google Drive API**, bấm **Publish app**, tạo OAuth client loại **Web application**
+   và thêm đúng **Authorized redirect URI** mà trang hiển thị.
+2. Nhập Client ID, Client secret và mật khẩu mã hóa (từ 12 ký tự). **Lưu mật khẩu này vào trình quản lý mật khẩu:
+   mất nó thì không mở được bản sao lưu nào.**
+3. Bấm **Kết nối Google Drive**, rồi **Sao lưu ngay** để thử.
 
-Tại https://console.cloud.google.com (đăng nhập tài khoản Google sẽ chứa bản sao lưu):
+Sau đó Vercel Cron tự sao lưu mỗi đêm khoảng 2 giờ (gói Hobby có thể trễ trong vòng một giờ) vào thư mục
+`it-tool-hub-backup`, giữ 30 ngày (bản cũ hơn vào thùng rác Drive). Lỗi hiện ngay trên trang này.
 
-1. Tạo một project mới.
-2. **APIs & Services → Library**: tìm **Google Drive API**, bấm **Enable**.
-3. **Google Auth platform** (màn hình xin quyền): chọn **External**, điền tên ứng dụng và email.
-4. **Audience**: bấm **Publish app**. Để ở chế độ thử (Testing) thì đăng nhập hết hạn sau 7 ngày và sao lưu sẽ dừng.
-5. **Clients → Create client**: loại **Desktop app**. Giữ lại **Client ID** và **Client secret**.
-
-Tên mục trên Google có thể khác đôi chút. Xem thêm https://rclone.org/drive/#making-your-own-client-id
-
-### 2. Kết nối rclone với Drive (trên máy bạn)
-
-```powershell
-winget install Rclone.Rclone
-```
-
-Mở lại terminal rồi chạy `rclone config`:
-
-| Câu hỏi | Trả lời |
-|---|---|
-| New remote | `n` |
-| name | `gdrive` |
-| Storage | `drive` |
-| client_id, client_secret | dán từ bước 1 |
-| scope | chọn **drive.file** |
-| service_account_file | Enter (bỏ trống) |
-| Edit advanced config | `n` |
-| Use web browser | `y`, đăng nhập Google và đồng ý (cảnh báo "chưa xác minh" là bình thường với ứng dụng của chính bạn) |
-| Shared Drive | `n` |
-
-### 3. Đưa cấu hình lên GitHub
-
-```powershell
-cd E:\LapTrinh\Web\IT-Tool-Hub
-node scripts/setup-backup.mjs
-```
-
-Lệnh sẽ hỏi chuỗi kết nối Neon (Vercel → Storage → database → `.env.local` → **Show secret** → `DATABASE_URL_UNPOOLED`)
-và mật khẩu mã hóa. **Lưu mật khẩu này vào trình quản lý mật khẩu: mất nó thì không mở được bản sao lưu nào.**
-
-### 4. Chạy thử
-
-```powershell
-gh workflow run backup-db.yml
-gh run watch
-```
-
-Thành công thì trên Drive có file `hub-<ngày>-<giờ>.dump.gpg`. Lịch hằng ngày chỉ chạy khi file workflow đã có trên nhánh `main`.
+- Địa chỉ trang đổi (tên miền mới) thì thêm redirect URI mới ở Google.
+- Đổi chuỗi kết nối database thì phải nhập lại Client secret, mật khẩu và kết nối lại Drive. Đặt biến môi trường
+  `SETTINGS_KEY` (chuỗi ngẫu nhiên dài) trước khi cài đặt nếu muốn tránh việc này.
+- Máy chủ tự quản (VPS) không có lịch tự chạy cho tính năng này, chỉ có nút **Sao lưu ngay**.
 
 ## Khôi phục
 
-Cần `gpg` (có sẵn trong Git Bash) và `pg_restore` bản 18 trở lên (PostgreSQL command line tools).
+Tải file `hub-<ngày>-<giờ>.hubbk` từ Drive. Chuẩn bị database đích đã có cấu trúc bảng, rồi nạp dữ liệu:
 
-```bash
-gpg --output hub.dump --decrypt hub-YYYYMMDD-HHMMSS.dump.gpg
-pg_restore --clean --if-exists --no-owner --single-transaction --dbname="CHUOI_KET_NOI_TRUC_TIEP" hub.dump
-rm hub.dump
+```powershell
+$env:DATABASE_URL = "CHUOI_KET_NOI_DICH"; npx prisma migrate deploy
+npx tsx scripts/restore-backup.ts hub-YYYYMMDD-HHMMSS.hubbk
 ```
 
-Lệnh khôi phục **ghi đè** dữ liệu đang có. Muốn xem thử trước, khôi phục vào một branch mới trên Neon.
+Lệnh khôi phục **xóa toàn bộ dữ liệu** ở database đích trước khi nạp. Muốn xem thử, khôi phục vào một branch mới
+trên Neon. Phiên đăng nhập và cấu hình sao lưu không nằm trong bản sao lưu.
 
-## Lưu ý
+## Cách khác: GitHub Actions
 
-- Sao lưu lỗi thì GitHub gửi email cho bạn.
-- Repo công khai không có hoạt động trong 60 ngày thì GitHub **tắt lịch chạy**. Nhận email báo thì vào tab **Actions** bấm **Enable**.
-- Đổi mật khẩu database trên Neon, hoặc thu hồi quyền của ứng dụng trong tài khoản Google, thì chạy lại bước 3.
-- Tắt sao lưu: `gh variable set BACKUP_ENABLED --body 0`.
+[backup-db.yml](../.github/workflows/backup-db.yml) dùng `pg_dump` và chỉ chạy khi biến `BACKUP_ENABLED` bằng `1`
+(cài bằng `node scripts/setup-backup.mjs`, cần rclone đã đăng nhập remote `gdrive`). Dùng trang Quản trị thì không
+cần cài phần này.

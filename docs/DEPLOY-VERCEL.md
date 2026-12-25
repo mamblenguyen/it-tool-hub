@@ -33,7 +33,7 @@ push nhánh khác / Pull Request ─▶ CI  +  Vercel tự tạo bản Preview (
 | Bản tin tổng hợp từ báo | **Tắt** (mở công khai thì cần giấy phép trang tổng hợp) | Thêm biến `FEATURE_NEWS=1` rồi Redeploy |
 | Đấu online cờ vua, cờ tướng, Battleship | **Tắt** (game người chơi đấu nhau qua máy chủ thuộc diện phải cấp phép). Vẫn chơi với máy và hai người một máy | Thêm biến `FEATURE_ONLINE_GAMES=1` rồi Redeploy |
 | Thông báo nhắc việc | Gửi **một lượt khoảng 7 giờ sáng** cho mọi lời nhắc trong ngày | Xem "Nhắc đúng giờ" bên dưới |
-| Sao lưu `/api/automation/backup` | Không chạy (không có `pg_dump`) | Dùng khôi phục của Neon, hoặc `pg_dump` từ máy bạn |
+| Sao lưu `/api/automation/backup` (n8n) | Không chạy (không có `pg_dump`) | Dùng **Quản trị → Sao lưu**, xem [SAO-LUU.md](SAO-LUU.md) |
 | File MP3 bài nghe | Tối đa 4MB | |
 
 **Nhắc đúng giờ (không bắt buộc):** đặt biến `CRON_SECRET` (chuỗi ngẫu nhiên dài), rồi dùng một dịch vụ hẹn giờ ngoài gọi `GET https://TEN-MIEN/api/reminders/cron?exact=1` kèm header `Authorization: Bearer <CRON_SECRET>`. Mỗi lần gọi đánh thức database khoảng 5 phút: gọi mỗi 30 phút tốn chừng 30 CU-giờ một tháng trong hạn mức 100 của Neon miễn phí, gọi mỗi 5 phút thì database không bao giờ nghỉ và sẽ hết hạn mức.
