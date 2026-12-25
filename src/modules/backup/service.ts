@@ -4,14 +4,13 @@ import { db } from "@/core/db";
 import { databaseUrl, pgConfig } from "@/core/db-config";
 import { AppError } from "@/core/errors";
 import { rateLimit } from "@/core/rate-limit";
+import { serverSecret } from "@/core/secret";
 import { exportDatabase } from "./dump";
 import { accessToken, uploadBackup } from "./drive";
 import { openSecret, sealBackup, sealSecret } from "./format";
 
 /** Cài đặt lưu ở ToolSetting, tool = "backup". Bí mật được mã hóa bằng khóa chỉ máy chủ có. */
 const TOOL = "backup";
-
-const serverSecret = () => process.env.SETTINGS_KEY || databaseUrl() || "";
 
 export async function backupConfig() {
   const rows = await db.toolSetting.findMany({ where: { tool: TOOL }, select: { key: true, value: true } });

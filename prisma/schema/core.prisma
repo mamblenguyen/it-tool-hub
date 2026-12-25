@@ -35,6 +35,7 @@ model User {
   workspaceRole      WorkspaceRole @default(MEMBER)
 
   sessions     Session[]
+  twoFactor    TwoFactor?
   toolAccess   ToolAccess[] @relation("ToolAccessUser")
   grantedTools ToolAccess[] @relation("ToolAccessGrantedBy")
   auditLogs    AuditLog[]
@@ -91,6 +92,19 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// Đăng nhập 2 lớp (mã 6 số). Khóa được mã hóa bằng khóa máy chủ, mã dự phòng chỉ lưu bản băm.
+model TwoFactor {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secret    String
+  /// false: đã hiện mã QR nhưng chưa xác nhận, đăng nhập chưa đòi mã
+  enabled   Boolean  @default(false)
+  /// bước thời gian của mã đã dùng gần nhất, để mỗi mã chỉ dùng một lần
+  lastStep  Int      @default(0)
+  recovery  String[]
+  createdAt DateTime @default(now())
 }
 
 /// Quyền của một tài khoản trong một tool. Không có dòng nào = không thấy tool đó.

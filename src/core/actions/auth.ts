@@ -7,6 +7,7 @@ import { clientIp, createSession, destroySession } from "@/core/auth/session";
 import { AppError, fail } from "@/core/errors";
 import { clearRateLimit, rateLimit } from "@/core/rate-limit";
 import { audit } from "@/core/audit";
+import { useSecondFactor as checkSecondFactor } from "@/core/auth/two-factor";
 import { loginSchema, parseInput } from "@/core/validation";
 
 // Valid-shaped hash of nothing, so unknown emails cost the same as wrong passwords (timing safe).
@@ -33,6 +34,19 @@ export async function login(_prev: unknown, fd: FormData) {
       throw new AppError("UNAUTHENTICATED", user && ok && !user.active ? "Tài khoản đã bị khóa. Liên hệ quản trị viên." : "Email hoặc mật khẩu không đúng");
     }
     await clearRateLimit(`login:email:${input.email}`);
+    // chỉ hỏi mã sau khi mật khẩu đúng: người ngoài không biết tài khoản nào bật 2 lớp
+    if ((await db.twoFactor.findUnique({ where: { userId: user.id }, select: { enabled: true } }))?.enabled) {
+      const code = String(fd.get("code") ?? "").trim();
+      if (!code) throw new AppError("VALIDATION", "Nhập mã 6 số trong ứng dụng xác thực", { code: "required" });
+      await rateLimit(`2fa:${user.id}`, 5, 15 * 60_000);
+      const used = await checkSecondFactor(user.id, code);
+      if (!used) {
+        await audit(null, "auth.2fa_failed", "User", user.id);
+        throw new AppError("VALIDATION", "Mã không đúng hoặc đã dùng rồi", { code: "invalid" });
+      }
+      await clearRateLimit(`2fa:${user.id}`);
+      if (used === "recovery") await audit(user.id, "auth.2fa_recovery_used", "User", user.id);
+    }
     // Accounts imported from OurTask use bcrypt: upgrade to scrypt now that we know the password.
     await db.user.update({
       where: { id: user.id },

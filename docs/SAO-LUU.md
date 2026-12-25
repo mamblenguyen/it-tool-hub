@@ -30,6 +30,15 @@ npx tsx scripts/restore-backup.ts hub-YYYYMMDD-HHMMSS.hubbk
 Lệnh khôi phục **xóa toàn bộ dữ liệu** ở database đích trước khi nạp. Muốn xem thử, khôi phục vào một branch mới
 trên Neon. Phiên đăng nhập và cấu hình sao lưu không nằm trong bản sao lưu.
 
+## Đăng nhập 2 lớp và khôi phục
+
+Khóa đăng nhập 2 lớp được mã hóa bằng chuỗi kết nối database (hoặc `SETTINGS_KEY`). Khôi phục sang database có chuỗi
+khác thì mã 6 số không còn khớp: đăng nhập bằng **mã dự phòng**, tắt rồi bật lại. Hết mã dự phòng thì chạy trên máy:
+
+```powershell
+$env:DATABASE_URL = "CHUOI_KET_NOI"; npx tsx scripts/disable-2fa.ts email@cua.ban
+```
+
 ## Cách khác: GitHub Actions
 
 [backup-db.yml](../.github/workflows/backup-db.yml) dùng `pg_dump` và chỉ chạy khi biến `BACKUP_ENABLED` bằng `1`

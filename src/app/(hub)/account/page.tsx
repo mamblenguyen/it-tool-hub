@@ -9,6 +9,7 @@ import { formatDate } from "@/core/utils";
 import { ConfirmButton } from "@/components/ui/action-form";
 import { Badge } from "@/components/ui/form";
 import { PasswordForm } from "./password-form";
+import { TwoFactorPanel } from "./two-factor";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tài khoản của tôi", robots: { index: false } };
@@ -18,10 +19,11 @@ const safeNext = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ force?: string; next?: string }> }) {
   const user = await requirePageUser("/account");
   const { force, next } = await searchParams;
-  const [sessions, thisSession, account] = await Promise.all([
+  const [sessions, thisSession, account, tfa] = await Promise.all([
     db.session.findMany({ where: { userId: user.id, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" } }),
     currentSessionId(),
     db.user.findUniqueOrThrow({ where: { id: user.id }, select: { createdAt: true, lastLoginAt: true } }),
+    db.twoFactor.findUnique({ where: { userId: user.id }, select: { enabled: true, recovery: true } }),
   ]);
 
   return (
@@ -66,6 +68,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <p className="mb-4 mt-1 text-sm text-muted-foreground">Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác.</p>
           <PasswordForm next={safeNext(next)} />
         </section>
+
+        {(user.systemRole === "SUPER_ADMIN" || tfa?.enabled) && (
+          <section className="rounded-xl border bg-card p-5 shadow-xs">
+            <h2 className="font-semibold">Đăng nhập 2 lớp</h2>
+            <p className="mb-4 mt-1 text-sm text-muted-foreground">Ngoài mật khẩu, đăng nhập cần thêm mã 6 số trên điện thoại của bạn.</p>
+            <TwoFactorPanel enabled={!!tfa?.enabled} recoveryLeft={tfa?.recovery.length ?? 0} />
+          </section>
+        )}
 
         <section className="rounded-xl border bg-card p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
