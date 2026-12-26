@@ -39,6 +39,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/docs/manage/import-guide": ["./samples/**/*"],
     "/api/admin/templates/[file]": ["./samples/**/*"],
+    // ảnh bìa bài viết đọc ảnh chụp màn hình bằng readFile (src/modules/blog/cover.tsx): trên Vercel thư mục public
+    // không nằm trong hàm, thiếu dòng này thì ảnh bìa mất phần ảnh chụp công cụ
+    "/api/blog-cover/*": ["./public/blog-shots/**/*"],
+    "/tin-tuc/*/opengraph-image": ["./public/blog-shots/**/*"],
   },
   // trang bán gói đã bỏ: đường dẫn cũ (đã gửi đi, đã đánh dấu) dẫn sang trang ủng hộ
   async redirects() {
