@@ -41,6 +41,8 @@ export function apiError(response: unknown): string {
 
 /** Ảnh chụp màn hình thật của Hub (public/blog-shots/<tên>.jpg), chọn theo chủ đề bài. */
 export const SHOTS: { name: string; words: string[] }[] = [
+  // đứng đầu: tiêu đề bài đọc số hay có chữ "hóa đơn", "tiền" trùng với các chủ đề sau
+  { name: "doc-so", words: ["doc so", "bang chu", "so thanh chu"] },
   { name: "qr-pay", words: ["qr", "nhan tien", "chuyen khoan", "vietqr"] },
   { name: "split-bill", words: ["chia tien", "chia hoa don", "an chung", "chia bill"] },
   { name: "expense", words: ["chi tieu", "so quy", "thu chi", "ngan sach"] },
@@ -57,6 +59,7 @@ export function pickShot(title: string, keyword: string): string {
 
 /** Bảng màu nền theo chủ đề (cùng tên với ảnh chụp màn hình). */
 export const PALETTES: Record<string, { from: string; to: string; accent: string }> = {
+  "doc-so": { from: "#1e1b4b", to: "#4338ca", accent: "#c7d2fe" },
   "qr-pay": { from: "#0b3b3f", to: "#0f766e", accent: "#5eead4" },
   "split-bill": { from: "#3b1d5a", to: "#7c3aed", accent: "#e9d5ff" },
   expense: { from: "#14352a", to: "#15803d", accent: "#bbf7d0" },

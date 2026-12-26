@@ -9,6 +9,7 @@ describe("ảnh bìa bài viết", () => {
     expect(pickShot("Cách cài nhắc ngày giỗ âm lịch trên điện thoại", "nhắc ngày giỗ")).toBe("reminders");
     expect(pickShot("Chia tiền đi chơi nhóm không cãi nhau", "chia tiền")).toBe("split-bill");
     expect(pickShot("Ghi sổ thu chi hằng tháng", "")).toBe("expense");
+    expect(pickShot("Đọc số thành chữ: ghi số tiền trên hóa đơn", "số tiền bằng chữ")).toBe("doc-so");
     expect(pickShot("Chủ đề không liên quan", "abc")).toBe(DEFAULT_SHOT);
   });
 
