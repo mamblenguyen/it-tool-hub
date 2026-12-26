@@ -29,7 +29,7 @@ export async function coverImage(title: string, keyword: string, bg: CoverBg = n
   const shotName = pickShot(title, keyword);
   const shot = await shotDataUrl(shotName);
   const pal = PALETTES[shotName] ?? PALETTES.today;
-  const site = (process.env.SITE_URL ?? "").replace(/^https?:\/\//, "");
+  const site = (process.env.SITE_URL ?? "").replace(/^https?:\/\//, "").replace(/\/+$/, "");
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", color: "#f6f2ea", background: `linear-gradient(135deg, ${pal.from} 0%, ${pal.to} 100%)` }}>
