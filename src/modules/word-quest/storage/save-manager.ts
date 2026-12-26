@@ -79,6 +79,34 @@ export class SaveManager {
     return this.storage.set(key, value);
   }
 
+  /**
+   * Nhận một bản lưu từ nơi khác (bản trên tài khoản) và giữ nguyên savedAt của nó, để lần sau so được là cùng
+   * một bản. Bản hiện tại trên máy được giữ làm bản sao (khôi phục được).
+   */
+  adopt(data: SaveData): Promise<SaveData> {
+    const run = async () => {
+      const checked = saveSchema.safeParse(data);
+      if (!checked.success) throw new Error(`Từ chối bản lưu không hợp lệ: ${checked.error.issues[0]?.path.join(".")} ${checked.error.issues[0]?.message}`);
+      const current = parseSave(await this.storage.get(this.mainKey).catch(() => undefined));
+      if (current.ok && current.save.savedAt !== checked.data.savedAt) await this.write(this.backupKey, current.save);
+      await this.write(this.mainKey, checked.data);
+      return checked.data;
+    };
+    const next = this.queue.then(run, run);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  /** savedAt của lần đồng bộ với tài khoản thành công gần nhất (null: chưa từng). */
+  async getSynced(): Promise<string | null> {
+    const v = await this.storage.get(`${this.slot}:synced`).catch(() => undefined);
+    return typeof v === "string" ? v : null;
+  }
+
+  async setSynced(savedAt: string): Promise<void> {
+    await this.storage.set(`${this.slot}:synced`, savedAt).catch(() => undefined);
+  }
+
   /** Bắt đầu lại: bản hiện tại được giữ làm bản sao (khôi phục được một lần). */
   async reset(playerName?: string): Promise<SaveData> {
     return this.save(newSave(playerName));

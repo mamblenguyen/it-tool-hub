@@ -314,7 +314,7 @@ const ALL_TOOLS = [
     accent: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
     thumbnail: "/games/word-quest/thumbnail.svg",
     badge: "Mới",
-    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi chiến dịch, mini games; tiến trình lưu trên trình duyệt theo tài khoản" }],
+    roles: [{ value: "PLAYER", label: "Người chơi", description: "Chơi chiến dịch, mini games; tiến trình lưu theo tài khoản, chơi tiếp được trên mọi thiết bị" }],
     settings: [],
   },
   {
